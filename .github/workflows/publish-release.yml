@@ -20,7 +20,6 @@ jobs:
     timeout-minutes: 30
     if: github.event.release.author.type == 'Bot' && github.event.release.prerelease == false
     runs-on: ubuntu-latest
-    environment: release
     permissions:
       contents: read
     outputs:
@@ -50,7 +49,7 @@ jobs:
             if (release.author.login !== bot || !/^[0-9a-f]{40}$/.test(commit) || !/^v\d+\.\d+\.\d+$/.test(release.tag_name)) {
               throw new Error('Release must be created by the configured GitHub App at a full commit SHA.');
             }
-            const metadata = [...(release.body ?? '').matchAll(/<!-- sap-ai-sdk: release-pr=(\d+) docs-pr=(\d+) -->/g)];
+            const metadata = [...(release.body ?? '').matchAll(/<!--\s*sap-ai-sdk-DO_NOT_REMOVE:\s*release-pr=(\d+)\s+docs-pr=(\d+)\s*-->/g)];
             if (metadata.length !== 1) {
               throw new Error('Release must contain the original release and docs PR numbers.');
             }
@@ -93,7 +92,6 @@ jobs:
     timeout-minutes: 30
     name: Check Release Notes PR Status
     runs-on: ubuntu-latest
-    environment: release
     needs: [verify-release]
     outputs:
       pr-number: ${{ steps.docs-pr.outputs.pr-number }}
@@ -165,7 +163,6 @@ jobs:
     timeout-minutes: 10
     name: Merge Release Notes PR (if needed)
     runs-on: ubuntu-latest
-    environment: release
     needs: [check-release-notes-pr, publish-npm]
     if: needs.check-release-notes-pr.outputs.is-merged == 'false'
     steps:
