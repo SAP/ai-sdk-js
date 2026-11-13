@@ -195,6 +195,25 @@ export default defineConfig({
     {
       files: ['**/test/**/*', '**/*.test.ts', '**/*.spec.ts'],
       rules: {
+        'no-restricted-imports': [
+          'error',
+          {
+            paths: ['..', '../..', '.'],
+            patterns: [
+              {
+                regex: String.raw`^\.{1,2}/.*\.(?:[cm]?js|jsx)$`,
+                message:
+                  'Use the TypeScript source extension for relative imports in TypeScript files.'
+              },
+              '**/index',
+              {
+                group: ['node:assert', 'node:assert/*', 'assert', 'assert/*'],
+                message:
+                  'Use expect.assert() from Vitest instead of Node.js assert in tests.'
+              }
+            ]
+          }
+        ],
         'vitest/expect-expect': [
           'error',
           {

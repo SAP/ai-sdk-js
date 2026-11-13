@@ -1,6 +1,4 @@
 /* oxlint-disable unicorn/consistent-function-scoping -- Test stream bodies and iterators stay local to their scenarios. */
-import assert from 'node:assert';
-
 import {
   SseStream,
   _iterSseMessages,
@@ -69,7 +67,7 @@ describe('streaming decoding', () => {
     ]();
 
     let event = await stream.next();
-    assert(event.value);
+    expect.assert(event.value);
     expect(JSON.parse(event.value.data)).toEqual({ foo: true });
 
     event = await stream.next();
@@ -91,7 +89,7 @@ describe('streaming decoding', () => {
     ]();
 
     let event = await stream.next();
-    assert(event.value);
+    expect.assert(event.value);
     expect(event.value.event).toBeNull();
     expect(JSON.parse(event.value.data)).toEqual({ foo: true });
 
@@ -114,7 +112,7 @@ describe('streaming decoding', () => {
     ]();
 
     let event = await stream.next();
-    assert(event.value);
+    expect.assert(event.value);
     expect(event.value.event).toEqual('foo');
     expect(event.value.data).toEqual('');
 
@@ -139,12 +137,12 @@ describe('streaming decoding', () => {
     ]();
 
     let event = await stream.next();
-    assert(event.value);
+    expect.assert(event.value);
     expect(event.value.event).toEqual('foo');
     expect(event.value.data).toEqual('');
 
     event = await stream.next();
-    assert(event.value);
+    expect.assert(event.value);
     expect(event.value.event).toEqual('ping');
     expect(event.value.data).toEqual('');
 
@@ -171,12 +169,12 @@ describe('streaming decoding', () => {
     ]();
 
     let event = await stream.next();
-    assert(event.value);
+    expect.assert(event.value);
     expect(event.value.event).toEqual('foo');
     expect(JSON.parse(event.value.data)).toEqual({ foo: true });
 
     event = await stream.next();
-    assert(event.value);
+    expect.assert(event.value);
     expect(event.value.event).toEqual('ping');
     expect(JSON.parse(event.value.data)).toEqual({ bar: false });
 
@@ -204,7 +202,7 @@ describe('streaming decoding', () => {
     ]();
 
     let event = await stream.next();
-    assert(event.value);
+    expect.assert(event.value);
     expect(event.value.event).toEqual('ping');
     expect(JSON.parse(event.value.data)).toEqual({ foo: true });
     expect(event.value.data).toEqual('{\n"foo":\n\n\ntrue}');
@@ -229,7 +227,7 @@ describe('streaming decoding', () => {
     ]();
 
     let event = await stream.next();
-    assert(event.value);
+    expect.assert(event.value);
     expect(event.value.event).toEqual('ping');
     expect(JSON.parse(event.value.data)).toEqual({ foo: 'my long\n\ncontent' });
 
@@ -258,17 +256,17 @@ describe('streaming decoding', () => {
     ]();
 
     let event = await stream.next();
-    assert(event.value);
+    expect.assert(event.value);
     expect(JSON.parse(event.value.data)).toEqual({ content: 'culpa ' });
 
     event = await stream.next();
-    assert(event.value);
+    expect.assert(event.value);
     expect(JSON.parse(event.value.data)).toEqual({
       content: Buffer.from([0xe2, 0x80, 0xa8]).toString()
     });
 
     event = await stream.next();
-    assert(event.value);
+    expect.assert(event.value);
     expect(JSON.parse(event.value.data)).toEqual({ content: 'foo' });
 
     event = await stream.next();
@@ -299,7 +297,7 @@ describe('streaming decoding', () => {
     ]();
 
     let event = await stream.next();
-    assert(event.value);
+    expect.assert(event.value);
     expect(event.value.event).toEqual('completion');
     expect(JSON.parse(event.value.data)).toEqual({ content: 'известни' });
 
@@ -323,7 +321,7 @@ describe('streaming decoding', () => {
     ]();
 
     const event = await stream.next();
-    assert(event.value);
+    expect.assert(event.value);
     expect(event.value.event).toBeNull();
     expect(JSON.parse(event.value.data)).toEqual({ content: 'culpa ' });
 
