@@ -164,7 +164,7 @@ jobs:
         id: breaking-changes
         if: steps.check-spec-changes.outputs.spec == 'true'
         continue-on-error: true
-        uses: oasdiff/oasdiff-action/breaking@14ca7009a63c417dfe27b7c44359c4bcccaf8eee # v0.2.1
+        uses: oasdiff/oasdiff-action/breaking@8bf13f088a1c9fd69292cb7694a35b0da07b5915 # v0.2.2
         with:
           base: 'origin/main:${{ steps.resolve.outputs.file_path }}'
           revision: '${{ steps.resolve.outputs.file_path }}'
