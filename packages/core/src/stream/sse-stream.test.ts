@@ -8,7 +8,7 @@ import {
 } from './sse-stream.ts';
 
 class TestSseStream<Item> extends SseStream<Item> {
-  static create<Item>(response: any): TestSseStream<Item> {
+  static create<Item>(response: any): SseStream<Item> {
     return SseStream.transformToSseStream<Item>(
       response,
       new AbortController()
