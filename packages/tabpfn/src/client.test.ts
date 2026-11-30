@@ -16,9 +16,14 @@ describe('tabpfn', () => {
     nock.cleanAll();
   });
 
-  it('should send an inline JSON prediction using generated request types', async () => {
+  it('should send an inline JSON prediction', async () => {
+    const resourceGroup = 'custom-rg';
     mockDeploymentsList(
-      { scenarioId: 'foundation-models', executableId: 'prior-labs' },
+      {
+        scenarioId: 'foundation-models',
+        executableId: 'prior-labs',
+        resourceGroup
+      },
       { id: '1234', model: { name: 'tabpfn-3.5-plus', version: 'latest' } }
     );
     const requestSpy = mockInference(
@@ -44,10 +49,14 @@ describe('tabpfn', () => {
         },
         status: 200
       },
-      { url: 'inference/deployments/1234/predict' }
+      { url: 'inference/deployments/1234/predict', resourceGroup }
     );
 
-    const result = await new TabpfnClient('tabpfn-3.5-plus').predict({
+    const client = new TabpfnClient({
+      modelName: 'tabpfn-3.5-plus',
+      resourceGroup
+    });
+    const result = await client.predict({
       task_config: { task: 'classification' },
       X_train: { age: [42, 51, 29], tenure: [3, 9, 1] },
       y_train: { churn: [0, 1, 0] },
@@ -58,38 +67,40 @@ describe('tabpfn', () => {
     expect(result.prediction).toEqual([[0.83, 0.17]]);
   });
 
-  it.each(['predictFiles'] as const)(
-    'should send files and a plain JSON configuration field with %s',
-    async method => {
-      mockDeploymentsList(
-        { scenarioId: 'foundation-models', executableId: 'prior-labs' },
-        { id: '1234', model: { name: 'tabpfn-3.5-plus', version: 'latest' } }
-      );
-      const request = { task_config: { task: 'regression' as const } };
-      const path = 'predict';
-      const scope = nock('https://api.ai.ml.hana.ondemand.com', {
-        reqheaders: { 'ai-resource-group': 'default' }
+  it('should send files and a plain JSON configuration field', async () => {
+    mockDeploymentsList(
+      { scenarioId: 'foundation-models', executableId: 'prior-labs' },
+      { id: '1234', model: { name: 'tabpfn-3.5-plus', version: 'latest' } }
+    );
+    const request = { task_config: { task: 'regression' as const } };
+    const scope = nock('https://api.ai.ml.hana.ondemand.com', {
+      reqheaders: { 'ai-resource-group': 'default' }
+    })
+      .post('/v2/inference/deployments/1234/predict', body => {
+        const text = body.toString();
+        for (const header of [
+          /name="x_train"[^\r\n]*\r\nContent-Type: application\/vnd\.apache\.parquet\r\n/i,
+          /name="y_train"[^\r\n]*\r\nContent-Type: application\/vnd\.apache\.parquet\r\n/i,
+          /name="x_test"[^\r\n]*\r\nContent-Type: application\/vnd\.apache\.parquet\r\n/i
+        ]) {
+          expect(text).toMatch(header);
+        }
+        expect(text).toContain(JSON.stringify(request));
+        expect(text).not.toMatch(/name="request"; filename=/);
+        return true;
       })
-        .post(`/v2/inference/deployments/1234/${path}`, body => {
-          const text = body.toString();
-          expect(text).toContain('name="x_test"');
-          expect(text).toContain('application/vnd.apache.parquet');
-          expect(text).toContain(JSON.stringify(request));
-          expect(text).not.toMatch(/name="request"; filename=/);
-          return true;
-        })
-        .reply(200, { prediction: [1.7] });
-      const data = new Blob(['PAR1'], {
-        type: 'application/vnd.apache.parquet'
-      });
-      const result = await new TabpfnClient('tabpfn-3.5-plus')[method]({
-        x_train: data,
-        y_train: data,
-        x_test: data,
-        request
-      });
-      expect(scope.isDone()).toBe(true);
-      expect(result.prediction).toEqual([1.7]);
-    }
-  );
+      .reply(200, { prediction: [1.7] });
+    const data = new Blob(['PAR1'], {
+      type: 'application/vnd.apache.parquet'
+    });
+    const client = new TabpfnClient('tabpfn-3.5-plus');
+    const result = await client.predictFiles({
+      x_train: data,
+      y_train: data,
+      x_test: data,
+      request
+    });
+    expect(scope.isDone()).toBe(true);
+    expect(result.prediction).toEqual([1.7]);
+  });
 });
