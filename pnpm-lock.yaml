@@ -724,16 +724,16 @@ importers:
         version: 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     devDependencies:
       '@types/async-retry':
-        specifier: ^1.4.9
+        specifier: 1.4.9
         version: 1.4.9
       async-retry:
-        specifier: ^1.3.3
+        specifier: 1.3.3
         version: 1.3.3
       dotenv:
-        specifier: ^17.4.2
+        specifier: 17.4.2
         version: 17.4.2
       vitest:
-        specifier: ^4.1.11
+        specifier: 4.1.12
         version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.7)(@vitest/coverage-v8@5.1.2)(vite@8.3.8(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   tests/smoke-tests:
@@ -782,10 +782,10 @@ importers:
         specifier: 11.0.0
         version: 11.0.0
       tinyexec:
-        specifier: ^1.3.0
+        specifier: 1.4.0
         version: 1.4.0
       vitest:
-        specifier: ^4.1.11
+        specifier: 4.1.12
         version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.1)(@vitest/coverage-v8@5.1.2)(vite@8.3.8(@types/node@22.20.1)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   tests/type-tests:
@@ -821,7 +821,7 @@ importers:
         specifier: 'catalog:'
         version: 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       tsd:
-        specifier: ^0.33.0
+        specifier: 0.33.0
         version: 0.33.0
 
 packages:
