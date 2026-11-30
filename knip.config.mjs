@@ -1,5 +1,9 @@
 /** @type {import('knip').KnipConfig} */
 export default {
+  ignoreIssues: {
+    // Retain the legacy message class pending the LangChain message/metadata BLI.
+    'packages/langchain/src/orchestration/orchestration-message.ts': ['exports']
+  },
   workspaces: {
     'sample-code': {
       // files not referenced in package.json scripts/bin and thus not auto-detected as entries
@@ -10,10 +14,7 @@ export default {
         'src/support-bot/agent.ts'
       ],
       // spawned as CLI processes by the MCP client, so knip can't trace them
-      ignoreDependencies: [
-        '@modelcontextprotocol/server-github',
-        '@upstash/context7-mcp'
-      ]
+      ignoreDependencies: ['@upstash/context7-mcp']
     },
     'tests/type-tests': {
       // tsd entry files are not auto-detected; knip has no built-in handling for them
