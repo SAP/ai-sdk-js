@@ -104,7 +104,6 @@
     "typescript/no-require-imports": "error",
     "typescript/no-this-alias": "error",
     "typescript/no-unnecessary-type-constraint": "error",
-    "typescript/no-unsafe-class-instance-assignment": "off", // leads to linter performance issues
     "typescript/no-unsafe-declaration-merging": "error",
     "typescript/no-unsafe-function-type": "error",
     "typescript/no-wrapper-object-types": "error",
@@ -116,6 +115,16 @@
     "typescript/no-unsafe-type-assertion": "off"
   },
   "overrides": [
+    {
+      "files": [
+        "packages/langchain/src/openai/chat.ts",
+        "packages/langchain/src/orchestration/client.ts"
+      ],
+      "rules": {
+        // Recursive LangChain types cause this rule to recurse without bound.
+        "typescript/no-unsafe-class-instance-assignment": "off"
+      }
+    },
     {
       "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
       "rules": {
