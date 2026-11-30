@@ -1,8 +1,7 @@
+import { OpenAI } from 'openai';
 import { Responses } from 'openai/resources/responses/responses';
 
 import { SapResponses } from './responses.ts';
-
-import type { OpenAI } from 'openai';
 
 const mockCreate = vi.fn<any>().mockResolvedValue({ output: [] });
 const mockParse = vi.fn<any>().mockResolvedValue({ output: [] });
@@ -10,8 +9,8 @@ const mockParse = vi.fn<any>().mockResolvedValue({ output: [] });
 vi.spyOn(Responses.prototype, 'create').mockImplementation(mockCreate as any);
 vi.spyOn(Responses.prototype, 'parse').mockImplementation(mockParse as any);
 
-const fakeClient = {} as OpenAI;
-const responses = new SapResponses(fakeClient);
+const client = new OpenAI({ apiKey: 'test-api-key' });
+const responses = new SapResponses(client);
 
 describe('SapResponses', () => {
   describe('create', () => {

@@ -701,6 +701,7 @@ describe('orchestration service client', () => {
           })
       };
       const client = new OrchestrationClient(config, {
+        // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- LangChain accepts plain callback-method objects and wraps them internally.
         callbacks: [callbackHandler]
       });
       const stream = await client.stream('Hello!');
