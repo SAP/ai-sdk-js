@@ -5,12 +5,16 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: context7-refresh
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   refresh:
+    timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Context7 Refresh

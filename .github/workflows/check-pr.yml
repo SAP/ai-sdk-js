@@ -9,12 +9,15 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: check-pr-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check-pr:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     permissions:
       contents: read

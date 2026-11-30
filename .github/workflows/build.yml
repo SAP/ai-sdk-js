@@ -8,12 +8,15 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -39,7 +42,7 @@ jobs:
         id: test-type
         run: pnpm test:type
         background: true
-      - run: pnpm test:unit $COVERAGE_FLAG
+      - run: pnpm test:unit ${COVERAGE_FLAG:+"$COVERAGE_FLAG"}
         env:
           COVERAGE_FLAG: ${{ case(strategy.job-index == 0, '--coverage', '') }}
       - name: Fetch main for SonarQube blame
@@ -61,6 +64,7 @@ jobs:
         wait: test-type
 
   checks:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       contents: read

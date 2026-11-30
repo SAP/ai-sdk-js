@@ -12,12 +12,16 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: spec-update-cron
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   get-orchestration-reference:
+    timeout-minutes: 5
     runs-on: ubuntu-latest
     outputs:
       orchestration-branch: ${{ steps.orch-version.outputs.orchestration-branch }}
@@ -116,6 +120,7 @@ jobs:
     secrets: *spec-update-secrets
 
   notify-failure:
+    timeout-minutes: 5
     needs:
       - get-orchestration-reference
       - update-ai-api
