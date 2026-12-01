@@ -57,10 +57,6 @@ allowBuilds:
   esbuild: false
   unrs-resolver: false
 
-permissions:
-  dotenv:
-    skills: false
-
 # Fix/investigate: does not work as expected because checkout action uses detached HEAD
 # gitBranchLockfile: true
 # mergeGitBranchLockfilesBranchPattern:

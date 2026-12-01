@@ -18,7 +18,9 @@
     // We configure 4 days minimum release age below,
     // so we don't need this preset which configures
     // 3 days, with some exceptions (implemented below)
-    "security:minimumReleaseAgeNpm"
+    "security:minimumReleaseAgeNpm",
+    // Test workspaces contain dependencies that Renovate should update.
+    ":ignoreModulesAndTests"
   ],
   "minimumReleaseAge": "4 days",
   "timezone": "Europe/Berlin",
