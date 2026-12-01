@@ -10,6 +10,7 @@ packages:
   - packages/orchestration
   - packages/prompt-registry
   - packages/rpt
+  - packages/tabpfn
   - packages/tabular-orchestration
   - sample-cap
   - sample-code
@@ -55,10 +56,6 @@ allowBuilds:
   better-sqlite3: false
   esbuild: false
   unrs-resolver: false
-
-permissions:
-  dotenv:
-    skills: false
 
 # Fix/investigate: does not work as expected because checkout action uses detached HEAD
 # gitBranchLockfile: true
@@ -108,3 +105,7 @@ dedupeInjectedDeps: true
 dedupePeerDependents: true
 lockfile:
   includeResolutionSettings: true
+patchedDependencies:
+  # Multiple request body media types: https://github.com/SAP/cloud-sdk-js/pull/7040
+  # Remove once the upstream generator release includes this change.
+  '@sap-cloud-sdk/openapi-generator@4.10.0': patches/@sap-cloud-sdk__openapi-generator@4.10.0.patch
