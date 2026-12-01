@@ -16,6 +16,10 @@ export default {
       // spawned as CLI processes by the MCP client, so knip can't trace them
       ignoreDependencies: ['@upstash/context7-mcp']
     },
+    'tests/smoke-tests': {
+      // Cloud Foundry CLI is installed externally, not provided by an npm dependency.
+      ignoreBinaries: ['cf']
+    },
     'tests/type-tests': {
       // tsd entry files are not auto-detected; knip has no built-in handling for them
       entry: ['test/**/*.test-d.ts']
