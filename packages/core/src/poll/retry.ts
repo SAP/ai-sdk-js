@@ -9,6 +9,8 @@ const DEFAULT_FACTOR = 2;
 const DEFAULT_MAX_CONSECUTIVE_ERRORS = 5;
 // Ignore a Retry-After larger than this (e.g. a bogus far-future HTTP-date); fall back to backoff.
 const MAX_RETRY_AFTER_MS = 24 * 60 * 60 * 1_000;
+// Node's maximum setTimeout delay; a larger value silently clamps to 1ms (fires near-immediately).
+const TIMEOUT_MAX_MS = 2_147_483_647;
 
 /**
  * Exponential backoff configuration for the wait between polls. The wait before poll `n` is
@@ -28,7 +30,8 @@ export interface Backoff {
 }
 
 /**
- * Computes the backoff wait for a 1-based attempt; the max bound is applied after jitter.
+ * Computes the backoff wait for a 1-based attempt; the max bound is applied after jitter, and the
+ * result is capped at Node's maximum timer delay so a large interval cannot silently fire early.
  * @param backoff - The backoff configuration, or undefined for defaults.
  * @param attempt - The 1-based attempt number.
  * @returns The wait in milliseconds.
@@ -43,7 +46,7 @@ export function nextInterval(
   const randomize = backoff?.randomize ?? true;
   const raw = base * factor ** Math.max(attempt - 1, 0);
   const jittered = randomize ? raw * (1 + Math.random()) : raw;
-  return Math.min(jittered, backoff?.maxIntervalMs ?? jittered);
+  return Math.min(jittered, backoff?.maxIntervalMs ?? jittered, TIMEOUT_MAX_MS);
 }
 
 /**
@@ -57,11 +60,12 @@ export async function sleep(ms: number, signal: AbortSignal): Promise<void> {
 }
 
 /**
- * Rejects a backoff whose numbers would produce a zero/NaN wait and busy-loop the poll against
- * AI Core. `baseIntervalMs: 0` is allowed (an explicit no-delay cadence); a shrinking factor is
- * not. Mirrors the `timeoutMs` input validation in waitUntilDone.
+ * Rejects clearly-invalid backoff numbers: a zero/negative/NaN/non-finite interval, a `factor`
+ * below 1, or a `maxIntervalMs` below `baseIntervalMs`. (A small-but-positive `baseIntervalMs` is
+ * allowed, so an aggressive cadence is still the caller's choice.) Mirrors {@link validateTimeoutMs}.
  * @param backoff - The backoff configuration to validate.
- * @throws RangeError when a field is NaN, infinite, negative, or `factor` is below 1.
+ * @throws RangeError when a field is not a positive finite number, `factor` is below 1, or
+ * `maxIntervalMs` is below `baseIntervalMs`.
  * @internal
  */
 export function validateBackoff(backoff: Backoff | undefined): void {
@@ -71,10 +75,10 @@ export function validateBackoff(backoff: Backoff | undefined): void {
   const { baseIntervalMs, factor, maxIntervalMs } = backoff;
   if (
     baseIntervalMs !== undefined &&
-    (!Number.isFinite(baseIntervalMs) || baseIntervalMs < 0)
+    (!Number.isFinite(baseIntervalMs) || baseIntervalMs <= 0)
   ) {
     throw new RangeError(
-      `backoff.baseIntervalMs must be a non-negative, finite number, got ${baseIntervalMs}.`
+      `backoff.baseIntervalMs must be a positive, finite number, got ${baseIntervalMs}.`
     );
   }
   if (factor !== undefined && (!Number.isFinite(factor) || factor < 1)) {
@@ -88,6 +92,35 @@ export function validateBackoff(backoff: Backoff | undefined): void {
   ) {
     throw new RangeError(
       `backoff.maxIntervalMs must be a positive, finite number, got ${maxIntervalMs}.`
+    );
+  }
+  if (
+    baseIntervalMs !== undefined &&
+    maxIntervalMs !== undefined &&
+    maxIntervalMs < baseIntervalMs
+  ) {
+    throw new RangeError(
+      `backoff.maxIntervalMs (${maxIntervalMs}) must be >= backoff.baseIntervalMs (${baseIntervalMs}).`
+    );
+  }
+}
+
+/**
+ * Validates a wall-clock timeout in milliseconds: a positive, finite number no larger than Node's
+ * maximum timer delay (a larger value makes the underlying timer fire almost immediately).
+ * @param timeoutMs - The timeout to validate.
+ * @throws RangeError when the value is not positive/finite or exceeds the timer maximum.
+ * @internal
+ */
+export function validateTimeoutMs(timeoutMs: number): void {
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new RangeError(
+      `timeoutMs must be a positive, finite number, got ${timeoutMs}.`
+    );
+  }
+  if (timeoutMs > TIMEOUT_MAX_MS) {
+    throw new RangeError(
+      `timeoutMs must not exceed ${TIMEOUT_MAX_MS} (Node's maximum timer delay), got ${timeoutMs}.`
     );
   }
 }
@@ -136,14 +169,15 @@ function retryAfterMs(error: unknown): number | undefined {
   const seconds = Number(raw);
   const ms = Number.isFinite(seconds)
     ? Math.max(seconds, 0) * 1_000
-    : clampDate(Date.parse(String(raw)));
+    : httpDateToDelayMs(Date.parse(String(raw)));
   if (ms === undefined || ms > MAX_RETRY_AFTER_MS) {
     return undefined;
   }
   return ms;
 }
 
-function clampDate(dateMs: number): number | undefined {
+// Converts an absolute HTTP-date (epoch ms) to a delay from now in ms; undefined if unparseable.
+function httpDateToDelayMs(dateMs: number): number | undefined {
   return Number.isNaN(dateMs) ? undefined : Math.max(dateMs - Date.now(), 0);
 }
 

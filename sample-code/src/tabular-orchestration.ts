@@ -15,7 +15,6 @@ import type {
   ScenarioConfigurationObject
 } from '@sap-ai-sdk/context-registry';
 import type { PredictResponse } from '@sap-ai-sdk/tabular-orchestration';
-import type { HttpResponse } from '@sap-cloud-sdk/http-client';
 
 const resourceGroup = 'default';
 const headers = { 'AI-Resource-Group': resourceGroup };
@@ -53,11 +52,9 @@ export async function createTabularArtifact(
       headers
     ),
     {
-      statusRequest: created =>
-        TabularArtifactsApi.getTabularArtifactByName(
-          getNameFromLocation(locationOf(created), 'tabularArtifacts'),
-          headers
-        ),
+      // statusRequest omitted → the engine polls the 202 Location automatically. The resource
+      // group travels on requestConfig.headers (no status builder to carry it).
+      requestConfig: { headers: { ...headers } },
       checkStatus: contextRegistryStatus,
       onPoll: resource =>
         console.log(`Tabular artifact status: ${resource.status}`),
@@ -79,9 +76,9 @@ export async function deleteTabularArtifact(name: string): Promise<void> {
         name,
         headers
       ),
-      // DELETING is reported as transient ("awaiting async cleanup"), but the delete flow treats
-      // it as terminal: the resource is accepted for deletion, and polling for the eventual 404
-      // can exceed the test timeout. A 404 also completes the wait (notFound: 'resolve').
+      // DELETING is reported as transient ("awaiting async cleanup"), but this sample treats it
+      // as terminal to keep the e2e within its timeout. In production prefer waiting for the 404
+      // (notFound: 'resolve' already completes on it) rather than returning on DELETING.
       checkStatus: resource =>
         resource.status === 'DELETING' ? 'done' : 'pending',
       notFound: 'resolve',
@@ -120,11 +117,8 @@ export async function getOrCreateScenarioConfiguration(): Promise<ScenarioConfig
       headers
     ),
     {
-      statusRequest: created =>
-        ScenarioConfigurationManagerApi.getScenarioConfigurationByName(
-          getNameFromLocation(locationOf(created), 'scenarioConfigurations'),
-          headers
-        ),
+      // statusRequest omitted → polls the 202 Location automatically.
+      requestConfig: { headers: { ...headers } },
       checkStatus: contextRegistryStatus,
       onPoll: resource =>
         console.log(`Scenario configuration status: ${resource.status}`),
@@ -216,24 +210,6 @@ export async function predictWithInlineContext(): Promise<PredictResponse> {
       }
     ]
   });
-}
-
-function locationOf(created: HttpResponse): string {
-  const location = created.headers?.location;
-  if (typeof location !== 'string') {
-    throw new Error('Creation response did not include a Location header');
-  }
-  return location;
-}
-
-function getNameFromLocation(location: string, segment: string): string {
-  const { pathname } = new URL(location, 'https://context-registry.invalid');
-  const re = new RegExp(`/${segment}/([^/]+)$`);
-  const match = re.exec(pathname);
-  if (!match) {
-    throw new Error(`Unexpected polling location: ${location}`);
-  }
-  return decodeURIComponent(match[1]);
 }
 
 function ignoreNotFound(error: unknown): undefined {

@@ -2,7 +2,7 @@ import { ErrorWithCause } from '@sap-cloud-sdk/util';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { nextInterval, pollRetryMiddleware } from './retry.ts';
+import { nextInterval, pollRetryMiddleware, validateBackoff } from './retry.ts';
 
 import type {
   HttpMiddlewareContext,
@@ -135,6 +135,29 @@ describe('pollRetryMiddleware', () => {
     }
   });
 
+  it('ignores a blank Retry-After and falls back to backoff', async () => {
+    vi.useFakeTimers();
+    try {
+      // A blank header must read as "no hint" (not Number('')===0 → retry now), so the backoff
+      // must still gate the retry.
+      const fn = vi
+        .fn<(arg: HttpRequestConfig) => Promise<HttpResponse>>()
+        .mockRejectedValueOnce(httpError(503, { 'retry-after': '   ' }))
+        .mockResolvedValueOnce(ok);
+      const promise = wrap(fn, {
+        backoff: { baseIntervalMs: 50, randomize: false }
+      })(arg);
+      await vi.advanceTimersByTimeAsync(49);
+      // With the guard the 50ms backoff still gates it; without it, Number('   ')===0 retries now.
+      expect(fn).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(promise).resolves.toBe(ok);
+      expect(fn).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('throws without calling fn when the signal is already aborted', async () => {
     const controller = new AbortController();
     controller.abort();
@@ -174,5 +197,25 @@ describe('nextInterval', () => {
     expect(
       nextInterval({ baseIntervalMs: 100, factor: 3, randomize: false }, 3)
     ).toBe(900);
+  });
+});
+
+describe('validateBackoff', () => {
+  it.each([
+    { baseIntervalMs: NaN },
+    { baseIntervalMs: -1 },
+    { baseIntervalMs: 0 },
+    { factor: 0 },
+    { maxIntervalMs: 0 },
+    { baseIntervalMs: 100, maxIntervalMs: 50 }
+  ])('rejects %o', invalid => {
+    expect(() => validateBackoff(invalid)).toThrow(RangeError);
+  });
+
+  it('accepts undefined and a valid backoff', () => {
+    expect(() => validateBackoff(undefined)).not.toThrow();
+    expect(() =>
+      validateBackoff({ baseIntervalMs: 1, factor: 1, maxIntervalMs: 10 })
+    ).not.toThrow();
   });
 });

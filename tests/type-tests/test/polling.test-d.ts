@@ -5,7 +5,7 @@ import {
   waitUntilDone
 } from '@sap-ai-sdk/core';
 
-import { expectAssignable, expectType } from 'tsd';
+import { expectAssignable, expectError, expectType } from 'tsd';
 
 import type { OpenApiRequestBuilder, PollStatus } from '@sap-ai-sdk/core';
 import type { HttpResponse } from '@sap-cloud-sdk/http-client';
@@ -55,6 +55,27 @@ expectType<Promise<Status | undefined>>(
 expectType<AsyncGenerator<Status, Status | undefined, void>>(
   poll(trigger, { statusRequest, checkStatus })
 );
+
+// poll with statusRequest omitted infers T from checkStatus.
+expectType<AsyncGenerator<Status, Status | undefined, void>>(
+  poll(trigger, { checkStatus })
+);
+
+// poll requires checkStatus unless notFound: 'resolve'.
+expectError(poll(trigger, {}));
+
+// statusRequest omitted → the engine polls the 202 Location automatically; T still comes from
+// checkStatus (or an explicit <T>).
+expectType<Promise<Status>>(waitUntilDone(trigger, { checkStatus }));
+
+// checkStatus is optional when notFound: 'resolve' (defaults to () => 'pending').
+expectType<Promise<Status | undefined>>(
+  waitUntilDone<Status>(trigger, { notFound: 'resolve' })
+);
+
+// checkStatus is required unless notFound: 'resolve' — the create/update no-op footgun stays a
+// compile error.
+expectError(waitUntilDone<Status>(trigger, {}));
 
 // Error types.
 const timeout = new PollTimeoutError(1000);

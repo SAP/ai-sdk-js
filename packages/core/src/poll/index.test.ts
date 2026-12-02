@@ -20,6 +20,16 @@ import type {
 import type { OpenApiRequestBuilder } from '../openapi-request-builder.ts';
 import type { PollStatus } from './index.ts';
 
+// Stub the automatic Location path so the auto-poll branch can be exercised without a live
+// destination. Everything else in http-client.ts stays real.
+const { executeLocationRequestMock } = vi.hoisted(() => ({
+  executeLocationRequestMock: vi.fn<(...args: unknown[]) => Promise<unknown>>()
+}));
+vi.mock('../http-client.ts', async importOriginal => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  executeLocationRequest: executeLocationRequestMock
+}));
+
 interface Status {
   status: 'PENDING' | 'ACTIVE' | 'ERROR';
 }
@@ -52,6 +62,16 @@ function triggerStub(): OpenApiRequestBuilder<unknown> {
     executeRaw: vi
       .fn<() => Promise<HttpResponse>>()
       .mockResolvedValue({ status: 202 } as HttpResponse)
+  } as unknown as OpenApiRequestBuilder<unknown>;
+}
+
+// A trigger whose 202 carries a Location header (for the automatic-poll path).
+function triggerWithLocation(location: string): OpenApiRequestBuilder<unknown> {
+  return {
+    executeRaw: vi.fn<() => Promise<HttpResponse>>().mockResolvedValue({
+      status: 202,
+      headers: { location }
+    } as unknown as HttpResponse)
   } as unknown as OpenApiRequestBuilder<unknown>;
 }
 
@@ -88,8 +108,8 @@ const checkStatus = (s: Status): PollStatus =>
       ? { failed: 'resource failed' }
       : 'pending';
 
-// No jitter and a zero base keep waits instant under real timers.
-const backoff = { baseIntervalMs: 0, randomize: false };
+// A minimal positive base keeps waits ~instant under real timers.
+const backoff = { baseIntervalMs: 1, randomize: false };
 
 describe('waitUntilDone', () => {
   it('returns the resource once checkStatus reports done', async () => {
@@ -324,6 +344,117 @@ describe('waitUntilDone', () => {
     ).rejects.toBeInstanceOf(RangeError);
   });
 
+  it('rejects a timeoutMs above the timer maximum', async () => {
+    const { builder } = statusStub();
+    await expect(
+      waitUntilDone(triggerStub(), {
+        statusRequest: builder,
+        checkStatus,
+        timeoutMs: 2_147_483_648
+      })
+    ).rejects.toBeInstanceOf(RangeError);
+  });
+
+  it('rejects a zero baseIntervalMs', async () => {
+    const { builder } = statusStub();
+    await expect(
+      waitUntilDone(triggerStub(), {
+        statusRequest: builder,
+        checkStatus,
+        backoff: { baseIntervalMs: 0 }
+      })
+    ).rejects.toBeInstanceOf(RangeError);
+  });
+
+  it('does not mask a thrown checkStatus error as a timeout', async () => {
+    const { builder, execute } = statusStub();
+    execute.mockResolvedValue({ status: 'PENDING' });
+    const boom = new TypeError('unexpected resource shape');
+    await expect(
+      waitUntilDone(triggerStub(), {
+        statusRequest: builder,
+        checkStatus: () => {
+          throw boom;
+        },
+        backoff
+      })
+    ).rejects.toBe(boom);
+  });
+
+  it('translates an in-flight abort wrapped in ErrorWithCause to PollTimeoutError', async () => {
+    const { builder, execute } = statusStub();
+    execute.mockImplementation(
+      (_destination, requestConfig) =>
+        new Promise<Status>((_resolve, reject) => {
+          requestConfig?.signal?.addEventListener('abort', () =>
+            reject(
+              new ErrorWithCause('Request aborted.', new Error('canceled'))
+            )
+          );
+        })
+    );
+    await expect(
+      waitUntilDone(triggerStub(), {
+        statusRequest: builder,
+        checkStatus,
+        timeoutMs: 30,
+        backoff
+      })
+    ).rejects.toBeInstanceOf(PollTimeoutError);
+  });
+
+  it('gives PollFailedError a non-empty message on an empty reason', async () => {
+    const { builder, execute } = statusStub();
+    execute.mockResolvedValue({ status: 'ERROR' });
+    await expect(
+      waitUntilDone(triggerStub(), {
+        statusRequest: builder,
+        checkStatus: () => ({ failed: '' }),
+        backoff
+      })
+    ).rejects.toThrow(/terminal failure/i);
+  });
+
+  it('polls the 202 Location automatically when statusRequest is omitted', async () => {
+    executeLocationRequestMock.mockResolvedValue({
+      data: { status: 'ACTIVE' }
+    });
+    const result = await waitUntilDone<Status>(
+      triggerWithLocation(
+        '/v2/lm/document-grounding/vector/collections/x/creationStatus'
+      ),
+      { checkStatus, backoff }
+    );
+    expect(result).toEqual({ status: 'ACTIVE' });
+    expect(executeLocationRequestMock).toHaveBeenCalledWith(
+      '/v2/lm/document-grounding/vector/collections/x/creationStatus',
+      expect.anything(),
+      undefined
+    );
+  });
+
+  it('defaults checkStatus to pending when notFound is resolve (auto-Location delete)', async () => {
+    executeLocationRequestMock.mockRejectedValue(
+      new ErrorWithCause('Request failed.', httpError(404))
+    );
+    const result = await waitUntilDone<Status>(
+      triggerWithLocation('/v2/x/collections/gone'),
+      { notFound: 'resolve', backoff }
+    );
+    expect(result).toBeUndefined();
+  });
+
+  it('throws when checkStatus is omitted without notFound resolve', async () => {
+    const { builder } = statusStub();
+    await expect(
+      // @ts-expect-error checkStatus is required unless notFound is 'resolve'
+      waitUntilDone(triggerStub(), {
+        statusRequest: builder,
+        backoff
+      })
+    ).rejects.toBeInstanceOf(RangeError);
+  });
+
   it('throws immediately when the signal is already aborted', async () => {
     const controller = new AbortController();
     controller.abort();
@@ -395,5 +526,56 @@ describe('poll', () => {
     expect(first.value).toEqual({ status: 'PENDING' });
     await iterator.return(undefined);
     expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns undefined on a 404 when notFound is resolve', async () => {
+    const { builder, execute } = statusStub();
+    execute.mockRejectedValue(httpError(404));
+    const iterator = poll<Status>(triggerStub(), {
+      statusRequest: builder,
+      checkStatus: () => 'pending',
+      notFound: 'resolve'
+    });
+    const next = await iterator.next();
+    expect(next.done).toBe(true);
+    expect(next.value).toBeUndefined();
+  });
+
+  it('throws immediately when the signal is already aborted', async () => {
+    const controller = new AbortController();
+    controller.abort();
+    const { builder, execute } = statusStub();
+    const iterator = poll<Status>(triggerStub(), {
+      statusRequest: builder,
+      checkStatus,
+      signal: controller.signal
+    });
+    await expect(iterator.next()).rejects.toThrow(/abort/i);
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  it('cancels the in-flight status read when the caller signal aborts', async () => {
+    const controller = new AbortController();
+    const { builder, execute } = statusStub();
+    let seen: AbortSignal | undefined;
+    execute.mockImplementation(
+      (_destination, requestConfig) =>
+        new Promise<Status>((_resolve, reject) => {
+          seen = requestConfig?.signal;
+          requestConfig?.signal?.addEventListener('abort', () =>
+            reject(new Error('aborted'))
+          );
+        })
+    );
+    const iterator = poll<Status>(triggerStub(), {
+      statusRequest: builder,
+      checkStatus,
+      signal: controller.signal
+    });
+    const next = iterator.next();
+    await Promise.resolve();
+    controller.abort();
+    await expect(next).rejects.toThrow(/abort/i);
+    expect(seen?.aborted).toBe(true);
   });
 });

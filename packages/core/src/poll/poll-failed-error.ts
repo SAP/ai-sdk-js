@@ -6,7 +6,7 @@ export class PollFailedError extends Error {
   readonly resource: unknown;
 
   constructor(reason: string, resource: unknown) {
-    super(reason);
+    super(reason || 'Polled resource reported a terminal failure.');
     this.name = 'PollFailedError';
     this.resource = resource;
   }

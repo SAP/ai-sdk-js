@@ -1,1 +1,1 @@
-export * from './poll.ts';
+export * from './polling.ts';

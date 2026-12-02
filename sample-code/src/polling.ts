@@ -17,38 +17,18 @@ import type {
   GetPipelineExecutionById,
   ManualPipelineTrigger
 } from '@sap-ai-sdk/document-grounding';
-import type { HttpResponse } from '@sap-cloud-sdk/http-client';
 
 // Replace with your own resource group; 'ai-sdk-js-e2e' is this repo's test group.
-const headers = { 'AI-Resource-Group': 'ai-sdk-js-e2e' } as const;
-
-/**
- * Extracts the id following `segment` from the `Location` header of a `202` response,
- * e.g. the execution id in `.../pipelines/{p}/executions/{id}` or the collection id in
- * `.../collections/{id}/creationStatus`.
- * @param created - The `202 Accepted` response.
- * @param segment - The path segment the id follows (a trusted literal, not user input).
- * @returns The extracted id.
- */
-function idFromLocation(created: HttpResponse, segment: string): string {
-  const location = created.headers?.location;
-  if (typeof location !== 'string') {
-    throw new Error(`Expected a Location header for the ${segment} id`);
-  }
-  const match = new RegExp(`${segment}/([^/?#]+)`).exec(location);
-  if (!match) {
-    throw new Error(`Unexpected Location header: ${location}`);
-  }
-  return match[1];
-}
+const headers = { 'AI-Resource-Group': 'ai-sdk-js-e2e' };
 
 type CollectionStatus = CollectionCreatedResponse | CollectionPendingResponse;
 
 /**
  * Create a vector collection and wait until it is ready.
  *
- * The collection id is server-assigned, so the status request is derived from the trigger's
- * `202` `Location` header via the factory form of `statusRequest`.
+ * The collection id is server-assigned, so `statusRequest` is omitted: the engine polls the
+ * `202` `Location` header automatically. The resource group travels on `requestConfig.headers`
+ * because there is no status builder to carry it.
  * @param body - The collection to create.
  * @returns The created collection status.
  */
@@ -58,11 +38,7 @@ export async function createCollectionAndWait(
   return waitUntilDone<CollectionStatus>(
     VectorApi.createCollection(body, headers),
     {
-      statusRequest: created =>
-        VectorApi.getCollectionCreationStatus(
-          idFromLocation(created, 'collections'),
-          headers
-        ),
+      requestConfig: { headers: { ...headers } },
       checkStatus: status => ('collectionURL' in status ? 'done' : 'pending')
     }
   );
@@ -77,28 +53,19 @@ const PIPELINE_FAILURES = new Set([
 /**
  * Trigger a grounding pipeline and wait until the triggered execution finishes.
  *
- * The execution id is taken from the trigger's `202` `Location` header (factory form), so
- * polling follows the run that was just triggered rather than pipeline-wide status.
- * `FINISHEDWITHERRORS` completes (the caller inspects the returned status for partial success).
+ * `statusRequest` is omitted, so polling follows the `202` `Location` of the run that was just
+ * triggered rather than pipeline-wide status. `FINISHEDWITHERRORS` completes (the caller inspects
+ * the returned status for partial success).
  * @param body - The pipeline trigger payload.
  * @returns The terminal pipeline execution status.
  */
 export async function runPipelineAndWait(
   body: ManualPipelineTrigger
 ): Promise<GetPipelineExecutionById> {
-  const pipelineId = body.pipelineId;
-  if (!pipelineId) {
-    throw new Error('runPipelineAndWait requires body.pipelineId');
-  }
   return waitUntilDone<GetPipelineExecutionById>(
     PipelinesApi.manualTriggerPipeline(body, headers),
     {
-      statusRequest: created =>
-        PipelinesApi.getExecutionDetailsByIdForPipelineExecution(
-          pipelineId,
-          idFromLocation(created, 'executions'),
-          headers
-        ),
+      requestConfig: { headers: { ...headers } },
       checkStatus: (status): PollStatus => {
         if (
           status.status === 'FINISHED' ||
@@ -142,6 +109,9 @@ export async function createDataDestinationAndWait(
 
 /**
  * Delete a data destination and wait until it is gone (the status read returns a `404`).
+ *
+ * With `notFound: 'resolve'` and no success state, `checkStatus` is omitted — it defaults to
+ * `() => 'pending'`, so the `404` is the only terminal state.
  * @param name - The data destination name.
  */
 export async function deleteDataDestinationAndWait(
@@ -154,8 +124,6 @@ export async function deleteDataDestinationAndWait(
         name,
         headers
       ),
-      // No terminal success state for delete; completion is the 404 below.
-      checkStatus: () => 'pending',
       notFound: 'resolve'
     }
   );
