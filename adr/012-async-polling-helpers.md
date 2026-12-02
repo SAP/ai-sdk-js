@@ -53,12 +53,14 @@ The original discussion is kept for the decision trail; where it differs, this s
   status-read and terminal-check logic rather than consuming the generator, so transient errors
   can be retried) that adds exponential backoff + jitter (default), `Retry-After`, and
   `AbortSignal.timeout`, returning the resource and throwing `PollFailedError` / `PollTimeoutError`.
-- `statusRequest` is an `OpenApiRequestBuilder` directly (when the id is known) or a factory
+- `statusRequest` is an `OpenApiRequestBuilder` directly (when the id is known), a factory
   `(created) => OpenApiRequestBuilder` deriving it from the `202` response for server-assigned
-  ids such as pipeline executions, with `notFound: 'resolve'` for deletes and a single required
-  `checkStatus(resource)` returning `'pending' | 'done' | { failed }`. There is no implicit
-  completion default, so a create/update flow must declare completion rather than poll until
-  timeout; a terminal `{ failed }` throws `PollFailedError`.
+  ids such as pipeline executions, or **omitted** to poll the `202` `Location` header
+  automatically (see "Automatic Location polling" below). With `notFound: 'resolve'` for deletes,
+  `checkStatus(resource)` returns `'pending' | 'done' | { failed }` and is required **except under
+  `notFound: 'resolve'`**, where it defaults to `() => 'pending'` (the `404` is the only terminal
+  state). Otherwise there is no implicit completion default, so a create/update flow must declare
+  completion rather than poll until timeout; a terminal `{ failed }` throws `PollFailedError`.
 
 **Superseded decisions:**
 
@@ -88,16 +90,23 @@ The original discussion is kept for the decision trail; where it differs, this s
   The stock `@sap-cloud-sdk/resilience` `retry()` cannot cover this: it bails on every `4xx`,
   ignores `Retry-After`, and has no configurable backoff.
 - **Progress callback:** an optional `onPoll(resource)` is invoked after each successful poll.
+- **Automatic `Location` polling:** when `statusRequest` is omitted, the engine reads the `202`
+  `Location` header and polls it directly.
+  An internal `executeLocationRequest` resolves the (host-relative, already `/v2`-prefixed)
+  `Location` against the destination origin — bypassing `getTargetUrl` so the `/v2` is not doubled —
+  and rejects a cross-origin `Location` (a same-origin guard against forwarding destination
+  credentials off-host).
+  The status response is typed only by the caller's `<T>` (`response.data as T`), and a non-default
+  resource group must travel on `requestConfig.headers` (there is no status builder to carry it).
+- **Input validation:** `timeoutMs` must be positive, finite, and `<= 2_147_483_647` (Node's timer
+  maximum; a larger value fires almost immediately).
+  `backoff` requires a positive `baseIntervalMs`, `factor >= 1`, and `maxIntervalMs >= baseIntervalMs`.
+  Invalid values throw `RangeError`.
 - **Cosmetic renames:** `pollAsyncResource`/`read`/`isComplete`/`getFailure`/`intervalMs` →
   `poll`/`waitUntilDone`/`statusRequest`/`checkStatus`/`backoff`.
 
 **Deferred:**
 
-- Automatic `Location` polling (omitting `statusRequest`): the shared `executeRequest` builds
-  URLs against the destination base, so an absolute or `/v2`-prefixed `Location` is mangled, and
-  the exact format is service-defined and unconfirmed.
-  It is deferred until the format is confirmed and `executeRequest` can take a URL as-is, a
-  non-breaking addition.
 - Node floor: `AbortSignal.timeout` / `AbortSignal.any` need Node ≥18.17/20.3 (CI runs Node 22).
 
 ## Discussion
