@@ -6,12 +6,16 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   check-release-notes-pr:
+    timeout-minutes: 30
     name: Check Release Notes PR Status
     runs-on: ubuntu-latest
     environment: release
@@ -67,6 +71,7 @@ jobs:
           excluded-check-runs: '{"Build Cloud SDK Documentation": ["dependabot"]}'
 
   publish-npm:
+    timeout-minutes: 30
     name: Publish to NPM
     runs-on: ubuntu-latest
     environment: release
@@ -83,6 +88,7 @@ jobs:
           pnpm publish -r
 
   merge-release-notes-pr:
+    timeout-minutes: 10
     name: Merge Release Notes PR (if needed)
     runs-on: ubuntu-latest
     environment: release
@@ -107,6 +113,7 @@ jobs:
           echo "Attempting to merge PR for branch: $BRANCH_NAME"
           gh pr merge --squash "$BRANCH_NAME" --delete-branch --auto --repo "SAP/ai-sdk"
   refresh-context7:
+    timeout-minutes: 5
     name: Refresh Context7 Docs
     runs-on: ubuntu-latest
     needs: [publish-npm]

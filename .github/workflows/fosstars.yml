@@ -11,16 +11,16 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
 
 concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   security-checks:
+    timeout-minutes: 120
     runs-on: ubuntu-latest
     name: 'Security rating'
     permissions:

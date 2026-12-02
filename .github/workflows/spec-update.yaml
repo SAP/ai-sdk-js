@@ -66,12 +66,16 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: spec-update-${{ inputs.service }}-${{ inputs.ref }}
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   generate:
+    timeout-minutes: 30
     name: 'Download, Generate, Compile and Push'
     runs-on: [ubuntu-latest]
     permissions:

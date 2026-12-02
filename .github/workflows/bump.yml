@@ -5,12 +5,16 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: bump
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   bump:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     environment: release
     outputs:
@@ -46,6 +50,7 @@ jobs:
           user-name: ${{ vars.SAP_AI_SDK_BOT_NAME }}
 
   release-notes:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     environment: release
     needs: [bump]

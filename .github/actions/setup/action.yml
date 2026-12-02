@@ -6,9 +6,6 @@ inputs:
     default: '26'
   registry-token:
     description: 'The auth token for the npm registry'
-  pnpm-install-args:
-    description: 'Arguments to pass to pnpm install'
-    default: '--frozen-lockfile'
   skip-install:
     description: 'Whether to skip installing and building node dependencies'
     default: 'false'
@@ -63,10 +60,8 @@ runs:
         package-manager-cache: ${{ inputs.package-manager-cache }}
     - name: Install dependencies
       if: ${{ inputs.skip-install == 'false' }}
-      env:
-        INPUTS_PNPM_INSTALL_ARGS: ${{ inputs.pnpm-install-args }}
       shell: bash
-      run: pnpm install --ignore-scripts ${INPUTS_PNPM_INSTALL_ARGS}
+      run: pnpm install --ignore-scripts --frozen-lockfile
     - name: Run lifecycle scripts
       if: ${{ inputs.skip-install == 'false' && inputs.skip-build == 'false' }}
       shell: bash

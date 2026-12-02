@@ -18,18 +18,16 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: issue-reply-${{ github.event.issue.number || inputs.issue_number }}
+  cancel-in-progress: false
 
 jobs:
   reply:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # SEC-1: one run per issue at a time — prevents duplicate replies
-    concurrency:
-      group: issue-reply
-      cancel-in-progress: false
     permissions:
       contents: read
       # issues: write
