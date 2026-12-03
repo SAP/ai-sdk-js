@@ -347,10 +347,13 @@ describe('SseStream JSON parsing error handling', () => {
     const iter = stream[Symbol.asyncIterator]();
     await iter.next();
 
-    const error = await iter.next().catch(e => e);
+    const error = await iter.next().catch((e: unknown) => e);
     expect(error).toBeInstanceOf(Error);
-    expect(error.cause?.message).toContain(
-      'Server sent an unexpected non-JSON response: Error in L'
+    expect(error).toHaveProperty(
+      'cause.message',
+      expect.stringContaining(
+        'Server sent an unexpected non-JSON response: Error in L'
+      )
     );
   });
 });

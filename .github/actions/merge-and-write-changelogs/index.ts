@@ -119,6 +119,6 @@ export async function mergeChangelogs(): Promise<void> {
   await writeChangelog(mergedChangelog);
 }
 
-mergeChangelogs().catch(error => {
-  setFailed(error.message);
+mergeChangelogs().catch((error: unknown) => {
+  setFailed(error instanceof Error ? error.message : String(error));
 });

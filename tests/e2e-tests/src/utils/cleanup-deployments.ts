@@ -14,7 +14,7 @@ loadEnv();
 
 const logger = createLogger('e2e-cleanup-deployments');
 
-cleanupDeployments().catch(err => {
+cleanupDeployments().catch((err: unknown) => {
   logger.error(err);
   process.exit(1);
 });

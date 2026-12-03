@@ -24,4 +24,4 @@ transformFilesInDirectory(
   }
 )
   .then(() => console.log('All files processed successfully.'))
-  .catch(err => console.error('Error processing files:', err));
+  .catch((err: unknown) => console.error('Error processing files:', err));
