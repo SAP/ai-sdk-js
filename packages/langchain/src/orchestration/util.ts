@@ -6,6 +6,8 @@ import { AIMessage, AIMessageChunk } from '@langchain/core/messages';
 import { toJsonSchema } from '@langchain/core/utils/json_schema';
 import { isInteropZodSchema } from '@langchain/core/utils/types';
 
+import { isMessageOfType } from '../message.ts';
+
 import type {
   OrchestrationStreamChunkResponse,
   PromptTemplate
@@ -122,20 +124,19 @@ export function isTemplateRef(
  */
 // TODO: Add mapping of refusal property, once LangChain base class supports it natively.
 function mapBaseMessageToChatMessage(message: BaseMessage): ChatMessage {
-  switch (message.type) {
-    case 'ai':
-      return mapAiMessageToOrchestrationAssistantMessage(message as AIMessage);
-    case 'human':
-      return mapHumanMessageToChatMessage(message as HumanMessage);
-    case 'system':
-      return mapSystemMessageToOrchestrationSystemMessage(
-        message as SystemMessage
-      );
-    case 'tool':
-      return mapToolMessageToOrchestrationToolMessage(message as ToolMessage);
-    default:
-      throw new Error(`Unsupported message type: ${message.type}`);
+  if (isMessageOfType(message, 'ai')) {
+    return mapAiMessageToOrchestrationAssistantMessage(message);
   }
+  if (isMessageOfType(message, 'human')) {
+    return mapHumanMessageToChatMessage(message);
+  }
+  if (isMessageOfType(message, 'system')) {
+    return mapSystemMessageToOrchestrationSystemMessage(message);
+  }
+  if (isMessageOfType(message, 'tool')) {
+    return mapToolMessageToOrchestrationToolMessage(message);
+  }
+  throw new Error(`Unsupported message type: ${message.type}`);
 }
 
 /**

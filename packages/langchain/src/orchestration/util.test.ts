@@ -35,7 +35,6 @@ import type {
   TokenUsage
 } from '@sap-ai-sdk/orchestration/internal.js';
 
-import type { OrchestrationMessage } from './orchestration-message.ts';
 import type { ToolCallChunk } from '@langchain/core/messages/tool';
 
 describe('mapLangChainMessagesToOrchestrationMessages', () => {
@@ -428,9 +427,9 @@ describe('mapOutputToChatResult', () => {
 
     const result = mapOutputToChatResult(completionResponse);
 
-    expect(
-      (result.generations[0].message as OrchestrationMessage).tool_calls
-    ).toEqual([
+    const message = result.generations[0].message;
+    expect.assert(AIMessage.isInstance(message));
+    expect(message.tool_calls).toEqual([
       {
         id: 'call-123',
         name: 'test_function',
@@ -472,7 +471,8 @@ describe('mapOutputToChatResult', () => {
     };
 
     const result = mapOutputToChatResult(completionResponse);
-    const message = result.generations[0].message as AIMessage;
+    const message = result.generations[0].message;
+    expect.assert(AIMessage.isInstance(message));
 
     expect(message.response_metadata).toEqual({
       tokenUsage: {
@@ -524,7 +524,8 @@ describe('mapOutputToChatResult', () => {
     };
 
     const result = mapOutputToChatResult(completionResponse);
-    const message = result.generations[0].message as AIMessage;
+    const message = result.generations[0].message;
+    expect.assert(AIMessage.isInstance(message));
 
     expect(message.usage_metadata).toEqual({
       input_tokens: 20,
@@ -571,7 +572,8 @@ describe('mapOutputToChatResult', () => {
     };
 
     const result = mapOutputToChatResult(completionResponse);
-    const message = result.generations[0].message as AIMessage;
+    const message = result.generations[0].message;
+    expect.assert(AIMessage.isInstance(message));
 
     expect(message.usage_metadata).toEqual({
       input_tokens: 20,
@@ -616,7 +618,8 @@ describe('mapOutputToChatResult', () => {
     };
 
     const result = mapOutputToChatResult(completionResponse);
-    const message = result.generations[0].message as AIMessage;
+    const message = result.generations[0].message;
+    expect.assert(AIMessage.isInstance(message));
 
     expect(message.usage_metadata?.output_token_details).toBeUndefined();
   });
@@ -649,7 +652,7 @@ describe('mapOutputToChatResult', () => {
     };
 
     const result = mapOutputToChatResult(completionResponse);
-    const message = result.generations[0].message as AIMessage;
+    const message = result.generations[0].message;
 
     expect(message.content).toBe('The answer is 42.');
     expect(message.additional_kwargs.reasoning_content).toEqual([
@@ -686,7 +689,7 @@ describe('mapOutputToChatResult', () => {
     };
 
     const result = mapOutputToChatResult(completionResponse);
-    const message = result.generations[0].message as AIMessage;
+    const message = result.generations[0].message;
 
     expect(message.content).toBe('The answer is 42.');
     expect(message.additional_kwargs.reasoning_content).toEqual([
@@ -716,13 +719,10 @@ describe('mapOutputToChatResult', () => {
     };
 
     const result = mapOutputToChatResult(completionResponse);
-    const message = result.generations[0].message as AIMessage;
+    const message = result.generations[0].message;
 
     expect(message.content).toBe('Hello world');
-    expect(
-      (result.generations[0].message as AIMessage).additional_kwargs
-        .reasoning_content
-    ).toBeUndefined();
+    expect(message.additional_kwargs.reasoning_content).toBeUndefined();
   });
 });
 

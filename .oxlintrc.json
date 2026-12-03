@@ -116,6 +116,16 @@
   },
   "overrides": [
     {
+      "files": [
+        "packages/langchain/src/openai/chat.ts",
+        "packages/langchain/src/orchestration/client.ts"
+      ],
+      "rules": {
+        // Recursive LangChain types cause this rule to recurse without bound.
+        "typescript/no-unsafe-class-instance-assignment": "off"
+      }
+    },
+    {
       "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
       "rules": {
         "constructor-super": "off",
