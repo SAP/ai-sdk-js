@@ -332,10 +332,7 @@ export async function waitUntilDone<T>(
   } = options;
   const requestSignal = options.requestConfig?.signal;
   const signal = requestSignal
-    ? AbortSignal.any([
-        requestSignal,
-        ...(optionSignal ? [optionSignal] : [])
-      ])
+    ? AbortSignal.any([requestSignal, ...(optionSignal ? [optionSignal] : [])])
     : optionSignal;
 
   validateTimeoutMs(timeoutMs);
