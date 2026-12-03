@@ -38,7 +38,6 @@ export async function createCollectionAndWait(
   return waitUntilDone<CollectionStatus>(
     VectorApi.createCollection(body, headers),
     {
-      requestConfig: { headers: { ...headers } },
       checkStatus: status => ('collectionURL' in status ? 'done' : 'pending')
     }
   );
@@ -65,7 +64,6 @@ export async function runPipelineAndWait(
   return waitUntilDone<GetPipelineExecutionById>(
     PipelinesApi.manualTriggerPipeline(body, headers),
     {
-      requestConfig: { headers: { ...headers } },
       checkStatus: (status): PollStatus => {
         if (
           status.status === 'FINISHED' ||

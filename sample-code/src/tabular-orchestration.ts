@@ -52,9 +52,8 @@ export async function createTabularArtifact(
       headers
     ),
     {
-      // statusRequest omitted → the engine polls the 202 Location automatically. The resource
-      // group travels on requestConfig.headers (no status builder to carry it).
-      requestConfig: { headers: { ...headers } },
+      // statusRequest omitted → the engine polls the 202 Location automatically and inherits the
+      // trigger's AI-Resource-Group.
       checkStatus: contextRegistryStatus,
       onPoll: resource =>
         console.log(`Tabular artifact status: ${resource.status}`),
@@ -117,8 +116,7 @@ export async function getOrCreateScenarioConfiguration(): Promise<ScenarioConfig
       headers
     ),
     {
-      // statusRequest omitted → polls the 202 Location automatically.
-      requestConfig: { headers: { ...headers } },
+      // statusRequest omitted → polls the 202 Location automatically (inherits the trigger's group).
       checkStatus: contextRegistryStatus,
       onPoll: resource =>
         console.log(`Scenario configuration status: ${resource.status}`),

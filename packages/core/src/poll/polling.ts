@@ -1,4 +1,4 @@
-import { isErrorWithCause } from '@sap-cloud-sdk/util';
+import { isErrorWithCause, pickValueIgnoreCase } from '@sap-cloud-sdk/util';
 
 import { executeLocationRequest } from '../http-client.ts';
 import { PollFailedError } from './poll-failed-error.ts';
@@ -209,6 +209,31 @@ function isAbortLikeError(error: unknown): boolean {
   return false;
 }
 
+// For the automatic Location path (no statusRequest), the status read has no builder to carry the
+// trigger's AI-Resource-Group. Inherit it from the trigger so callers don't duplicate the header;
+// a group the caller already put on requestConfig.headers wins.
+async function inheritResourceGroup<T>(
+  trigger: OpenApiRequestBuilder<unknown>,
+  options: PollOptions<T>
+): Promise<CustomRequestConfig | undefined> {
+  const { statusRequest, requestConfig } = options;
+  if (
+    statusRequest !== undefined ||
+    pickValueIgnoreCase(requestConfig?.headers, 'ai-resource-group') !==
+      undefined
+  ) {
+    return requestConfig;
+  }
+  const resourceGroup = await trigger.resourceGroup();
+  if (resourceGroup === undefined) {
+    return requestConfig;
+  }
+  return {
+    ...requestConfig,
+    headers: { 'ai-resource-group': resourceGroup, ...requestConfig?.headers }
+  };
+}
+
 /**
  * Polls an asynchronous operation as a pure state machine, without waiting between polls.
  *
@@ -231,7 +256,8 @@ export async function* poll<T>(
   options: PollOptions<T>
 ): AsyncGenerator<T, T | undefined, void> {
   const checkStatus = resolveCheckStatus(options);
-  const { destination, requestConfig, signal } = options;
+  const { destination, signal } = options;
+  const requestConfig = await inheritResourceGroup(trigger, options);
   signal?.throwIfAborted();
   const controller = new AbortController();
   const control = signal
@@ -241,7 +267,7 @@ export async function* poll<T>(
     destination,
     composeRequestConfig(requestConfig, control)
   );
-  const read = createStatusReader(created, options);
+  const read = createStatusReader(created, { ...options, requestConfig });
 
   try {
     for (;;) {
@@ -302,7 +328,6 @@ export async function waitUntilDone<T>(
     maxConsecutiveErrors,
     onPoll,
     destination,
-    requestConfig,
     signal
   } = options;
 
@@ -317,6 +342,7 @@ export async function waitUntilDone<T>(
   }
   validateBackoff(backoff);
 
+  const requestConfig = await inheritResourceGroup(trigger, options);
   const started = Date.now();
   const timeoutSignal = AbortSignal.timeout(timeoutMs);
   const control = signal

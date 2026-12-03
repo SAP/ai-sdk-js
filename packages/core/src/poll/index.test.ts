@@ -61,17 +61,27 @@ function triggerStub(): OpenApiRequestBuilder<unknown> {
   return {
     executeRaw: vi
       .fn<() => Promise<HttpResponse>>()
-      .mockResolvedValue({ status: 202 } as HttpResponse)
+      .mockResolvedValue({ status: 202 } as HttpResponse),
+    resourceGroup: vi
+      .fn<() => Promise<string | undefined>>()
+      .mockResolvedValue(undefined)
   } as unknown as OpenApiRequestBuilder<unknown>;
 }
 
-// A trigger whose 202 carries a Location header (for the automatic-poll path).
-function triggerWithLocation(location: string): OpenApiRequestBuilder<unknown> {
+// A trigger whose 202 carries a Location header (for the automatic-poll path); optionally reports
+// a configured resource group the engine should inherit.
+function triggerWithLocation(
+  location: string,
+  resourceGroup?: string
+): OpenApiRequestBuilder<unknown> {
   return {
     executeRaw: vi.fn<() => Promise<HttpResponse>>().mockResolvedValue({
       status: 202,
       headers: { location }
-    } as unknown as HttpResponse)
+    } as unknown as HttpResponse),
+    resourceGroup: vi
+      .fn<() => Promise<string | undefined>>()
+      .mockResolvedValue(resourceGroup)
   } as unknown as OpenApiRequestBuilder<unknown>;
 }
 
@@ -433,6 +443,42 @@ describe('waitUntilDone', () => {
     );
   });
 
+  it('inherits the trigger resource group for the automatic Location read', async () => {
+    executeLocationRequestMock.mockResolvedValue({
+      data: { status: 'ACTIVE' }
+    });
+    await waitUntilDone<Status>(
+      triggerWithLocation('/v2/x/collections/y/creationStatus', 'my-group'),
+      { checkStatus, backoff }
+    );
+    const forwarded = executeLocationRequestMock.mock
+      .calls[0]?.[1] as CustomRequestConfig;
+    expect(forwarded?.headers?.['ai-resource-group']).toBe('my-group');
+  });
+
+  it('lets requestConfig.headers override the inherited resource group', async () => {
+    executeLocationRequestMock.mockResolvedValue({
+      data: { status: 'ACTIVE' }
+    });
+    await waitUntilDone<Status>(
+      triggerWithLocation(
+        '/v2/x/collections/y/creationStatus',
+        'trigger-group'
+      ),
+      {
+        checkStatus,
+        backoff,
+        requestConfig: { headers: { 'AI-Resource-Group': 'caller-group' } }
+      }
+    );
+    const forwarded = executeLocationRequestMock.mock
+      .calls[0]?.[1] as CustomRequestConfig;
+    const rg =
+      forwarded?.headers?.['AI-Resource-Group'] ??
+      forwarded?.headers?.['ai-resource-group'];
+    expect(rg).toBe('caller-group');
+  });
+
   it('defaults checkStatus to pending when notFound is resolve (auto-Location delete)', async () => {
     executeLocationRequestMock.mockRejectedValue(
       new ErrorWithCause('Request failed.', httpError(404))
@@ -573,7 +619,9 @@ describe('poll', () => {
       signal: controller.signal
     });
     const next = iterator.next();
-    await Promise.resolve();
+    // Let the trigger + first status read start (several microtasks: resource-group inheritance,
+    // executeRaw, then the read captures the signal) before aborting.
+    await new Promise(resolve => setTimeout(resolve, 0));
     controller.abort();
     await expect(next).rejects.toThrow(/abort/i);
     expect(seen?.aborted).toBe(true);
