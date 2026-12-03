@@ -13,8 +13,7 @@ export {
   getFoundationModelDeploymentUrl,
   getOrchestrationDeploymentId,
   getOrchestrationDeploymentUrl,
-  getModels,
-  filterFoundationModelsByCapability,
+  listModels,
   filterFoundationModelsNonDeprecated,
   getFoundationModelLatestVersions
 } from './utils/index.ts';

@@ -1,4 +1,4 @@
-import { ScenarioApi, getModels } from '@sap-ai-sdk/ai-api';
+import { ScenarioApi, listModels } from '@sap-ai-sdk/ai-api';
 
 import type {
   AiScenarioList,
@@ -39,5 +39,5 @@ export async function getModelsInScenario(
  * @returns All models available on Gen AI Hub.
  */
 export async function getAllAvailableModels(): Promise<AiModelBaseData[]> {
-  return getModels();
+  return listModels();
 }

@@ -37,7 +37,7 @@ export interface ModelQueryOptions {
  * @param opts - Options including optional scenarioId, resourceGroup, and destination.
  * @returns A promise resolving to the list of available models.
  */
-export async function getModels(
+export async function listModels(
   opts: ModelQueryOptions = {}
 ): Promise<AiModelBaseData[]> {
   const {
@@ -57,26 +57,6 @@ export async function getModels(
       error
     );
   }
-}
-
-/**
- * Filter models by a general model capability (e.g. `'vision'`).
- * Capability values come from the `capabilities` field returned by the AI Core API.
- * @param models - The list of models to filter.
- * @param capability - The capability to filter by.
- * @returns Models where at least one non-deprecated version declares the given capability.
- */
-export function filterFoundationModelsByCapability(
-  models: AiModelBaseData[],
-  capability: string
-): AiModelBaseData[] {
-  return models.filter(
-    model =>
-      model.versions.filter(
-        version =>
-          !version.deprecated && version.capabilities?.includes(capability)
-      ).length > 0
-  );
 }
 
 /**

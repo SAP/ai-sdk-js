@@ -7,10 +7,9 @@ import {
   parseMockResponse
 } from '../../../../test-util/mock-http.ts';
 import {
-  filterFoundationModelsByCapability,
   filterFoundationModelsNonDeprecated,
   getFoundationModelLatestVersions,
-  getModels
+  listModels
 } from './model-discovery.ts';
 
 import type { AiModelBaseData } from '../client/AI_CORE_API/index.ts';
@@ -34,12 +33,12 @@ describe('model discovery', () => {
     nock.cleanAll();
   });
 
-  describe('getModels()', () => {
+  describe('listModels()', () => {
     it('fetches models from the foundation-models scenario by default', async () => {
       mockModelsList('foundation-models', {
         data: { count: 2, resources: mockModels }
       });
-      const models = await getModels();
+      const models = await listModels();
       expect(models).toHaveLength(4);
       expect(models[0].model).toBe('gpt-4o');
       expect(models[1].model).toBe('text-embedding-3-large');
@@ -49,7 +48,7 @@ describe('model discovery', () => {
       mockModelsList('my-scenario', {
         data: { count: 1, resources: [mockModels[0]] }
       });
-      const models = await getModels({ scenarioId: 'my-scenario' });
+      const models = await listModels({ scenarioId: 'my-scenario' });
       expect(models).toHaveLength(1);
     });
 
@@ -60,7 +59,7 @@ describe('model discovery', () => {
         .get('/v2/lm/scenarios/foundation-models/models')
         .reply(200, { count: 2, resources: mockModels });
 
-      const models = await getModels({ resourceGroup: 'my-group' });
+      const models = await listModels({ resourceGroup: 'my-group' });
       expect(models).toHaveLength(4);
     });
 
@@ -69,35 +68,9 @@ describe('model discovery', () => {
         .get('/v2/lm/scenarios/foundation-models/models')
         .reply(404, { message: 'Scenario not found' });
 
-      await expect(getModels()).rejects.toThrow(
+      await expect(listModels()).rejects.toThrow(
         "Failed to fetch models for scenario 'foundation-models'."
       );
-    });
-  });
-
-  describe('filterFoundationModelsByCapability()', () => {
-    it('returns models with the given capability', () => {
-      const result = filterFoundationModelsByCapability(mockModels, 'vision');
-      expect(result).toHaveLength(1);
-      expect(result[0].model).toBe('gpt-4o');
-    });
-
-    it('returns an empty array when no models match', () => {
-      const result = filterFoundationModelsByCapability(
-        mockModels,
-        'nonexistent'
-      );
-      expect(result).toHaveLength(0);
-    });
-
-    it('excludes models where the capability only exists on deprecated versions', () => {
-      const result = filterFoundationModelsByCapability(mockModels, 'vision');
-      expect(result.map(m => m.model)).not.toContain('deprecated-vision-only');
-    });
-
-    it('does not throw and excludes models whose versions omit the capabilities field', () => {
-      const result = filterFoundationModelsByCapability(mockModels, 'vision');
-      expect(result.map(m => m.model)).not.toContain('no-capabilities-field');
     });
   });
 

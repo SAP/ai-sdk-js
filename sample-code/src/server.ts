@@ -5,7 +5,6 @@ import { join } from 'node:path';
 
 import {
   getFoundationModelDeploymentId,
-  filterFoundationModelsByCapability,
   filterFoundationModelsNonDeprecated,
   getFoundationModelLatestVersions,
   type AiDeploymentStatus
@@ -297,7 +296,11 @@ app.get('/ai-api/models/discovery', async (req, res) => {
     const { capability, latestOnly, activeOnly } = req.query;
 
     if (typeof capability === 'string') {
-      models = filterFoundationModelsByCapability(models, capability);
+      models = models.filter(model =>
+        model.versions.some(
+          v => !v.deprecated && v.capabilities?.includes(capability)
+        )
+      );
     }
     if (activeOnly === 'true') {
       models = filterFoundationModelsNonDeprecated(models);

@@ -2,5 +2,6 @@
 "@sap-ai-sdk/ai-api": minor
 ---
 
-[feat] ai-api: add model discovery and deployment resolution helpers.
-Introduces `getModels()` to list available Gen AI Hub models, filter helpers (`filterFoundationModelsByCapability`, `filterFoundationModelsNonDeprecated`, `getFoundationModelLatestVersions`), and exposes `getFoundationModelDeploymentId`, `getFoundationModelDeploymentUrl`, `getOrchestrationDeploymentId`, and `getOrchestrationDeploymentUrl` as public APIs.
+[feat] Add model discovery and deployment resolution helpers.
+Introduce `listModels()` function to list available Gen AI Hub models, with composable helpers `filterFoundationModelsNonDeprecated()` and `getFoundationModelLatestVersions()` functions to filter deprecated versions and select the latest versions.
+Expose `getFoundationModelDeploymentId()`, `getFoundationModelDeploymentUrl()`, `getOrchestrationDeploymentId()`, and `getOrchestrationDeploymentUrl()` functions in the public API.

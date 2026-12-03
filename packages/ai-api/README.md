@@ -33,39 +33,25 @@ Use the convenience helpers to discover available models on Gen AI Hub and query
 ### List Available Models
 
 ```ts
-import { getModels } from '@sap-ai-sdk/ai-api';
+import { listModels } from '@sap-ai-sdk/ai-api';
 
-const models = await getModels();
+const models = await listModels();
 // models is AiModelBaseData[] with name, provider, versions, capabilities, etc.
 ```
 
-By default, `getModels()` queries the `foundation-models` scenario, which covers all LLM models available on Gen AI Hub.
+By default, `listModels()` queries the `foundation-models` scenario, which covers all LLM models available on Gen AI Hub.
 Pass `scenarioId` to query a different scenario, or `resourceGroup` to target a non-default resource group.
-
-### Filter by Capability
-
-```ts
-import {
-  getModels,
-  filterFoundationModelsByCapability
-} from '@sap-ai-sdk/ai-api';
-
-const models = await getModels();
-
-// Models with vision (image input) capability
-const visionModels = filterFoundationModelsByCapability(models, 'vision');
-```
 
 ### Filter Deprecated Models
 
 ```ts
 import {
-  getModels,
+  listModels,
   filterFoundationModelsNonDeprecated,
   getFoundationModelLatestVersions
 } from '@sap-ai-sdk/ai-api';
 
-const models = await getModels();
+const models = await listModels();
 
 // Remove deprecated versions; exclude models with no active versions left
 const activeModels = filterFoundationModelsNonDeprecated(models);
