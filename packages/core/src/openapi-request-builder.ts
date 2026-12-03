@@ -76,9 +76,9 @@ export class OpenApiRequestBuilder<
    */
   async resourceGroup(): Promise<string | undefined> {
     const { headers } = await this.requestConfig();
-    return pickValueIgnoreCase(
-      { ...headers?.requestConfig, ...headers?.custom },
-      'ai-resource-group'
+    return (
+      pickValueIgnoreCase(headers?.custom, 'ai-resource-group') ??
+      pickValueIgnoreCase(headers?.requestConfig, 'ai-resource-group')
     );
   }
 }
