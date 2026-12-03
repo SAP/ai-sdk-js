@@ -328,8 +328,15 @@ export async function waitUntilDone<T>(
     maxConsecutiveErrors,
     onPoll,
     destination,
-    signal
+    signal: optionSignal
   } = options;
+  const requestSignal = options.requestConfig?.signal;
+  const signal = requestSignal
+    ? AbortSignal.any([
+        requestSignal,
+        ...(optionSignal ? [optionSignal] : [])
+      ])
+    : optionSignal;
 
   validateTimeoutMs(timeoutMs);
   if (
