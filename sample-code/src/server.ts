@@ -311,7 +311,8 @@ app.get('/ai-api/models/discovery', async (req, res) => {
       models = filterFoundationModelsNonDeprecated(models);
     }
     if (latestOnly === 'true') {
-      return res.send(getFoundationModelLatestVersions(models));
+      res.send(getFoundationModelLatestVersions(models));
+      return;
     }
     res.send(models);
   } catch (error: any) {
