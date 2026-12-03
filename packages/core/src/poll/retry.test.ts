@@ -2,7 +2,11 @@ import { ErrorWithCause } from '@sap-cloud-sdk/util';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { nextInterval, pollRetryMiddleware, validateBackoff } from './retry.ts';
+import {
+  nextIntervalMs,
+  pollRetryMiddleware,
+  validateBackoff
+} from './retry.ts';
 
 import type {
   HttpMiddlewareContext,
@@ -158,6 +162,28 @@ describe('pollRetryMiddleware', () => {
     }
   });
 
+  it('ignores a negative Retry-After and falls back to backoff', async () => {
+    vi.useFakeTimers();
+    try {
+      // Number('-5') is finite and negative → Math.max(-5,0)*1000 = 0; without the non-positive
+      // guard this would retry immediately. The 50ms backoff must still gate the retry.
+      const fn = vi
+        .fn<(arg: HttpRequestConfig) => Promise<HttpResponse>>()
+        .mockRejectedValueOnce(httpError(503, { 'retry-after': '-5' }))
+        .mockResolvedValueOnce(ok);
+      const promise = wrap(fn, {
+        backoff: { baseIntervalMs: 50, randomize: false }
+      })(arg);
+      await vi.advanceTimersByTimeAsync(49);
+      expect(fn).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(promise).resolves.toBe(ok);
+      expect(fn).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('throws without calling fn when the signal is already aborted', async () => {
     const controller = new AbortController();
     controller.abort();
@@ -169,13 +195,13 @@ describe('pollRetryMiddleware', () => {
   });
 });
 
-describe('nextInterval', () => {
+describe('nextIntervalMs', () => {
   it('applies the max cap after jitter, not before', () => {
     const spy = vi.spyOn(Math, 'random').mockReturnValue(0.999);
     try {
       // base 100 × jitter(~2) = ~200, then capped to 150. A pre-jitter cap would yield ~100.
       expect(
-        nextInterval(
+        nextIntervalMs(
           {
             baseIntervalMs: 100,
             factor: 1,
@@ -192,10 +218,10 @@ describe('nextInterval', () => {
 
   it('grows by factor on the exponent attempt - 1', () => {
     expect(
-      nextInterval({ baseIntervalMs: 100, factor: 3, randomize: false }, 1)
+      nextIntervalMs({ baseIntervalMs: 100, factor: 3, randomize: false }, 1)
     ).toBe(100);
     expect(
-      nextInterval({ baseIntervalMs: 100, factor: 3, randomize: false }, 3)
+      nextIntervalMs({ baseIntervalMs: 100, factor: 3, randomize: false }, 3)
     ).toBe(900);
   });
 });

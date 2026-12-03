@@ -5,10 +5,11 @@ import { PollFailedError } from './poll-failed-error.ts';
 import { PollTimeoutError } from './poll-timeout-error.ts';
 import {
   httpStatus,
-  nextInterval,
+  nextIntervalMs,
   pollRetryMiddleware,
   sleep,
   validateBackoff,
+  validateMaxConsecutiveErrors,
   validateTimeoutMs
 } from './retry.ts';
 
@@ -36,16 +37,44 @@ const GONE = Symbol('gone');
  */
 export type PollStatus = 'pending' | 'done' | { failed: string };
 
+// Validates a checkStatus return against the PollStatus contract. A JS caller (the type system
+// bypassed) that returns anything else — undefined, a bare string like 'COMPLETED', or an object
+// without a string `failed` — has a mapping bug; reject it with a RangeError so it surfaces at once
+// instead of being read as pending and polling until the timeout budget is spent (the same silent-
+// poll hole resolveCheckStatus guards against for a missing checkStatus).
+function assertPollStatus(status: PollStatus): void {
+  if (
+    status === 'pending' ||
+    status === 'done' ||
+    (status !== null &&
+      typeof status === 'object' &&
+      typeof status.failed === 'string')
+  ) {
+    return;
+  }
+  const seen = typeof status === 'string' ? status : typeof status;
+  throw new RangeError(
+    `checkStatus must return 'pending', 'done', or { failed: string }, got ${seen}.`
+  );
+}
+
+// Narrows a validated PollStatus to the terminal-failure arm. The `!== null` guard is load-bearing:
+// `typeof null === 'object'`, so without it a null (rejected upstream by assertPollStatus) would
+// still narrow here. The object arm is the only non-string PollStatus variant.
+function isFailure(status: PollStatus): status is { failed: string } {
+  return status !== null && typeof status === 'object';
+}
+
 /** Fields shared by every polling call, independent of the `notFound` mode. */
 interface PollOptionsBase<T> {
   /**
    * The request that reads the status, re-executed on each poll. Pass an
    * {@link OpenApiRequestBuilder} directly when the status id is known, or a factory that derives
    * it from the trigger's `202` response. Omit it to poll the `202` `Location` header
-   * automatically — the response is then typed only by the caller's explicit `<T>`, and any
-   * non-default resource group must be supplied via `requestConfig.headers` (the automatic read
-   * defaults to `'default'`; a wrong group would 404 and, under `notFound: 'resolve'`, read as
-   * "gone").
+   * automatically — the response is then typed only by the caller's explicit `<T>`. The automatic
+   * read inherits the trigger's `AI-Resource-Group`; a group you set on `requestConfig.headers`
+   * overrides it, and only when neither is present does it fall back to `'default'` (a wrong group
+   * would 404 and, under `notFound: 'resolve'`, read as "gone").
    */
   statusRequest?:
     | OpenApiRequestBuilder<T>
@@ -144,33 +173,31 @@ function createStatusReader<T>(
   options: PollOptions<T>
 ): (signal: AbortSignal) => Promise<T | typeof GONE> {
   const { statusRequest, notFound, destination, requestConfig } = options;
-  const read: (signal: AbortSignal) => Promise<T> =
-    statusRequest === undefined
-      ? async signal => {
-          const location = created.headers?.location;
-          if (typeof location !== 'string') {
-            throw new Error(
-              'Creation response did not include a Location header to poll; pass statusRequest explicitly.'
-            );
-          }
-          const response = await executeLocationRequest(
-            location,
-            composeRequestConfig(requestConfig, signal),
-            destination
-          );
-          return response.data as T;
-        }
-      : (() => {
-          const builder =
-            typeof statusRequest === 'function'
-              ? statusRequest(created)
-              : statusRequest;
-          return (signal: AbortSignal) =>
-            builder.execute(
-              destination,
-              composeRequestConfig(requestConfig, signal)
-            );
-        })();
+  let read: (signal: AbortSignal) => Promise<T>;
+  if (statusRequest === undefined) {
+    read = async signal => {
+      const location = created.headers?.location;
+      if (typeof location !== 'string') {
+        throw new Error(
+          'Creation response did not include a Location header to poll; pass statusRequest explicitly.'
+        );
+      }
+      const response = await executeLocationRequest(
+        location,
+        composeRequestConfig(requestConfig, signal),
+        destination
+      );
+      return response.data as T;
+    };
+  } else {
+    // Resolve the builder once (not per poll), then re-execute it each poll.
+    const builder =
+      typeof statusRequest === 'function'
+        ? statusRequest(created)
+        : statusRequest;
+    read = signal =>
+      builder.execute(destination, composeRequestConfig(requestConfig, signal));
+  }
   return async signal => {
     try {
       return await read(signal);
@@ -183,10 +210,12 @@ function createStatusReader<T>(
   };
 }
 
-// True when the error is an abort/timeout cancellation (the shapes node:timers/promises and
-// AbortSignal raise, plus the `ErrorWithCause('Request aborted.')` that executeRequest wraps a
-// cancelled in-flight request in), as opposed to a thrown checkStatus/onPoll bug or a non-HTTP
-// request failure that merely coincided with the deadline — those keep their own identity.
+// True when the error is an abort/timeout cancellation: the `AbortError`/`TimeoutError` shapes that
+// node:timers/promises and AbortSignal raise, or an `ErrorWithCause` that either carries the message
+// 'Request aborted.' (executeRequest's wrapper for a cancelled in-flight request) or whose rootCause
+// is an `AbortError`/`TimeoutError`/axios `CanceledError`. A thrown checkStatus/onPoll bug or a
+// non-HTTP request failure that merely coincided with the deadline is none of these and keeps its
+// own identity.
 function isAbortLikeError(error: unknown): boolean {
   if (!(error instanceof Error)) {
     return false;
@@ -250,6 +279,7 @@ async function inheritResourceGroup<T>(
  * @returns An async generator yielding each pending resource and returning the terminal resource.
  * @yields The resource observed on each pending poll.
  * @throws PollFailedError on a terminal failure state.
+ * @throws RangeError when checkStatus is omitted and notFound is not 'resolve'.
  */
 export async function* poll<T>(
   trigger: OpenApiRequestBuilder<unknown>,
@@ -277,7 +307,8 @@ export async function* poll<T>(
         return undefined;
       }
       const status = checkStatus(resource);
-      if (status !== null && typeof status === 'object') {
+      assertPollStatus(status);
+      if (isFailure(status)) {
         throw new PollFailedError(status.failed, resource);
       }
       if (status === 'done') {
@@ -304,14 +335,11 @@ export async function* poll<T>(
  * @returns The terminal resource.
  * @throws PollFailedError on a terminal failure state.
  * @throws PollTimeoutError when the wall-clock budget is exhausted.
+ * @throws RangeError when checkStatus is omitted without notFound 'resolve', or when timeoutMs, maxConsecutiveErrors, or backoff fail validation.
  */
 export function waitUntilDone<T>(
   trigger: OpenApiRequestBuilder<unknown>,
-  options: PollOptionsBase<T> &
-    WaitExtras<T> & {
-      notFound?: 'throw';
-      checkStatus: (resource: T) => PollStatus;
-    }
+  options: PollOptionsThrow<T> & WaitExtras<T>
 ): Promise<T>;
 export function waitUntilDone<T>(
   trigger: OpenApiRequestBuilder<unknown>,
@@ -336,14 +364,7 @@ export async function waitUntilDone<T>(
     : optionSignal;
 
   validateTimeoutMs(timeoutMs);
-  if (
-    maxConsecutiveErrors !== undefined &&
-    (!Number.isInteger(maxConsecutiveErrors) || maxConsecutiveErrors < 1)
-  ) {
-    throw new RangeError(
-      `maxConsecutiveErrors must be a positive integer, got ${maxConsecutiveErrors}.`
-    );
-  }
+  validateMaxConsecutiveErrors(maxConsecutiveErrors);
   validateBackoff(backoff);
 
   const requestConfig = await inheritResourceGroup(trigger, options);
@@ -392,14 +413,15 @@ export async function waitUntilDone<T>(
       }
       onPoll?.(resource);
       const status = checkStatus(resource);
-      if (status !== null && typeof status === 'object') {
+      assertPollStatus(status);
+      if (isFailure(status)) {
         throw new PollFailedError(status.failed, resource);
       }
       if (status === 'done') {
         return resource;
       }
       pollCount += 1;
-      await sleep(nextInterval(backoff, pollCount), control);
+      await sleep(nextIntervalMs(backoff, pollCount), control);
     }
   } catch (error) {
     throw toPollError(error);

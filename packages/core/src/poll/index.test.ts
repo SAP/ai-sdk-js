@@ -425,6 +425,32 @@ describe('waitUntilDone', () => {
     ).rejects.toThrow(/terminal failure/i);
   });
 
+  it('rejects an out-of-contract checkStatus string instead of polling until timeout', async () => {
+    const { builder, execute } = statusStub();
+    execute.mockResolvedValue({ status: 'PENDING' });
+    await expect(
+      waitUntilDone(triggerStub(), {
+        statusRequest: builder,
+        // A JS caller returning the raw service status instead of mapping it to a PollStatus.
+        checkStatus: () => 'COMPLETED' as unknown as PollStatus,
+        backoff
+      })
+    ).rejects.toBeInstanceOf(RangeError);
+  });
+
+  it('rejects a checkStatus object that is not a { failed: string }', async () => {
+    const { builder, execute } = statusStub();
+    execute.mockResolvedValue({ status: 'PENDING' });
+    await expect(
+      waitUntilDone(triggerStub(), {
+        statusRequest: builder,
+        // Returning the resource object by mistake: an object with no string `failed`.
+        checkStatus: () => ({ foo: 1 }) as unknown as PollStatus,
+        backoff
+      })
+    ).rejects.toBeInstanceOf(RangeError);
+  });
+
   it('polls the 202 Location automatically when statusRequest is omitted', async () => {
     executeLocationRequestMock.mockResolvedValue({
       data: { status: 'ACTIVE' }

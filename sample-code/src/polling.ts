@@ -27,8 +27,8 @@ type CollectionStatus = CollectionCreatedResponse | CollectionPendingResponse;
  * Create a vector collection and wait until it is ready.
  *
  * The collection id is server-assigned, so `statusRequest` is omitted: the engine polls the
- * `202` `Location` header automatically. The resource group travels on `requestConfig.headers`
- * because there is no status builder to carry it.
+ * `202` `Location` header automatically and inherits the trigger's `AI-Resource-Group`, so no
+ * separate `requestConfig` is needed.
  * @param body - The collection to create.
  * @returns The created collection status.
  */
@@ -38,7 +38,8 @@ export async function createCollectionAndWait(
   return waitUntilDone<CollectionStatus>(
     VectorApi.createCollection(body, headers),
     {
-      checkStatus: status => ('collectionURL' in status ? 'done' : 'pending')
+      checkStatus: (status): PollStatus =>
+        'collectionURL' in status ? 'done' : 'pending'
     }
   );
 }

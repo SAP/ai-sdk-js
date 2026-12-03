@@ -37,7 +37,7 @@ export interface Backoff {
  * @returns The wait in milliseconds.
  * @internal
  */
-export function nextInterval(
+export function nextIntervalMs(
   backoff: Backoff | undefined,
   attempt: number
 ): number {
@@ -59,6 +59,15 @@ export async function sleep(ms: number, signal: AbortSignal): Promise<void> {
   await delay(Math.max(ms, 0), undefined, { signal });
 }
 
+// Throws a RangeError if value is not a positive, finite number.
+function assertPositiveFinite(name: string, value: number): void {
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new RangeError(
+      `${name} must be a positive, finite number, got ${value}.`
+    );
+  }
+}
+
 /**
  * Rejects clearly-invalid backoff numbers: a zero/negative/NaN/non-finite interval, a `factor`
  * below 1, or a `maxIntervalMs` below `baseIntervalMs`. (A small-but-positive `baseIntervalMs` is
@@ -73,26 +82,16 @@ export function validateBackoff(backoff: Backoff | undefined): void {
     return;
   }
   const { baseIntervalMs, factor, maxIntervalMs } = backoff;
-  if (
-    baseIntervalMs !== undefined &&
-    (!Number.isFinite(baseIntervalMs) || baseIntervalMs <= 0)
-  ) {
-    throw new RangeError(
-      `backoff.baseIntervalMs must be a positive, finite number, got ${baseIntervalMs}.`
-    );
+  if (baseIntervalMs !== undefined) {
+    assertPositiveFinite('backoff.baseIntervalMs', baseIntervalMs);
   }
   if (factor !== undefined && (!Number.isFinite(factor) || factor < 1)) {
     throw new RangeError(
       `backoff.factor must be a finite number >= 1, got ${factor}.`
     );
   }
-  if (
-    maxIntervalMs !== undefined &&
-    (!Number.isFinite(maxIntervalMs) || maxIntervalMs <= 0)
-  ) {
-    throw new RangeError(
-      `backoff.maxIntervalMs must be a positive, finite number, got ${maxIntervalMs}.`
-    );
+  if (maxIntervalMs !== undefined) {
+    assertPositiveFinite('backoff.maxIntervalMs', maxIntervalMs);
   }
   if (
     baseIntervalMs !== undefined &&
@@ -113,14 +112,29 @@ export function validateBackoff(backoff: Backoff | undefined): void {
  * @internal
  */
 export function validateTimeoutMs(timeoutMs: number): void {
-  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
-    throw new RangeError(
-      `timeoutMs must be a positive, finite number, got ${timeoutMs}.`
-    );
-  }
+  assertPositiveFinite('timeoutMs', timeoutMs);
   if (timeoutMs > TIMEOUT_MAX_MS) {
     throw new RangeError(
       `timeoutMs must not exceed ${TIMEOUT_MAX_MS} (Node's maximum timer delay), got ${timeoutMs}.`
+    );
+  }
+}
+
+/**
+ * Validates the consecutive-error ceiling: a positive integer, or undefined for the default.
+ * @param maxConsecutiveErrors - The ceiling to validate.
+ * @throws RangeError when the value is defined but not a positive integer.
+ * @internal
+ */
+export function validateMaxConsecutiveErrors(
+  maxConsecutiveErrors: number | undefined
+): void {
+  if (
+    maxConsecutiveErrors !== undefined &&
+    (!Number.isInteger(maxConsecutiveErrors) || maxConsecutiveErrors < 1)
+  ) {
+    throw new RangeError(
+      `maxConsecutiveErrors must be a positive integer, got ${maxConsecutiveErrors}.`
     );
   }
 }
@@ -156,7 +170,7 @@ function errorCode(error: unknown): string | undefined {
 }
 
 // Reads a `Retry-After` header (delta-seconds or HTTP-date) from a thrown error, in ms.
-// Absurd values are ignored so the backoff takes over instead.
+// Non-positive or absurd values are ignored so the backoff takes over instead.
 function retryAfterMs(error: unknown): number | undefined {
   const raw = rootCauseOf(error)?.response?.headers?.['retry-after'];
   if (typeof raw !== 'string' && typeof raw !== 'number') {
@@ -170,7 +184,9 @@ function retryAfterMs(error: unknown): number | undefined {
   const ms = Number.isFinite(seconds)
     ? Math.max(seconds, 0) * 1_000
     : httpDateToDelayMs(Date.parse(String(raw)));
-  if (ms === undefined || ms > MAX_RETRY_AFTER_MS) {
+  // A non-positive delay (negative delta-seconds, or an HTTP-date already in the past) must not
+  // trigger a zero-wait busy retry — fall back to backoff.
+  if (ms === undefined || ms <= 0 || ms > MAX_RETRY_AFTER_MS) {
     return undefined;
   }
   return ms;
@@ -242,7 +258,10 @@ export function pollRetryMiddleware(
             throw error;
           }
           const hint = retryAfterMs(error);
-          await sleep(hint ?? nextInterval(backoff, consecutiveErrors), signal);
+          await sleep(
+            hint ?? nextIntervalMs(backoff, consecutiveErrors),
+            signal
+          );
         }
       }
     };
