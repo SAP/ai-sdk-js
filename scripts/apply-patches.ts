@@ -24,7 +24,7 @@ if (!rootDir) {
 
 const baseDir = (await realpath(join(import.meta.dirname, '..'))) + sep;
 const canonicalPatchDir = await realpath(join(rootDir, 'patches')).catch(
-  () => {}
+  () => undefined
 );
 if (!canonicalPatchDir || !canonicalPatchDir.startsWith(baseDir)) {
   console.error(
