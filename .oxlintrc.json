@@ -194,6 +194,7 @@
         "object-shorthand": "error",
         "prefer-const": "error",
         "prefer-object-spread": "error",
+        "unicorn/no-useless-undefined": "error",
         "unicorn/prefer-array-find": "error",
         "unicorn/prefer-set-has": "error",
         "jsdoc/check-tag-names": [
