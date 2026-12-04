@@ -1,5 +1,7 @@
 # @sap-ai-sdk/document-grounding
 
+## 2.19.1
+
 ## 2.19.0
 
 ## 2.18.0
