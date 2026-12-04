@@ -27,6 +27,10 @@
   intents:
     - async-polling-helpers
     - model-types-sync-2026-11-20
+"@sap-ai-sdk/core@2.19.1":
+  dir: packages/core
+  intents:
+    - wet-clouds-look
 "@sap-ai-sdk/langchain@2.17.0":
   dir: packages/langchain
   intents:

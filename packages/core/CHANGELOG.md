@@ -1,5 +1,11 @@
 # @sap-ai-sdk/core
 
+## 2.19.1
+
+### Patch Changes
+
+- [fix] Re-release with working CD pipeline.
+
 ## 2.19.0
 
 ### Minor Changes

@@ -1,3 +1,5 @@
+## 2.19.1
+
 ## 2.19.0
 
 ## 2.18.0
@@ -25,6 +27,15 @@
 ### Function moved
 
 - 
+
+# 2.19.1
+## New Features
+
+- [tabpfn] Add beta TabPFN package with a client for tabular prediction via in-context learning.
+
+## Fixed Issues
+
+- [core] Re-release with working CD pipeline.
 
 ### Signature changed
 
