@@ -124,7 +124,7 @@ function createDeploymentCache(cache: Cache<Deployment>) {
 function transformDeploymentForCache(deployment: AiDeployment): Deployment {
   return {
     id: deployment.id,
-    url: deployment.deploymentUrl,
+    url: deployment.url,
     model: extractModel(deployment)
   };
 }
