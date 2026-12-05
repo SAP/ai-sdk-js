@@ -5,7 +5,6 @@ import {
   aiCoreDestination,
   mockDeploymentsList
 } from '../../../../test-util/mock-http.ts';
-import { type AiDeployment } from '../client/AI_CORE_API/index.ts';
 import { deploymentCache } from './deployment-cache.ts';
 import {
   getAllDeployments,
@@ -16,6 +15,8 @@ import {
   getOrchestrationDeploymentId,
   getOrchestrationDeploymentUrl
 } from './deployment-resolver.ts';
+
+import type { AiDeployment } from '../client/AI_CORE_API/index.ts';
 
 describe('deployment resolver', () => {
   beforeEach(() => {

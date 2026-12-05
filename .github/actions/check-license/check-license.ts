@@ -37,14 +37,14 @@ const ALLOWED_LICENSES = new Set([
 ]);
 
 // Packages with no license field that are known to be safe
-const ALLOWED_UNKNOWN = [
+const ALLOWED_UNKNOWN = new Set([
   'spawndamnit',
   'callsite',
   'opencode-linux-x64',
   'opencode-linux-x64-baseline',
   'opencode-linux-x64-baseline-musl',
   'opencode-linux-x64-musl'
-];
+]);
 
 function isSapDependency(name: string): boolean {
   const [scope] = name.split('/');
@@ -56,7 +56,7 @@ function isSapDependency(name: string): boolean {
 function isAllowedPackage(license: string, pkg: PackageInfo): boolean {
   return (
     isSapDependency(pkg.name) ||
-    (license === 'Unknown' && ALLOWED_UNKNOWN.includes(pkg.name)) ||
+    (license === 'Unknown' && ALLOWED_UNKNOWN.has(pkg.name)) ||
     ALLOWED_LICENSES.has(license)
   );
 }

@@ -195,10 +195,10 @@ export async function resolveDeploymentUrlById(
     { 'AI-Resource-Group': resourceGroup }
   )
     .execute(destination)
-    .catch((err: any) => {
+    .catch((err: unknown) => {
       throw new ErrorWithCause(
         `Fetching deployment for ID '${deploymentId}' failed.`,
-        err
+        err instanceof Error ? err : new Error(String(err))
       );
     });
   if (!deploymentUrl) {
