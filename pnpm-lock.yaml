@@ -639,8 +639,8 @@ importers:
   sample-code:
     dependencies:
       '@langchain/classic':
-        specifier: 1.0.62
-        version: 1.0.62(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(undici@8.13.1)(ws@8.23.1)
+        specifier: 1.0.63
+        version: 1.0.63(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(undici@8.13.1)(ws@8.23.1)
       '@langchain/core':
         specifier: 'catalog:'
         version: 1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)
@@ -1308,11 +1308,11 @@ packages:
     peerDependencies:
       tslib: '2'
 
-  '@langchain/classic@1.0.62':
-    resolution: {integrity: sha512-9uEU7cwPDN6QPjaU56J+J/v0haFBfLsGdPmlMrPLcrQVSbipp3FA+FnoYTmIMrxSNvaQG9lwCDmYrQgA85VrGA==}
+  '@langchain/classic@1.0.63':
+    resolution: {integrity: sha512-yF3OxFEyWtTEgH/E8aMH0LhvUlDuQpi+KgOXhvbJRqjRqLUjJ3gMde7IpOzwUW4n1VQE5POif7DdtqD3hvBEKw==}
     engines: {node: '>=20'}
     peerDependencies:
-      '@langchain/core': ^1.5.0
+      '@langchain/core': ^1.5.1
       cheerio: '*'
       peggy: ^5.1.1
       typeorm: '*'
@@ -1360,11 +1360,11 @@ packages:
       '@langchain/core': ^1.2.6
       '@langchain/langgraph': ^1.4.18
 
-  '@langchain/openai@1.8.5':
-    resolution: {integrity: sha512-BOwfSNIquC+8E5hJqoYiO7PTuXDo271bMNHeKk+KYFG9+mY5cJ9O5gfnvhEy0Y+AlE6gi5XfVtVrWbvRcZs2iA==}
+  '@langchain/openai@1.8.6':
+    resolution: {integrity: sha512-Z1/UuKzrTF4F2gSDSjembR0+LT+UtRF1wnaEf6w0cGyfNwhpcZs59lN8txHf76UcsVnvm7FAf0ym0KltmPy8mg==}
     engines: {node: '>=22'}
     peerDependencies:
-      '@langchain/core': ^1.5.0
+      '@langchain/core': ^1.5.1
 
   '@langchain/protocol@0.0.21':
     resolution: {integrity: sha512-HJS8Cd5GJ437MIrCnbrPHx0FJcluyOk5HdZzD081ap4SBzfWpAj/6AtI7fqpNSMo6VZEoEdaN9fIts8R0XR1AQ==}
@@ -5333,10 +5333,10 @@ snapshots:
       '@jsonjoy.com/codegen': 17.67.0(tslib@2.9.1)
       tslib: 2.9.1
 
-  '@langchain/classic@1.0.62(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(undici@8.13.1)(ws@8.23.1)':
+  '@langchain/classic@1.0.63(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(undici@8.13.1)(ws@8.23.1)':
     dependencies:
       '@langchain/core': 1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)
-      '@langchain/openai': 1.8.5(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(undici@8.13.1)(ws@8.23.1)
+      '@langchain/openai': 1.8.6(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(undici@8.13.1)(ws@8.23.1)
       '@langchain/textsplitters': 1.0.2(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))
       handlebars: 4.7.10
       js-yaml: 5.5.0
@@ -5406,7 +5406,7 @@ snapshots:
       '@modelcontextprotocol/core': 2.4.0
       zod: 4.6.7
 
-  '@langchain/openai@1.8.5(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(undici@8.13.1)(ws@8.23.1)':
+  '@langchain/openai@1.8.6(@langchain/core@1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(undici@8.13.1)(ws@8.23.1)':
     dependencies:
       '@langchain/core': 1.5.1(@opentelemetry/api@1.10.0)(openai@7.66.0(undici@8.13.1)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)
       js-tiktoken: 1.0.21
