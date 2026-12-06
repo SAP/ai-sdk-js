@@ -727,8 +727,8 @@ importers:
         specifier: 4.9.2
         version: 4.9.2(supports-color@7.2.0)
       hyparquet-writer:
-        specifier: 0.18.1
-        version: 0.18.1
+        specifier: 0.18.2
+        version: 0.18.2
 
   tests/e2e-tests:
     dependencies:
@@ -3551,11 +3551,11 @@ packages:
     resolution: {integrity: sha512-eKCa6bwnJhvxj14kZk5NCPc6Hb6BdsU9DZcOnmQKSnO1VKrfV0zCvtttPZUsBvjmNDn8rpcJfpwSYnHBjc95MQ==}
     engines: {node: '>=18.18.0'}
 
-  hyparquet-writer@0.18.1:
-    resolution: {integrity: sha512-UG3KALzvWcTD18FH3+mf8BOtPis31zSyeuvMtcr+omc+wZ7+AswCaHO6ugwDo7pMR2odPcTidAwjgm+p3WF1bg==}
+  hyparquet-writer@0.18.2:
+    resolution: {integrity: sha512-oR/40y0EFl6e25A07wyc/oVtQWzSEG+xpHHhH1brYHvGaf+LrmWGniXzEw+oVY2LEQZns3hQha09KzyNNVK1og==}
 
-  hyparquet@1.33.2:
-    resolution: {integrity: sha512-ShBSTCzDKG+ruyf2LpZ8DkNjYSmMA/VoBiFBQKi3lpQbste0NFGQfrAobgtnqLA+k+WU9dnXYM0wtIxmuid5Cg==}
+  hyparquet@1.34.0:
+    resolution: {integrity: sha512-2LZjPgPbv4/rsqbGbhOzFKDSwM2SnvV9gBF99tmTU60wAp51vgq4V2tuUJvFFtUGp4z7zTVctX1i/Cw/2OsJaw==}
 
   hyperdyperid@1.2.0:
     resolution: {integrity: sha512-Y93lCzHYgGWdrJ66yIktxiaGULYc6oGiABxhcO5AufBeOyoIdZF7bIfLaOrbM0iGIOXQQgxxRrFEnb+Y6w1n4A==}
@@ -7301,11 +7301,11 @@ snapshots:
 
   human-signals@8.0.1: {}
 
-  hyparquet-writer@0.18.1:
+  hyparquet-writer@0.18.2:
     dependencies:
-      hyparquet: 1.33.2
+      hyparquet: 1.34.0
 
-  hyparquet@1.33.2: {}
+  hyparquet@1.34.0: {}
 
   hyperdyperid@1.2.0: {}
 
