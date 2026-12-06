@@ -189,9 +189,14 @@
         "no-template-curly-in-string": "error",
         "no-throw-literal": "error",
         "no-var": "error",
+        "default-case": "error",
+        "no-new": "error",
         "object-shorthand": "error",
         "prefer-const": "error",
         "prefer-object-spread": "error",
+        "unicorn/no-useless-undefined": "error",
+        "unicorn/prefer-array-find": "error",
+        "unicorn/prefer-set-has": "error",
         "jsdoc/check-tag-names": [
           "error",
           {
@@ -259,6 +264,15 @@
         "typescript/no-floating-promises": "error",
         "typescript/no-misused-promises": "error",
         "typescript/await-thenable": "error",
+        "typescript/no-unnecessary-type-assertion": "error",
+        "typescript/use-unknown-in-catch-callback-variable": "error",
+        "typescript/no-import-type-side-effects": "error",
+        "typescript/no-invalid-void-type": [
+          "error",
+          {
+            "allowAsThisParameter": true
+          }
+        ],
         "typescript/no-unsafe-argument": "off",
         "typescript/no-unsafe-assignment": "off",
         "typescript/no-unsafe-call": "off",

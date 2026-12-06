@@ -104,10 +104,10 @@ describe('Mapping Functions', () => {
       ...options
     });
     expect(mapping).toMatchObject(request);
-    const assistantMessage = mapping.messages.filter(
+    const assistantMessage = mapping.messages.find(
       message => message.role === 'assistant'
-    )[0];
-    expect(assistantMessage.tool_calls).toBeUndefined();
+    );
+    expect(assistantMessage!.tool_calls).toBeUndefined();
   });
 
   it('maps function messages to function-role requests', () => {
