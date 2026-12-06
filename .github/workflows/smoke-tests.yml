@@ -7,12 +7,15 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: smoke-tests-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   smoke-tests:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       contents: read
