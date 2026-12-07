@@ -1,10 +1,3 @@
-## 2.19.1
-
-## 2.19.0
-
-## 2.18.0
-
-## 2.17.0
 
 [//]: # "Please don't delete the following comments and keep them in the beginning of this document. Also, keep the first line empty."
 
@@ -627,4 +620,3 @@
 ## Improvements
 
 - [orchestration] Update Orchestration to 2502b Release (84175fb)
-
