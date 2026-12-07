@@ -59,22 +59,16 @@ export async function sleep(ms: number, signal: AbortSignal): Promise<void> {
   await delay(Math.max(ms, 0), undefined, { signal });
 }
 
-// Throws a RangeError if value is not a positive, finite number.
-function assertPositiveFinite(name: string, value: number): void {
-  if (!Number.isFinite(value) || value <= 0) {
-    throw new RangeError(
-      `${name} must be a positive, finite number, got ${value}.`
-    );
-  }
-}
-
 /**
  * Rejects clearly-invalid backoff numbers: a zero/negative/NaN/non-finite interval, a `factor`
  * below 1, or a `maxIntervalMs` below `baseIntervalMs`. (A small-but-positive `baseIntervalMs` is
- * allowed, so an aggressive cadence is still the caller's choice.) Mirrors {@link validateTimeoutMs}.
+ * allowed, so an aggressive cadence is still the caller's choice.) The interval bounds are
+ * millisecond timer delays, so they are validated by {@link validateTimeoutMs} (same positive,
+ * finite, within-timer-maximum constraint); only `factor` and the `max >= base` ordering are
+ * checked here.
  * @param backoff - The backoff configuration to validate.
- * @throws RangeError when a field is not a positive finite number, `factor` is below 1, or
- * `maxIntervalMs` is below `baseIntervalMs`.
+ * @throws RangeError when an interval is not a positive finite number within the timer maximum,
+ * `factor` is below 1, or `maxIntervalMs` is below `baseIntervalMs`.
  * @internal
  */
 export function validateBackoff(backoff: Backoff | undefined): void {
@@ -83,7 +77,7 @@ export function validateBackoff(backoff: Backoff | undefined): void {
   }
   const { baseIntervalMs, factor, maxIntervalMs } = backoff;
   if (baseIntervalMs !== undefined) {
-    assertPositiveFinite('backoff.baseIntervalMs', baseIntervalMs);
+    validateTimeoutMs(baseIntervalMs, 'backoff.baseIntervalMs');
   }
   if (factor !== undefined && (!Number.isFinite(factor) || factor < 1)) {
     throw new RangeError(
@@ -91,7 +85,7 @@ export function validateBackoff(backoff: Backoff | undefined): void {
     );
   }
   if (maxIntervalMs !== undefined) {
-    assertPositiveFinite('backoff.maxIntervalMs', maxIntervalMs);
+    validateTimeoutMs(maxIntervalMs, 'backoff.maxIntervalMs');
   }
   if (
     baseIntervalMs !== undefined &&
@@ -105,17 +99,23 @@ export function validateBackoff(backoff: Backoff | undefined): void {
 }
 
 /**
- * Validates a wall-clock timeout in milliseconds: a positive, finite number no larger than Node's
- * maximum timer delay (a larger value makes the underlying timer fire almost immediately).
- * @param timeoutMs - The timeout to validate.
+ * Validates a millisecond timer delay: a positive, finite number no larger than Node's maximum
+ * timer delay (a larger value makes the underlying timer fire almost immediately). Used for
+ * `timeoutMs` and, via {@link validateBackoff}, for the backoff interval bounds.
+ * @param value - The delay in milliseconds to validate.
+ * @param name - The option name used in the error message. Defaults to `'timeoutMs'`.
  * @throws RangeError when the value is not positive/finite or exceeds the timer maximum.
  * @internal
  */
-export function validateTimeoutMs(timeoutMs: number): void {
-  assertPositiveFinite('timeoutMs', timeoutMs);
-  if (timeoutMs > TIMEOUT_MAX_MS) {
+export function validateTimeoutMs(value: number, name = 'timeoutMs'): void {
+  if (!Number.isFinite(value) || value <= 0) {
     throw new RangeError(
-      `timeoutMs must not exceed ${TIMEOUT_MAX_MS} (Node's maximum timer delay), got ${timeoutMs}.`
+      `${name} must be a positive, finite number, got ${value}.`
+    );
+  }
+  if (value > TIMEOUT_MAX_MS) {
+    throw new RangeError(
+      `${name} must not exceed ${TIMEOUT_MAX_MS} (Node's maximum timer delay), got ${value}.`
     );
   }
 }
