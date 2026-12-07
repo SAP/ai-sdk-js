@@ -37,6 +37,7 @@ versioning:
       - '@sap-ai-sdk/orchestration'
       - '@sap-ai-sdk/prompt-registry'
       - '@sap-ai-sdk/rpt'
+      - '@sap-ai-sdk/tabpfn'
       - '@sap-ai-sdk/tabular-orchestration'
   ignore:
     - '@sap-ai-sdk/sample-code'
