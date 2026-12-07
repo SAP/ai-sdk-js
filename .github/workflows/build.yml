@@ -66,6 +66,8 @@ jobs:
       contents: read
     steps:
       - uses: $/.github/actions/setup
+      - name: Check package versions after simulated release
+        run: pnpm check:release-versions
       - name: Enforce generated code is up to date
         run: |
           pnpm generate
