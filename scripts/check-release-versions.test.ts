@@ -39,9 +39,7 @@ it.each([false, true])(
 
     const result = await checkReleaseVersions().catch(error => error.message);
     expect(result?.split('\n')[0]).toEqual(
-      mismatch
-        ? 'All SDK packages must match root version 9.0.1:'
-        : undefined
+      mismatch ? 'All SDK packages must match root version 9.0.1:' : undefined
     );
 
     expect(execFileSync).toHaveBeenCalledWith(
