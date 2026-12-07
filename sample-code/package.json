@@ -25,7 +25,7 @@
     "lint:fix": "oxlint --fix && oxfmt ."
   },
   "dependencies": {
-    "@langchain/classic": "1.0.62",
+    "@langchain/classic": "1.0.63",
     "@langchain/core": "catalog:",
     "@langchain/langgraph": "catalog:",
     "@langchain/mcp-adapters": "2.0.3",
@@ -36,13 +36,14 @@
     "@types/express": "5.0.6",
     "express": "5.3.0",
     "langchain": "catalog:",
-    "openai": "7.65.0",
+    "openai": "7.69.0",
     "ws": "8.23.1",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@sap-ai-sdk/ai-api": "workspace:^",
     "@sap-ai-sdk/context-registry": "workspace:^",
+    "@sap-ai-sdk/core": "workspace:^",
     "@sap-ai-sdk/document-grounding": "workspace:^",
     "@sap-ai-sdk/foundation-models": "workspace:^",
     "@sap-ai-sdk/langchain": "workspace:^",
@@ -54,12 +55,13 @@
     "@sap-ai-sdk/tabpfn": "workspace:^",
     "@sap-ai-sdk/tabular-orchestration": "workspace:^",
     "@types/ws": "8.18.2",
-    "@upstash/context7-mcp": "4.9.1",
-    "hyparquet-writer": "0.18.1"
+    "@upstash/context7-mcp": "4.9.2",
+    "hyparquet-writer": "0.18.3"
   },
   "peerDependencies": {
     "@sap-ai-sdk/ai-api": "*",
     "@sap-ai-sdk/context-registry": "*",
+    "@sap-ai-sdk/core": "*",
     "@sap-ai-sdk/document-grounding": "*",
     "@sap-ai-sdk/foundation-models": "*",
     "@sap-ai-sdk/langchain": "*",

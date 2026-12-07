@@ -1,5 +1,9 @@
 # @sap-ai-sdk/prompt-registry
 
+## 2.19.1
+
+## 2.19.0
+
 ## 2.18.0
 
 ### Minor Changes
