@@ -233,7 +233,10 @@ describe('validateBackoff', () => {
     { baseIntervalMs: 0 },
     { factor: 0 },
     { maxIntervalMs: 0 },
-    { baseIntervalMs: 100, maxIntervalMs: 50 }
+    { baseIntervalMs: 100, maxIntervalMs: 50 },
+    // An interval above Node's timer maximum would fire near-immediately; reject it like timeoutMs.
+    { baseIntervalMs: 2_147_483_648 },
+    { maxIntervalMs: 2_147_483_648 }
   ])('rejects %o', invalid => {
     expect(() => validateBackoff(invalid)).toThrow(RangeError);
   });
