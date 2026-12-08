@@ -255,9 +255,12 @@ A plain `for await` therefore sees only the pending states — the terminal reso
 
 ```ts
 // `poll` yields pending states and returns the terminal resource (it never yields the terminal one):
-const iterator = poll<CollectionStatus>(VectorApi.createCollection(body, headers), {
-  checkStatus: s => ('collectionURL' in s ? 'done' : 'pending')
-});
+const iterator = poll<CollectionStatus>(
+  VectorApi.createCollection(body, headers),
+  {
+    checkStatus: s => ('collectionURL' in s ? 'done' : 'pending')
+  }
+);
 let next = await iterator.next();
 while (!next.done) {
   reportProgress(next.value); // still pending (CollectionPendingResponse)
