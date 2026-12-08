@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "typescript", "vitest"],
+  "plugins": ["typescript", "unicorn", "typescript", "vitest", "oxc", "node", "promise"],
   "categories": {
     "correctness": "error",
     "suspicious": "error"
@@ -331,7 +331,9 @@
     {
       "files": ["sample-code/**/*.ts"],
       "rules": {
-        "unicorn/consistent-function-scoping": "off"
+        "unicorn/consistent-function-scoping": "off",
+        // The sample Express server (server.ts) wires async route handlers on purpose; this rule targets production endpoint handlers, not demo code.
+        "oxc/no-async-endpoint-handlers": "off"
       }
     }
   ]
