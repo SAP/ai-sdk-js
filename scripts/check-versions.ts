@@ -19,6 +19,7 @@ export async function checkVersions(rootDirectory = '.'): Promise<void> {
         .map(async entry => {
           const files = await readdir(join(packagesDirectory, entry.name));
           if (!files.includes('package.json')) {
+            // oxlint-disable-next-line unicorn/no-useless-undefined -- explicit undefined keeps this map callback consistent with its other undefined-returning branch
             return undefined;
           }
           const path = join(packagesDirectory, entry.name, 'package.json');

@@ -194,6 +194,10 @@
         "object-shorthand": "error",
         "prefer-const": "error",
         "prefer-object-spread": "error",
+        // pedantic rule; checkArguments:false so intentional explicit `undefined` arguments
+        // aren't flagged (its autofix would delete a required `T | undefined` arg into TS2554).
+        // Return-position exceptions use line-level disables.
+        "unicorn/no-useless-undefined": ["error", { "checkArguments": false }],
         "unicorn/prefer-array-find": "error",
         "unicorn/prefer-set-has": "error",
         "jsdoc/check-tag-names": [
