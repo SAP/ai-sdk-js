@@ -274,8 +274,8 @@ importers:
         specifier: 6.2.19
         version: 6.2.19
       knip:
-        specifier: 6.50.0
-        version: 6.50.0
+        specifier: 6.51.0
+        version: 6.51.0
       memfs:
         specifier: 4.80.1
         version: 4.80.1
@@ -768,43 +768,43 @@ importers:
     dependencies:
       '@sap-ai-sdk/ai-api':
         specifier: canary
-        version: 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/context-registry':
         specifier: canary
-        version: 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/document-grounding':
         specifier: canary
-        version: 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/foundation-models':
         specifier: canary
-        version: 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/langchain':
         specifier: canary
-        version: 2.19.2-20261207011147.0(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(debug@4.4.3(supports-color@7.2.0))(langchain@1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(supports-color@7.2.0)
+        version: 2.19.2-20261208011152.0(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(debug@4.4.3(supports-color@7.2.0))(langchain@1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(supports-color@7.2.0)
       '@sap-ai-sdk/llm-batch':
         specifier: canary
-        version: 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/openai':
         specifier: canary
-        version: 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(supports-color@7.2.0)(ws@8.23.1)
+        version: 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(supports-color@7.2.0)(ws@8.23.1)
       '@sap-ai-sdk/orchestration':
         specifier: canary
-        version: 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/prompt-registry':
         specifier: canary
-        version: 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/rpt':
         specifier: canary
-        version: 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/sample-code':
         specifier: workspace:^
         version: link:../../sample-code
       '@sap-ai-sdk/tabpfn':
         specifier: canary
-        version: 2.18.1-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/tabular-orchestration':
         specifier: canary
-        version: 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     devDependencies:
       '@types/node':
         specifier: 22.20.7
@@ -1666,8 +1666,8 @@ packages:
     cpu: [arm]
     os: [android]
 
-  '@oxc-parser/binding-android-arm-eabi@0.160.0':
-    resolution: {integrity: sha512-IGhHufQ5uRhivrpzCcUJ92Mj4kYyFVhghaWk9hgZP/b+7WxdzdhFqBbH+PwEcfssDdIW10YHXcFvWib3kMX4Zg==}
+  '@oxc-parser/binding-android-arm-eabi@0.161.0':
+    resolution: {integrity: sha512-7rZxHs0ZndC5wp8OAooueAJp+qMjycAvhGerKMg8Kc3y2x7pdvqJ6m9YxIwZ/cao0/w9R5/HL63zRMWrL7+PYQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm]
     os: [android]
@@ -1678,8 +1678,8 @@ packages:
     cpu: [arm64]
     os: [android]
 
-  '@oxc-parser/binding-android-arm64@0.160.0':
-    resolution: {integrity: sha512-VxqVDFdTJG/QrJJ5pc/JIocKExtxCGcKf9qBsjIMS2VymVnHNdDu58d35pkgxIMFhxJ92YD79+66SBv86GXfCw==}
+  '@oxc-parser/binding-android-arm64@0.161.0':
+    resolution: {integrity: sha512-v8cNS3rcfFCbWBstttbhi784bMIqdGB3r8+LxHEM5umHR2XkQWiaOX7I/0lnUHF1f5zLSlA818sqg7TKFBn0Wg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [android]
@@ -1690,8 +1690,8 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
-  '@oxc-parser/binding-darwin-arm64@0.160.0':
-    resolution: {integrity: sha512-W5ULJkX2YAZAi6h2gkWCZCq1Ws5ZTIejBXjQP3tdf/UOeJaNQes4Vo5659/szYrFoBTef+WWcOU4HaY3TT4OYQ==}
+  '@oxc-parser/binding-darwin-arm64@0.161.0':
+    resolution: {integrity: sha512-m06qAJmRZfG2wIDZIunFmsf4E1CqzbEO54Gdll4bf9ahUOpL6JcnJHe/TRH3jbWJSJwc6ddxVyDI16N+oxhhoQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [darwin]
@@ -1702,8 +1702,8 @@ packages:
     cpu: [x64]
     os: [darwin]
 
-  '@oxc-parser/binding-darwin-x64@0.160.0':
-    resolution: {integrity: sha512-NNV6qakT/DX8SLqpe/gJ2ab2yDVJ+y6DKdJrbyTAdkpMjTP1KljiUxtAwoKVlHVPqfGMFPpSHIU9yL3FAWG/3w==}
+  '@oxc-parser/binding-darwin-x64@0.161.0':
+    resolution: {integrity: sha512-sxeOif3jV42oXbi2ruVjE7Z/vH3ifxUqbLvDdp4EjOj7R/6ADMelvj39Ra845uYR7akzZAF1AUu/8VdOmPociw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [darwin]
@@ -1714,8 +1714,8 @@ packages:
     cpu: [x64]
     os: [freebsd]
 
-  '@oxc-parser/binding-freebsd-x64@0.160.0':
-    resolution: {integrity: sha512-P1Ay7bTnFJarHefoBOOrzZ8ynRluk0w92p/+PwkAYgg38Fh5Z2eQN2slzYqODyNQRDd2YrdecLV038V6KmqfXw==}
+  '@oxc-parser/binding-freebsd-x64@0.161.0':
+    resolution: {integrity: sha512-z2BzdDvFOFZ9GD58+cW/+wX76BU2vhzxpt8CHtcvlWT1O9CTuy3tuJAQbrvNCae89JbAzNG1RCvTTr8X7qSeEg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [freebsd]
@@ -1726,8 +1726,8 @@ packages:
     cpu: [arm]
     os: [linux]
 
-  '@oxc-parser/binding-linux-arm-gnueabihf@0.160.0':
-    resolution: {integrity: sha512-jw16rzFMeyaGRTVoHTiKAe5qHa6T5v54GX0TGoAvbEskN+hQcK0pZQ+pi5n3yGZ7b1+vTF2eBuqQP98mgcd6XA==}
+  '@oxc-parser/binding-linux-arm-gnueabihf@0.161.0':
+    resolution: {integrity: sha512-nTcaamp9wEgYcfW5IJP2sMJhyf74x5kvVGFVCr35e+7ieJsjL+Gat/zqg+CtWsluEVAbqQ8A6MC8WyXkhz0a0w==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm]
     os: [linux]
@@ -1738,8 +1738,8 @@ packages:
     cpu: [arm]
     os: [linux]
 
-  '@oxc-parser/binding-linux-arm-musleabihf@0.160.0':
-    resolution: {integrity: sha512-B55bnJn8XMC8NDBbEsL6Za2ZuFx6RIG49GMSlHYfpIc2pWQ6sbJRwarP+iKXnPgpJ1N7wfOAotMp58NUYjzQaQ==}
+  '@oxc-parser/binding-linux-arm-musleabihf@0.161.0':
+    resolution: {integrity: sha512-+/FA+S20pxKPmo9oXjCf6JXrs3/mzC4iUYI+bDJQt/4jYGeqrbI89wI2k5v3fOUdVHyjPfT6C6GIH6eoch63Hw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm]
     os: [linux]
@@ -1751,8 +1751,8 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@oxc-parser/binding-linux-arm64-gnu@0.160.0':
-    resolution: {integrity: sha512-YKVHxONDpWXTPfilLv2MKvaI7VbYnKHARr5wJ3KKKGk0OkauDc0tVFyZlKFwIy9+br46fh8AjTVCnz6+9gKxVA==}
+  '@oxc-parser/binding-linux-arm64-gnu@0.161.0':
+    resolution: {integrity: sha512-mqNTntheFrojC2pEb+D9IdyZ5wHyFojljrG/x2uG2MnAiKGE7UUcIKUUHR1MRl9hq0uonEt/NG3UiIuUzdY+Ww==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [linux]
@@ -1765,8 +1765,8 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@oxc-parser/binding-linux-arm64-musl@0.160.0':
-    resolution: {integrity: sha512-uiVA0AemCVB3+oZ3JmjQCSEqiGIgl+o3+bLqORIfviJbyYlVUChoRh6cVbyyDG6zm4fW0RtQIdKq3fVYuNTA3Q==}
+  '@oxc-parser/binding-linux-arm64-musl@0.161.0':
+    resolution: {integrity: sha512-pxicq28qXK4lZvascRUuRC0okky2Zo4fCX0X/Iv7UynmkronmpmDVvD6Sn6Uhuv7ZyhiS1sSU8mRrvuLq6P3UQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [linux]
@@ -1779,8 +1779,8 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@oxc-parser/binding-linux-ppc64-gnu@0.160.0':
-    resolution: {integrity: sha512-h/tr4lWGdRXs4rUktl84Z0CprQhdDlxN4D82/cCcoKr0Kb4TEIJriXZVqHPznp12/uBWcV+BiihUBPbeyZm1KQ==}
+  '@oxc-parser/binding-linux-ppc64-gnu@0.161.0':
+    resolution: {integrity: sha512-jNXHd8V/QR/bDRIxuR4R/9Ivvk6sIy2lKmxAt4Ieilye2bXtaBqoOCME2BVFB+TwliMb9vMXM5F9Vt8z9l6DAg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [ppc64]
     os: [linux]
@@ -1793,8 +1793,8 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@oxc-parser/binding-linux-riscv64-gnu@0.160.0':
-    resolution: {integrity: sha512-bA/Ba24KZYxorIUBHF2NbXM0OVY24xowGu4L0YBzpXhivt+ks1z8BT/c+BYGSfdFFqWrfNkC5TJjQGWdRkUHWQ==}
+  '@oxc-parser/binding-linux-riscv64-gnu@0.161.0':
+    resolution: {integrity: sha512-DrOazxIhCet2iIhQRtbZbT2qlVb/uVNf77IDWbArqW0qtudtz0tGMPPMyUD7UUmxChl8H9Mg9tSqJfM1Li2PeA==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [riscv64]
     os: [linux]
@@ -1807,8 +1807,8 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@oxc-parser/binding-linux-riscv64-musl@0.160.0':
-    resolution: {integrity: sha512-1uI9RghjO7/JQzkL9M/EDnG0Egy5z4v3k5TCUbPESZVUawHEmC52MMnCLe7f2CjMtiLjsm879CnO2HkRtsECNA==}
+  '@oxc-parser/binding-linux-riscv64-musl@0.161.0':
+    resolution: {integrity: sha512-HTjh2FpM6qOp+4kYfsxeU76idnLy4ReVR07mBfOH1usyWm8fk7vf8mZA/Qawd88lu3VFmoiHof+t6mAgSFBAvg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [riscv64]
     os: [linux]
@@ -1821,8 +1821,8 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@oxc-parser/binding-linux-s390x-gnu@0.160.0':
-    resolution: {integrity: sha512-1gaVKLXjT+UML8w8ypK93KUJurvUUmegqgQ/7qijDNpGCuogmTOIu0KgsYqL2hH//amY3AtfQhTTMlw9l363wA==}
+  '@oxc-parser/binding-linux-s390x-gnu@0.161.0':
+    resolution: {integrity: sha512-pmj+3FQhHMRhdJcgdkeOqZ1Gj9B2WqvWuPvESj2qfJSEnLbTcJ/hyq3/WWJvEyGe7tf/Jn8R+etrsrxEhg9a+g==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [s390x]
     os: [linux]
@@ -1835,8 +1835,8 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@oxc-parser/binding-linux-x64-gnu@0.160.0':
-    resolution: {integrity: sha512-v44/JCrzpIof2jAJwF9W1j9l7mZKEaKihd8vBECBaNyIPcOiO4dtkeGX51MxnGmrJbsltdvTJb60VXLyMyAD2w==}
+  '@oxc-parser/binding-linux-x64-gnu@0.161.0':
+    resolution: {integrity: sha512-ON0kPWLOJx9eS9439MjARiYqiI8GsbqV6QMYpNZiFy/Qbv8C6ZOksI5FIQNBT9tkd/29bk12HlqGaAPNwN8Vgg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [linux]
@@ -1849,8 +1849,8 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@oxc-parser/binding-linux-x64-musl@0.160.0':
-    resolution: {integrity: sha512-NOT9x+x27Aitn+z6PggidaeHiKOpbglRXwzcHg+3VqbMT7nv/C3fnXKeVESy4o0u3Yb3mEocwPrtzlT5O53JSA==}
+  '@oxc-parser/binding-linux-x64-musl@0.161.0':
+    resolution: {integrity: sha512-dD+mCEBAeD9CledlhuO1Sbrh7l/0CAt/qH+ZMZY7ASTV/K7wkuUm+U5bRmiZcV3VqRD51uDkDvI7BVdims7EqQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [linux]
@@ -1862,8 +1862,8 @@ packages:
     cpu: [arm64]
     os: [openharmony]
 
-  '@oxc-parser/binding-openharmony-arm64@0.160.0':
-    resolution: {integrity: sha512-kXFdUqEkbB1E66dfqu7sk65w0CaDVp+uPeJ4eOacxBuVgKk/poy+b8/XpFfV443UNB8LUUvzgTzyWLxDQte2Dw==}
+  '@oxc-parser/binding-openharmony-arm64@0.161.0':
+    resolution: {integrity: sha512-kvDtrs7WonODzo+/RGHlUoB6RjZqiyz0NiVvMKAD1uAKwiIt6cViCoyWpGSG8yeroiP+j9CUqplGxeEPasayZg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [openharmony]
@@ -1874,8 +1874,8 @@ packages:
     cpu: [arm64]
     os: [win32]
 
-  '@oxc-parser/binding-win32-arm64-msvc@0.160.0':
-    resolution: {integrity: sha512-tzYHz6BOwmKCY2c8txeV06CkMzwEVQhFwug8OR75q2UVRMfksf9yD5UBjAeauPEiFhzNogg1RRyk8UZ0bjMXvg==}
+  '@oxc-parser/binding-win32-arm64-msvc@0.161.0':
+    resolution: {integrity: sha512-FVsENeErPX95cc/zZ//iOIOlUO7EjlrmhZBUTaYo5vDTI10zuuSXelcFwCHv9FHpRoQ94yDp73NQo02Uc6m8rg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [win32]
@@ -1886,8 +1886,8 @@ packages:
     cpu: [ia32]
     os: [win32]
 
-  '@oxc-parser/binding-win32-ia32-msvc@0.160.0':
-    resolution: {integrity: sha512-vyYZ4gcWUPuPANDj66eBnZ7+CFzUU0pzX28a5armxejWxM7onM3awHkM4PB/al8eEZ3MH8l0AprX/1jXrfGh7Q==}
+  '@oxc-parser/binding-win32-ia32-msvc@0.161.0':
+    resolution: {integrity: sha512-45YlP50q9WxwIX24S+NYeeNCI+QSZ+Yj86xzYAKMFmeq4vLMp/jCGY/G3mOvCiAr+U4r38DB31bn86OCH7Xa1g==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [ia32]
     os: [win32]
@@ -1898,8 +1898,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@oxc-parser/binding-win32-x64-msvc@0.160.0':
-    resolution: {integrity: sha512-KvENUAjmLfLBJBTF9yQ2wb5/DH41+FPM45oM7NMTgW0R3kN49NUj314SaDqqqkba+4cNTBt8NA2Ux5dekZB68w==}
+  '@oxc-parser/binding-win32-x64-msvc@0.161.0':
+    resolution: {integrity: sha512-XbGwtNTFWtTn6s5O+PQgDlht4JSfcdb35LVI4Dx5qug92C1r9KcFd/gy1/w9Z3w/+UyGp8Fnl8Y5dYLNHrtGTQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [win32]
@@ -1909,6 +1909,9 @@ packages:
 
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
+
+  '@oxc-project/types@0.161.0':
+    resolution: {integrity: sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg==}
 
   '@oxc-resolver/binding-android-arm-eabi@11.24.2':
     resolution: {integrity: sha512-y09e0L0SRI2OA2tUIrjBgoV3eH5hvUKXNkJqXmNo5V2WxIjyC7I7aJfRLMEVpA8yi95f90gFDvO0VMgrDw+vwA==}
@@ -2361,23 +2364,23 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@sap-ai-sdk/ai-api@2.19.2-20261207011147.0':
-    resolution: {integrity: sha512-zXr9tmwQp/JrVWv5ykSOBuLn0j5OBkUSn/DxZ2chhFa5/d6pdIf9NDfdDyzvyovR3tIpwpUhCeXjeV8pXm40iw==}
+  '@sap-ai-sdk/ai-api@2.19.2-20261208011152.0':
+    resolution: {integrity: sha512-yjG1cuYR3li8/okPITruoRgOeDIFDiPJ+FpfSDKkl6ijmg6kzLjcjdJ8fqb8flrRFOo7Xa1DyD1HV4BmWHuknw==}
 
-  '@sap-ai-sdk/context-registry@2.19.2-20261207011147.0':
-    resolution: {integrity: sha512-IIyjd/1yc1ZPhhvMuIj9j00myLIrBPse/2GMjhgIns9JF1c4Q2wY9Uz9TQIgVeQfxEwnkC36Yw8QXq8z6QsHCA==}
+  '@sap-ai-sdk/context-registry@2.19.2-20261208011152.0':
+    resolution: {integrity: sha512-8C3GL1SpZSHa0qM9oHtVuM4JcpRDTg4VZ10EFIOVR1co3WxtpX5q4lsm3zv7Tor5nMMWwPBsbdItXj8JoWZOjQ==}
 
-  '@sap-ai-sdk/core@2.19.2-20261207011147.0':
-    resolution: {integrity: sha512-T3b61G0TUs8bZf8xQuqcJFtIR96Fj7lN6+hCr7YM0uUeAF2xDvMtUvQaarRfbTckwejXe1X68B0NNJYB9NqCfg==}
+  '@sap-ai-sdk/core@2.19.2-20261208011152.0':
+    resolution: {integrity: sha512-xdblcfMzyrWQIJ1E4EVZKpnSAlcy6GzjJtoSArHhHjMOFh4DZ3+3N7IW+4+7IhZH1woluyt+MuA55j5YTyO2UA==}
 
-  '@sap-ai-sdk/document-grounding@2.19.2-20261207011147.0':
-    resolution: {integrity: sha512-G/WCoxMXjnD5pbhHTRaNVtkOgzJBCb78K6Yh3gCmYnyXdtDdvOS0tHe10ocuqWWpbKiufB+X5CUZqHQLDuS/vw==}
+  '@sap-ai-sdk/document-grounding@2.19.2-20261208011152.0':
+    resolution: {integrity: sha512-XXTA9uvxLShfPy1eocOpzXC4Ri/4vjcEaxQkGpxHYVo0zR7eio9xgnR6zgZAlMKYGduIqNuCEylcCXX4M/Pt9A==}
 
-  '@sap-ai-sdk/foundation-models@2.19.2-20261207011147.0':
-    resolution: {integrity: sha512-LTxXXfAT7duBJXzZ7uc0YqWgUYR7ytUKADOnJGJAlTdVzwwE9phflDo4d0SJC350ZQrwc3vxjTDz88E/ZCLNSA==}
+  '@sap-ai-sdk/foundation-models@2.19.2-20261208011152.0':
+    resolution: {integrity: sha512-lDx5LY9gfTM4MiYb6W4WZ7/ZOZDAUzd7K/yjIL5Sw+SKy2yw6xIVCnJO5nIh3unYXoep3FUO0GS8KFp4vcCGoQ==}
 
-  '@sap-ai-sdk/langchain@2.19.2-20261207011147.0':
-    resolution: {integrity: sha512-XVUbAENXaKQ8JMTnfy7jb83dOiTUpU6mVw/KCZldFi0U6lRGAwsBToqYfU1Me3waJ0ziDUBTRVF+QLEUumhdfg==}
+  '@sap-ai-sdk/langchain@2.19.2-20261208011152.0':
+    resolution: {integrity: sha512-yP+BzXmAyKM7uvVxGuJL/NQKpbbcoXnrO0xJwjmfII4cVNTtyCNhZaQMYfTrVlBKa4JbdQ1VMk2+quDMQLpiLA==}
     peerDependencies:
       '@langchain/core': ^1.2.13
       langchain: ^1.5.14
@@ -2385,11 +2388,11 @@ packages:
       langchain:
         optional: true
 
-  '@sap-ai-sdk/llm-batch@2.19.2-20261207011147.0':
-    resolution: {integrity: sha512-JyHoFL+XNBvEICwy77qlHFkgH/PCyx98KHFGp5QEzKuclkxHyG0Shj2jTCdDmCxUuOKj+YcThRqFvngAvPwiRA==}
+  '@sap-ai-sdk/llm-batch@2.19.2-20261208011152.0':
+    resolution: {integrity: sha512-XnhJd/2coBnAfbfnZdtuUlX19D5sqmmsmiX3SnOE7qacIhZx11VDpNhUPpg87vbQFnN+uRkZQIRjWumaEP3jDg==}
 
-  '@sap-ai-sdk/openai@2.19.2-20261207011147.0':
-    resolution: {integrity: sha512-Ynh1rHTi998TvNbHQHZJRahMZ3fDVaa/NVzN7jJX0LbK5VdC6hE/rwQBPXhXS70gumNSvLFUI0ATJ6Eym1JDfA==}
+  '@sap-ai-sdk/openai@2.19.2-20261208011152.0':
+    resolution: {integrity: sha512-4p21FiI7CPn3xUNKRX7lEuTF0IGMqYQDXvxAtnZhxgjwl5FLJXskvfE7x60JA8MsHehJSylJHlwic1E2CMHG+g==}
     peerDependencies:
       openai: ^7.5.0
       ws: ^8.20.0
@@ -2397,20 +2400,20 @@ packages:
       ws:
         optional: true
 
-  '@sap-ai-sdk/orchestration@2.19.2-20261207011147.0':
-    resolution: {integrity: sha512-ilwwvkbi3UWRi5F2ZWPbJzQiVZLj2sBjLAI8KQUc8ZJxtfK/DFNBGbSkCZz0wCs9vhcpqD4AjE10k6ID0ftYSA==}
+  '@sap-ai-sdk/orchestration@2.19.2-20261208011152.0':
+    resolution: {integrity: sha512-f3z1zc61lKOiJ3i1JPKK2txneZzOjE7Wrmd1BfeX29gtvTvBQVjV3pEp/bVajRMMcZDbM/xMUyGV/nJxzS3Yfg==}
 
-  '@sap-ai-sdk/prompt-registry@2.19.2-20261207011147.0':
-    resolution: {integrity: sha512-bdDOipsZOF1AwiFgQZF/oi2oApPIIj3KjhbVN6QWjAHdlzKT2WQXYqgHfJmyEo2T4n3fJl6ncB22yrXhE241sA==}
+  '@sap-ai-sdk/prompt-registry@2.19.2-20261208011152.0':
+    resolution: {integrity: sha512-HUv0GPFkj9Eyw75xxjoIwXcVUHtUP46HVq3ckCinZd9AuV34Zz7ockzLRGU4D5Qsc6fgVtbkFHpMpuMFJMdWjw==}
 
-  '@sap-ai-sdk/rpt@2.19.2-20261207011147.0':
-    resolution: {integrity: sha512-oySR1ohMjfC8sCmZVg5tgEjQ8xG6S6aDLGGWXzMQn2PMChX3035hdB2H9NmpbCfiTzGEBx4Xg4P7Y4dtetv6Uw==}
+  '@sap-ai-sdk/rpt@2.19.2-20261208011152.0':
+    resolution: {integrity: sha512-nwqaEed/ZcpJAMNoHiOUELpd/jSXsbv19+mZZ93sU78aVKFPzOI2egGnbwRYy+h4kKa5WeLxMRIlS7xrXtFYuw==}
 
-  '@sap-ai-sdk/tabpfn@2.18.1-20261207011147.0':
-    resolution: {integrity: sha512-oj4WYziskUkDl3eX9gHARUM1akQmI0tDuglkqeiv/Oi5+ZOqi1MDR+9HulkxtGbATWbL2DyuvzY/8C6nTk23WQ==}
+  '@sap-ai-sdk/tabpfn@2.19.2-20261208011152.0':
+    resolution: {integrity: sha512-HCrWEIbFotK1au1YkJyKpY0JWDMbsfSPblAQUgoZEvQ/2chvjuZtPsTQ/IUSuFACmU9KMBBXGr3HEPP7LiB97w==}
 
-  '@sap-ai-sdk/tabular-orchestration@2.19.2-20261207011147.0':
-    resolution: {integrity: sha512-P7RYIXEtsPxDsfdEca6nmBoQAcFuLxHHi4nUE8N70kx0/VjWb2+ZZXqKX10H8SHZ/6K9UqsHXBFiaIymzOCVwg==}
+  '@sap-ai-sdk/tabular-orchestration@2.19.2-20261208011152.0':
+    resolution: {integrity: sha512-0qZ05WfCt6HTQifinTAIGEk/eR/6eQRCra27XERDhDdnctAobamWmDtAyveor6eE+WT6/l1ElNzhW5kMt/LLPw==}
 
   '@sap-cloud-sdk/connectivity@4.10.0':
     resolution: {integrity: sha512-VRVHVVlOtd8Br4D+eVjIat+z4V4FRN3m3AGSvoIObcKGViknlyGHRCxqHrfg/Gl6uT+2WDifrVTf9/rZgvbtBA==}
@@ -3718,8 +3721,8 @@ packages:
     resolution: {integrity: sha512-dcS1ul+9tmeD95T+x28/ehLgd9mENa3LsvDTtzm3vyBEO7RPptvAD+t44WVXaUjTBRcrpFeFlC8WCruUR456hw==}
     engines: {node: '>=0.10.0'}
 
-  knip@6.50.0:
-    resolution: {integrity: sha512-Z7bBHdRKZoj/mXV7SRbvnoy8A/81z5GpJihjGX9r1OfUJw/LQv+E9PlQ7qkSrWIZ0DDnc87S9OvmsJQ2BxFGOg==}
+  knip@6.51.0:
+    resolution: {integrity: sha512-+19Qmu6w5V2WuTWONNQQ3viybzAQf1Tq/GwvQMCPDGfytNrd8UfNms8P1YpeynticVRp308dCyT3dQ+DpJTX3A==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
@@ -4135,8 +4138,8 @@ packages:
     resolution: {integrity: sha512-Z1OaHU1EeTtobDHlYOAijfCTZr13PpWs/ZvwbJHaz5zOHfV6fLSmYZwB6klE8cggz51syi8HmLikHju0orJr4g==}
     engines: {node: ^20.19.0 || >=22.12.0}
 
-  oxc-parser@0.160.0:
-    resolution: {integrity: sha512-IIc9PydmdnTcH1hucWCHfTUbAuHWPDEs8+WlmW7td3jJnaYrbzvPQgcc99FEJc0gURrVU8EskpAr2VMyJ8VbzA==}
+  oxc-parser@0.161.0:
+    resolution: {integrity: sha512-l1gf4O5aRXIAcrxqknUJMWH+qVTG9v2AeBNrHz7EDxn8ncoZa/1qy/6Wy8M8EGngcZrxK4Jt00kIH3yebLWiGA==}
     engines: {node: ^20.19.0 || >=22.12.0}
 
   oxc-resolver@11.24.2:
@@ -5753,120 +5756,122 @@ snapshots:
   '@oxc-parser/binding-android-arm-eabi@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-android-arm-eabi@0.160.0':
+  '@oxc-parser/binding-android-arm-eabi@0.161.0':
     optional: true
 
   '@oxc-parser/binding-android-arm64@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-android-arm64@0.160.0':
+  '@oxc-parser/binding-android-arm64@0.161.0':
     optional: true
 
   '@oxc-parser/binding-darwin-arm64@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-darwin-arm64@0.160.0':
+  '@oxc-parser/binding-darwin-arm64@0.161.0':
     optional: true
 
   '@oxc-parser/binding-darwin-x64@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-darwin-x64@0.160.0':
+  '@oxc-parser/binding-darwin-x64@0.161.0':
     optional: true
 
   '@oxc-parser/binding-freebsd-x64@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-freebsd-x64@0.160.0':
+  '@oxc-parser/binding-freebsd-x64@0.161.0':
     optional: true
 
   '@oxc-parser/binding-linux-arm-gnueabihf@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-linux-arm-gnueabihf@0.160.0':
+  '@oxc-parser/binding-linux-arm-gnueabihf@0.161.0':
     optional: true
 
   '@oxc-parser/binding-linux-arm-musleabihf@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-linux-arm-musleabihf@0.160.0':
+  '@oxc-parser/binding-linux-arm-musleabihf@0.161.0':
     optional: true
 
   '@oxc-parser/binding-linux-arm64-gnu@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-linux-arm64-gnu@0.160.0':
+  '@oxc-parser/binding-linux-arm64-gnu@0.161.0':
     optional: true
 
   '@oxc-parser/binding-linux-arm64-musl@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-linux-arm64-musl@0.160.0':
+  '@oxc-parser/binding-linux-arm64-musl@0.161.0':
     optional: true
 
   '@oxc-parser/binding-linux-ppc64-gnu@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-linux-ppc64-gnu@0.160.0':
+  '@oxc-parser/binding-linux-ppc64-gnu@0.161.0':
     optional: true
 
   '@oxc-parser/binding-linux-riscv64-gnu@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-linux-riscv64-gnu@0.160.0':
+  '@oxc-parser/binding-linux-riscv64-gnu@0.161.0':
     optional: true
 
   '@oxc-parser/binding-linux-riscv64-musl@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-linux-riscv64-musl@0.160.0':
+  '@oxc-parser/binding-linux-riscv64-musl@0.161.0':
     optional: true
 
   '@oxc-parser/binding-linux-s390x-gnu@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-linux-s390x-gnu@0.160.0':
+  '@oxc-parser/binding-linux-s390x-gnu@0.161.0':
     optional: true
 
   '@oxc-parser/binding-linux-x64-gnu@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-linux-x64-gnu@0.160.0':
+  '@oxc-parser/binding-linux-x64-gnu@0.161.0':
     optional: true
 
   '@oxc-parser/binding-linux-x64-musl@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-linux-x64-musl@0.160.0':
+  '@oxc-parser/binding-linux-x64-musl@0.161.0':
     optional: true
 
   '@oxc-parser/binding-openharmony-arm64@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-openharmony-arm64@0.160.0':
+  '@oxc-parser/binding-openharmony-arm64@0.161.0':
     optional: true
 
   '@oxc-parser/binding-win32-arm64-msvc@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-win32-arm64-msvc@0.160.0':
+  '@oxc-parser/binding-win32-arm64-msvc@0.161.0':
     optional: true
 
   '@oxc-parser/binding-win32-ia32-msvc@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-win32-ia32-msvc@0.160.0':
+  '@oxc-parser/binding-win32-ia32-msvc@0.161.0':
     optional: true
 
   '@oxc-parser/binding-win32-x64-msvc@0.159.0':
     optional: true
 
-  '@oxc-parser/binding-win32-x64-msvc@0.160.0':
+  '@oxc-parser/binding-win32-x64-msvc@0.161.0':
     optional: true
 
   '@oxc-project/types@0.159.0': {}
 
   '@oxc-project/types@0.160.0': {}
+
+  '@oxc-project/types@0.161.0': {}
 
   '@oxc-resolver/binding-android-arm-eabi@11.24.2':
     optional: true
@@ -6095,23 +6100,23 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@sap-ai-sdk/ai-api@2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/ai-api@2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/core': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/util': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/context-registry@2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/context-registry@2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/core': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/core@2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/core@2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/http-client': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
@@ -6121,17 +6126,17 @@ snapshots:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/document-grounding@2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/document-grounding@2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/core': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/foundation-models@2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/foundation-models@2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/ai-api': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/core': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/ai-api': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/http-client': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/util': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
@@ -6139,13 +6144,13 @@ snapshots:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/langchain@2.19.2-20261207011147.0(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(debug@4.4.3(supports-color@7.2.0))(langchain@1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(supports-color@7.2.0)':
+  '@sap-ai-sdk/langchain@2.19.2-20261208011152.0(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(debug@4.4.3(supports-color@7.2.0))(langchain@1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1))(supports-color@7.2.0)':
     dependencies:
       '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(ws@8.23.1)
-      '@sap-ai-sdk/ai-api': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/core': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/foundation-models': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/orchestration': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/ai-api': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/foundation-models': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/orchestration': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/util': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     optionalDependencies:
@@ -6154,17 +6159,17 @@ snapshots:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/llm-batch@2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/llm-batch@2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/core': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/openai@2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(supports-color@7.2.0)(ws@8.23.1)':
+  '@sap-ai-sdk/openai@2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(openai@7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7))(supports-color@7.2.0)(ws@8.23.1)':
     dependencies:
-      '@sap-ai-sdk/ai-api': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/core': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/ai-api': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/util': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       openai: 7.69.0(undici@8.14.0)(ws@8.23.1)(zod@4.6.7)
@@ -6174,29 +6179,29 @@ snapshots:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/orchestration@2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/orchestration@2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/ai-api': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/core': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/prompt-registry': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/ai-api': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/prompt-registry': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/util': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       yaml: 2.9.1
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/prompt-registry@2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/prompt-registry@2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/core': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       zod: 4.6.7
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/rpt@2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/rpt@2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/ai-api': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/core': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/ai-api': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/http-client': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/util': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
@@ -6204,20 +6209,20 @@ snapshots:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/tabpfn@2.18.1-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/tabpfn@2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/ai-api': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/core': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/ai-api': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/http-client': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/tabular-orchestration@2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/tabular-orchestration@2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/ai-api': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/core': 2.19.2-20261207011147.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/ai-api': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.2-20261208011152.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/http-client': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
@@ -7414,13 +7419,13 @@ snapshots:
 
   kind-of@6.0.3: {}
 
-  knip@6.50.0:
+  knip@6.51.0:
     dependencies:
       formatly: 0.12.3
       get-tsconfig: 4.14.3
       globster: 1.0.0
       jiti: 2.7.0
-      oxc-parser: 0.160.0
+      oxc-parser: 0.161.0
       oxc-resolver: 11.24.2
       picomatch: 4.0.7
       smol-toml: 1.9.1
@@ -7851,29 +7856,29 @@ snapshots:
       '@oxc-parser/binding-win32-ia32-msvc': 0.159.0
       '@oxc-parser/binding-win32-x64-msvc': 0.159.0
 
-  oxc-parser@0.160.0:
+  oxc-parser@0.161.0:
     dependencies:
-      '@oxc-project/types': 0.160.0
+      '@oxc-project/types': 0.161.0
     optionalDependencies:
-      '@oxc-parser/binding-android-arm-eabi': 0.160.0
-      '@oxc-parser/binding-android-arm64': 0.160.0
-      '@oxc-parser/binding-darwin-arm64': 0.160.0
-      '@oxc-parser/binding-darwin-x64': 0.160.0
-      '@oxc-parser/binding-freebsd-x64': 0.160.0
-      '@oxc-parser/binding-linux-arm-gnueabihf': 0.160.0
-      '@oxc-parser/binding-linux-arm-musleabihf': 0.160.0
-      '@oxc-parser/binding-linux-arm64-gnu': 0.160.0
-      '@oxc-parser/binding-linux-arm64-musl': 0.160.0
-      '@oxc-parser/binding-linux-ppc64-gnu': 0.160.0
-      '@oxc-parser/binding-linux-riscv64-gnu': 0.160.0
-      '@oxc-parser/binding-linux-riscv64-musl': 0.160.0
-      '@oxc-parser/binding-linux-s390x-gnu': 0.160.0
-      '@oxc-parser/binding-linux-x64-gnu': 0.160.0
-      '@oxc-parser/binding-linux-x64-musl': 0.160.0
-      '@oxc-parser/binding-openharmony-arm64': 0.160.0
-      '@oxc-parser/binding-win32-arm64-msvc': 0.160.0
-      '@oxc-parser/binding-win32-ia32-msvc': 0.160.0
-      '@oxc-parser/binding-win32-x64-msvc': 0.160.0
+      '@oxc-parser/binding-android-arm-eabi': 0.161.0
+      '@oxc-parser/binding-android-arm64': 0.161.0
+      '@oxc-parser/binding-darwin-arm64': 0.161.0
+      '@oxc-parser/binding-darwin-x64': 0.161.0
+      '@oxc-parser/binding-freebsd-x64': 0.161.0
+      '@oxc-parser/binding-linux-arm-gnueabihf': 0.161.0
+      '@oxc-parser/binding-linux-arm-musleabihf': 0.161.0
+      '@oxc-parser/binding-linux-arm64-gnu': 0.161.0
+      '@oxc-parser/binding-linux-arm64-musl': 0.161.0
+      '@oxc-parser/binding-linux-ppc64-gnu': 0.161.0
+      '@oxc-parser/binding-linux-riscv64-gnu': 0.161.0
+      '@oxc-parser/binding-linux-riscv64-musl': 0.161.0
+      '@oxc-parser/binding-linux-s390x-gnu': 0.161.0
+      '@oxc-parser/binding-linux-x64-gnu': 0.161.0
+      '@oxc-parser/binding-linux-x64-musl': 0.161.0
+      '@oxc-parser/binding-openharmony-arm64': 0.161.0
+      '@oxc-parser/binding-win32-arm64-msvc': 0.161.0
+      '@oxc-parser/binding-win32-ia32-msvc': 0.161.0
+      '@oxc-parser/binding-win32-x64-msvc': 0.161.0
 
   oxc-resolver@11.24.2:
     optionalDependencies:
