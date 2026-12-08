@@ -2,7 +2,7 @@
 
 ## Status
 
-proposed — final implemented design recorded under "Implementation outcome", which notes where it supersedes the decisions below.
+accepted — the as-built detail is under "Implementation outcome" (authoritative where it differs); the original proposal and the alternatives weighed are kept under "Discussion".
 
 ## Context
 
@@ -34,11 +34,18 @@ That package is private and unpublished, the helper has no exponential backoff a
 
 ## Decision
 
-Promote `pollAsyncResource` into `@sap-ai-sdk/core` as an internal engine shaped as a pull-model primitive (an async iterator).
-Expose a thin blocking helper and per-service convenience wrappers as the public v1 surface; exposing the primitive directly is a follow-up if callers need to drive the loop themselves.
-The helper and wrappers carry an `AbortSignal` and a `maxWaitTime` budget, and back off on 429 using the retry value the service returns in the response body.
-Defer generator integration, a full poller object, and a runtime strategy enum.
-The decisions and recommendations behind this are recorded below; the status stays `proposed` pending final review approval.
+Ship async polling in `@sap-ai-sdk/core` as two public primitives:
+
+- `poll(trigger, options)` — a pull-model async generator that yields each pending status and returns the terminal resource; the caller drives the cadence and owns retries.
+- `waitUntilDone(trigger, options)` — a blocking driver built on the same status-read and terminal-check logic, adding exponential backoff with jitter, `Retry-After` handling, a `timeoutMs` wall-clock budget, and transient-error retries via an injected `HttpMiddleware`.
+
+Completion is a single `checkStatus(resource) => 'pending' | 'done' | { failed }` callback, required except under `notFound: 'resolve'` (where the `404` is the only terminal state).
+`trigger` is an `OpenApiRequestBuilder` (a request not yet executed); `statusRequest` is a builder, a factory over the `202` response, or omitted to poll the `202` `Location` automatically.
+No per-service `*AndWait` wrappers ship — consumers call the generic API directly.
+429 uses the standard `Retry-After` header.
+Generator integration, a full poller object, and a runtime strategy enum are deferred.
+
+The original proposal and the alternatives weighed are kept under "Discussion"; "Implementation outcome" records the as-built detail.
 
 ## Implementation outcome
 
@@ -77,9 +84,11 @@ The original discussion is kept for the decision trail; where it differs, this s
 
 - **Timeout:** the `maxWaitTime` budget is implemented with `AbortSignal.timeout` (plus
   `AbortSignal.any` to combine with a caller signal); the option is `timeoutMs`.
-- **Error handling:** terminal failures throw `PollFailedError`; partial states (pipeline
-  `FINISHEDWITHERRORS`) are returned for the caller to inspect via `resource.status` — there
-  is no result-union type.
+- **Error handling:** terminal failures throw `PollFailedError`. For the pipeline, `checkStatus`
+  maps `FINISHED` and the partial-success `FINISHEDWITHERRORS` to `'done'` (the caller inspects
+  `resource.status`), and the failure terminals `TIMEOUT`, `CREATION_FAILED`, and `DELETION_FAILED`
+  to `{ failed }`. This supersedes Q5 below, which listed `TIMEOUT` as a non-throwing completion.
+  There is no result-union type.
 - **Test seam:** the public `sleep` option is gone; because `poll` never sleeps, tests drive
   it directly with no fake-timer seam.
 - **Transient errors:** beyond honoring `Retry-After`, `waitUntilDone` retries transient request
@@ -96,11 +105,14 @@ The original discussion is kept for the decision trail; where it differs, this s
   `Location` against the destination origin — bypassing `getTargetUrl` so the `/v2` is not doubled —
   and rejects a cross-origin `Location` (a same-origin guard against forwarding destination
   credentials off-host).
-  The status response is typed only by the caller's `<T>` (`response.data as T`), and a non-default
-  resource group must travel on `requestConfig.headers` (there is no status builder to carry it).
+  The status response is typed only by the caller's `<T>` (`response.data as T`). The automatic
+  read has no status builder to carry an `AI-Resource-Group`, so it inherits the trigger's group; a
+  group set on `requestConfig.headers` overrides the inherited one, and only when neither is present
+  does it fall back to the destination default.
 - **Input validation:** `timeoutMs` must be positive, finite, and `<= 2_147_483_647` (Node's timer
   maximum; a larger value fires almost immediately).
-  `backoff` requires a positive `baseIntervalMs`, `factor >= 1`, and `maxIntervalMs >= baseIntervalMs`.
+  `backoff` requires a positive `baseIntervalMs`, a `factor >= 1`, and — when both interval bounds
+  are supplied — `maxIntervalMs >= baseIntervalMs`.
   Invalid values throw `RangeError`.
 - **Cosmetic renames:** `pollAsyncResource`/`read`/`isComplete`/`getFailure`/`intervalMs` →
   `poll`/`waitUntilDone`/`statusRequest`/`checkStatus`/`backoff`.
@@ -237,17 +249,24 @@ Consumers never parse the `Location` or pick an interval themselves.
 
 #### Option B: Pull-model primitive (the building block)
 
-The same wrapper, but the primitive is exposed as an iterator the caller advances instead of a `Promise` (the merged helper currently returns a `Promise`):
+This is the shipped `poll(trigger, options)`.
+`trigger` is a request builder (an `OpenApiRequestBuilder`, not an already-executed response); `poll` runs it, then **yields each pending resource and returns the terminal one**.
+A plain `for await` therefore sees only the pending states — the terminal resource is the generator's return value, read from the iterator:
 
 ```ts
-// createCollectionAndWait yields each poll instead of awaiting to completion:
-for await (const state of createCollectionPolls(body, headers)) {
-  if ('collectionURL' in state) break; // terminal: created
-  reportProgress(state); // still pending (CollectionPendingResponse)
+// `poll` yields pending states and returns the terminal resource (it never yields the terminal one):
+const iterator = poll<CollectionStatus>(VectorApi.createCollection(body, headers), {
+  checkStatus: s => ('collectionURL' in s ? 'done' : 'pending')
+});
+let next = await iterator.next();
+while (!next.done) {
+  reportProgress(next.value); // still pending (CollectionPendingResponse)
+  next = await iterator.next();
 }
+const created = next.value; // terminal (CollectionCreatedResponse), returned not yielded
 ```
 
-**Pros:** Low-level and testable; the caller controls cadence and completion; the blocking helper and the per-service wrappers compose on top of it.
+**Pros:** Low-level and testable; the caller controls cadence and completion; `waitUntilDone` composes on top of the same status-read and terminal-check logic.
 
 **Cons:** Two layers to document.
 
