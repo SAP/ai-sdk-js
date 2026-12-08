@@ -1,5 +1,22 @@
 # @sap-ai-sdk/ai-api
 
+## 2.19.1
+
+## 2.19.0
+
+### Minor Changes
+
+- [feat] Add model discovery and deployment resolution helpers.
+  Add `listModels()` to list available Gen AI Hub models.
+  Add `filterFoundationModelsNonDeprecated()` to remove deprecated model versions, and `getFoundationModelLatestVersions()` to get the latest version per model.
+  Expose `getFoundationModelDeploymentId()`, `getFoundationModelDeploymentUrl()`, `getOrchestrationDeploymentId()`, and `getOrchestrationDeploymentUrl()` in the public API.
+
+## 2.18.0
+
+### Patch Changes
+
+- [fix] Exclude destinations from deployment resolution errors to avoid exposing credentials.
+
 ## 2.17.0
 
 ## 2.16.0

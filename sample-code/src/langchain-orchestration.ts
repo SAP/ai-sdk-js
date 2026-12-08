@@ -12,6 +12,7 @@ import {
 } from '@sap-ai-sdk/orchestration';
 
 import {
+  AIMessage,
   HumanMessage,
   SystemMessage,
   ToolMessage
@@ -39,8 +40,7 @@ import type { ChatModel, ReasoningBlock } from '@sap-ai-sdk/orchestration';
 import type {
   BaseMessage,
   AIMessageChunk,
-  ContentBlock,
-  AIMessage
+  ContentBlock
 } from '@langchain/core/messages';
 
 interface PromptCachingInvocationResult {
@@ -266,7 +266,7 @@ export async function invokeLangGraphChainStream(): Promise<string> {
     firstResponse =
       firstResponse === undefined ? chunk : firstResponse.concat(chunk);
   }
-  const firstResponseStr = firstResponse!
+  const firstResponseStr = (firstResponse ?? [])
     .map(chunk => chunk?.content ?? '')
     .join('');
 
@@ -283,7 +283,7 @@ export async function invokeLangGraphChainStream(): Promise<string> {
     secondResponse =
       secondResponse === undefined ? chunk : secondResponse.concat(chunk);
   }
-  const secondResponseStr = secondResponse!
+  const secondResponseStr = (secondResponse ?? [])
     .map(chunk => chunk?.content ?? '')
     .join('');
 
@@ -605,8 +605,14 @@ export async function invokePromptCachingAgent(): Promise<
     messages: [{ role: 'user', content: question }]
   });
 
-  const firstMessage = firstResult.messages.at(-1)! as AIMessage;
-  const secondMessage = secondResult.messages.at(-1)! as AIMessage;
+  const firstMessage = firstResult.messages.at(-1);
+  const secondMessage = secondResult.messages.at(-1);
+  if (
+    !AIMessage.isInstance(firstMessage) ||
+    !AIMessage.isInstance(secondMessage)
+  ) {
+    throw new Error('Expected AI messages from both agent invocations.');
+  }
   const firstInputTokenDetails =
     firstMessage.usage_metadata?.input_token_details;
   const secondInputTokenDetails =

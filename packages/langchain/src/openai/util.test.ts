@@ -1,5 +1,6 @@
 import {
   AIMessage,
+  FunctionMessage,
   HumanMessage,
   RemoveMessage,
   SystemMessage,
@@ -107,6 +108,19 @@ describe('Mapping Functions', () => {
       message => message.role === 'assistant'
     )[0];
     expect(assistantMessage.tool_calls).toBeUndefined();
+  });
+
+  it('maps function messages to function-role requests', () => {
+    const client = new AzureOpenAiChatClient({ modelName: 'gpt-5.4-nano' });
+    const result = mapLangChainToAiClient(
+      client,
+      [new FunctionMessage({ content: 'Function result', name: 'test' })],
+      defaultOptions
+    );
+
+    expect(result.messages).toEqual([
+      { role: 'function', content: 'Function result', name: 'test' }
+    ]);
   });
 
   it('throws an error if the message type is not supported', async () => {

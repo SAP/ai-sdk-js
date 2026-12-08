@@ -6,6 +6,8 @@ import { AIMessage, AIMessageChunk } from '@langchain/core/messages';
 import { toJsonSchema } from '@langchain/core/utils/json_schema';
 import { isInteropZodSchema } from '@langchain/core/utils/types';
 
+import { isMessageOfType } from '../message.ts';
+
 import type {
   OrchestrationStreamChunkResponse,
   PromptTemplate
@@ -122,20 +124,19 @@ export function isTemplateRef(
  */
 // TODO: Add mapping of refusal property, once LangChain base class supports it natively.
 function mapBaseMessageToChatMessage(message: BaseMessage): ChatMessage {
-  switch (message.type) {
-    case 'ai':
-      return mapAiMessageToOrchestrationAssistantMessage(message as AIMessage);
-    case 'human':
-      return mapHumanMessageToChatMessage(message as HumanMessage);
-    case 'system':
-      return mapSystemMessageToOrchestrationSystemMessage(
-        message as SystemMessage
-      );
-    case 'tool':
-      return mapToolMessageToOrchestrationToolMessage(message as ToolMessage);
-    default:
-      throw new Error(`Unsupported message type: ${message.type}`);
+  if (isMessageOfType(message, 'ai')) {
+    return mapAiMessageToOrchestrationAssistantMessage(message);
   }
+  if (isMessageOfType(message, 'human')) {
+    return mapHumanMessageToChatMessage(message);
+  }
+  if (isMessageOfType(message, 'system')) {
+    return mapSystemMessageToOrchestrationSystemMessage(message);
+  }
+  if (isMessageOfType(message, 'tool')) {
+    return mapToolMessageToOrchestrationToolMessage(message);
+  }
+  throw new Error(`Unsupported message type: ${message.type}`);
 }
 
 /**
@@ -146,16 +147,14 @@ function mapBaseMessageToChatMessage(message: BaseMessage): ChatMessage {
 function mapLangChainToolCallToOrchestrationToolCall(
   toolCalls?: ToolCall[]
 ): MessageToolCalls | undefined {
-  if (toolCalls) {
-    return toolCalls.map(toolCall => ({
-      id: toolCall.id || randomUUID(),
-      type: 'function',
-      function: {
-        name: toolCall.name,
-        arguments: JSON.stringify(toolCall.args)
-      }
-    }));
-  }
+  return toolCalls?.map(toolCall => ({
+    id: toolCall.id || randomUUID(),
+    type: 'function',
+    function: {
+      name: toolCall.name,
+      arguments: JSON.stringify(toolCall.args)
+    }
+  }));
 }
 
 /**
@@ -223,7 +222,7 @@ function stripReasoningFromContent(
     return '';
   }
   if (stripped.length === 1 && stripped[0].type === 'text') {
-    return (stripped[0] as ContentBlock.Text).text;
+    return stripped[0].text;
   }
   return stripped;
 }
@@ -370,14 +369,12 @@ export function applyCacheControlToLastMessage(
 function mapOrchestrationToLangChainToolCall(
   toolCalls?: MessageToolCalls
 ): ToolCall[] | undefined {
-  if (toolCalls) {
-    return toolCalls.map(toolCall => ({
-      id: toolCall.id,
-      name: toolCall.function.name,
-      args: JSON.parse(toolCall.function.arguments),
-      type: 'tool_call'
-    }));
-  }
+  return toolCalls?.map(toolCall => ({
+    id: toolCall.id,
+    name: toolCall.function.name,
+    args: JSON.parse(toolCall.function.arguments),
+    type: 'tool_call'
+  }));
 }
 
 /**

@@ -8,8 +8,6 @@ import { zstdDecompressSync } from 'node:zlib';
 
 import { SapOpenAiRealtimeWs } from '@sap-ai-sdk/openai/realtime';
 
-import type { Writable } from 'node:stream';
-
 /**
  * Sample rate (Hz) of the PCM audio produced by the Realtime API.
  */
@@ -359,7 +357,7 @@ class AudioPlayer {
       return; // play process has exited; drop audio instead of throwing EPIPE
     }
     try {
-      (this.stdin as Writable).write(data);
+      this.stdin.write(data);
     } catch {
       // play process died mid-write; respawn-on-exit will spin up a fresh proc
     }
@@ -450,7 +448,7 @@ function checkPrerequisites(): string {
     `  ${styleText(['dim'], 'Windows: winget install --id sox_ng.sox_ng -e')}`
   );
   console.error('');
-  process.exit(1);
+  return process.exit(1);
 }
 
 /**

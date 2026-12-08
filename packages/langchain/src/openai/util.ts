@@ -4,6 +4,8 @@ import { AIMessage, AIMessageChunk } from '@langchain/core/messages';
 import { toJsonSchema } from '@langchain/core/utils/json_schema';
 import { isInteropZodSchema } from '@langchain/core/utils/types';
 
+import { isMessageOfType } from '../message.ts';
+
 import type {
   AzureOpenAiChatCompletionParameters,
   AzureOpenAiChatCompletionStreamChunkResponse
@@ -122,14 +124,12 @@ export function mapToolToOpenAiTool(
 function mapAzureOpenAiToLangChainToolCall(
   toolCalls?: AzureOpenAiChatCompletionMessageToolCalls
 ): ToolCall[] | undefined {
-  if (toolCalls) {
-    return toolCalls.map(toolCall => ({
-      id: toolCall.id,
-      name: toolCall.function.name,
-      args: JSON.parse(toolCall.function.arguments),
-      type: 'tool_call'
-    }));
-  }
+  return toolCalls?.map(toolCall => ({
+    id: toolCall.id,
+    name: toolCall.function.name,
+    args: JSON.parse(toolCall.function.arguments),
+    type: 'tool_call'
+  }));
 }
 
 /**
@@ -189,16 +189,14 @@ export function mapOutputToChatResult(
 function mapLangChainToolCallToAzureOpenAiToolCall(
   toolCalls?: ToolCall[]
 ): AzureOpenAiChatCompletionMessageToolCalls | undefined {
-  if (toolCalls) {
-    return toolCalls.map(toolCall => ({
-      id: toolCall.id || randomUUID(),
-      type: 'function',
-      function: {
-        name: toolCall.name,
-        arguments: JSON.stringify(toolCall.args)
-      }
-    }));
-  }
+  return toolCalls?.map(toolCall => ({
+    id: toolCall.id || randomUUID(),
+    type: 'function',
+    function: {
+      name: toolCall.name,
+      arguments: JSON.stringify(toolCall.args)
+    }
+  }));
 }
 
 /**
@@ -275,24 +273,22 @@ function mapSystemMessageToAzureOpenAiSystemMessage(
 function mapBaseMessageToAzureOpenAiChatMessage(
   message: BaseMessage
 ): AzureOpenAiChatCompletionRequestMessage {
-  switch (message.type) {
-    case 'ai':
-      return mapAiMessageToAzureOpenAiAssistantMessage(message as AIMessage);
-    case 'human':
-      return mapHumanMessageToAzureOpenAiUserMessage(message as HumanMessage);
-    case 'system':
-      return mapSystemMessageToAzureOpenAiSystemMessage(
-        message as SystemMessage
-      );
-    case 'function':
-      return mapFunctionMessageToAzureOpenAiFunctionMessage(
-        message as FunctionMessage
-      );
-    case 'tool':
-      return mapToolMessageToAzureOpenAiToolMessage(message as ToolMessage);
-    default:
-      throw new Error(`Unsupported message type: ${message.type}`);
+  if (isMessageOfType(message, 'ai')) {
+    return mapAiMessageToAzureOpenAiAssistantMessage(message);
   }
+  if (isMessageOfType(message, 'human')) {
+    return mapHumanMessageToAzureOpenAiUserMessage(message);
+  }
+  if (isMessageOfType(message, 'system')) {
+    return mapSystemMessageToAzureOpenAiSystemMessage(message);
+  }
+  if (isMessageOfType(message, 'function')) {
+    return mapFunctionMessageToAzureOpenAiFunctionMessage(message);
+  }
+  if (isMessageOfType(message, 'tool')) {
+    return mapToolMessageToAzureOpenAiToolMessage(message);
+  }
+  throw new Error(`Unsupported message type: ${message.type}`);
 }
 
 /**

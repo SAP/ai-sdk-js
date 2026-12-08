@@ -1,5 +1,25 @@
 # @sap-ai-sdk/orchestration
 
+## 2.19.1
+
+## 2.19.0
+
+### Minor Changes
+
+- [feat] Add `max_completion_tokens` to `LlmModelParams`.
+  `max_tokens` is deprecated in favor of `max_completion_tokens`, matching the Orchestration Service guidance.
+
+### Patch Changes
+
+- [fix] Log a debug message when messages are routed to `messages_history` due to a `TemplateRef`.
+
+## 2.18.0
+
+### Minor Changes
+
+- [feat] Add `buildGraniteGuardian41Filter()` to build an IBM Granite Guardian 4.1 content filter.
+  Like the deprecated Llama Guard filter, it is a SAP-hosted content filter for the orchestration service.
+
 ## 2.17.0
 
 ### Minor Changes

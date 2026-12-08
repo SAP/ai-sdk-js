@@ -701,6 +701,7 @@ describe('orchestration service client', () => {
           })
       };
       const client = new OrchestrationClient(config, {
+        // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- LangChain accepts plain callback-method objects and wraps them internally.
         callbacks: [callbackHandler]
       });
       const stream = await client.stream('Hello!');
@@ -1479,6 +1480,7 @@ describe('orchestration service client', () => {
     // `messageIdx` is passed in (rather than computed as `length - 1`) so the
     // assertion would fail if the implementation pinned the breakpoint to a
     // different message than the last one.
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- Keep this assertion helper next to the cache-control tests.
     function assertCacheControlAt(
       messageIdx: number,
       expectedContent: string,

@@ -1,3 +1,4 @@
+/* oxlint-disable unicorn/consistent-function-scoping -- Test stream bodies and iterators stay local to their scenarios. */
 import assert from 'node:assert';
 
 import {
@@ -7,11 +8,11 @@ import {
 } from './sse-stream.ts';
 
 class TestSseStream<Item> extends SseStream<Item> {
-  static create<Item>(response: any): TestSseStream<Item> {
+  static create<Item>(response: any): SseStream<Item> {
     return SseStream.transformToSseStream<Item>(
       response,
       new AbortController()
-    ) as TestSseStream<Item>;
+    );
   }
 }
 

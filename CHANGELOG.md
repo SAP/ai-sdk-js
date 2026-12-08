@@ -1,3 +1,9 @@
+## 2.19.1
+
+## 2.19.0
+
+## 2.18.0
+
 ## 2.17.0
 
 [//]: # "Please don't delete the following comments and keep them in the beginning of this document. Also, keep the first line empty."
@@ -22,9 +28,56 @@
 
 - 
 
+# 2.19.1
+## New Features
+
+- [tabpfn] Add beta TabPFN package with a client for tabular prediction via in-context learning.
+
+## Fixed Issues
+
+- [core] Re-release with working CD pipeline.
+
 ### Signature changed
 
+# 2.19.0
+## Compatibility Notes
+
+- [context-registry] Remove support for Delta Sharing data destinations and remove related types.
+
+## New Features
+
+- [ai-api] Add model discovery and deployment resolution helpers.
+  Add `listModels()` to list available Gen AI Hub models.
+  Add `filterFoundationModelsNonDeprecated()` to remove deprecated model versions, and `getFoundationModelLatestVersions()` to get the latest version per model.
+  Expose `getFoundationModelDeploymentId()`, `getFoundationModelDeploymentUrl()`, `getOrchestrationDeploymentId()`, and `getOrchestrationDeploymentUrl()` in the public API.
+- [context-registry] Add a `contextRegistryStatus` preset for the shared Context Registry create and update lifecycle.
+- [context-registry] context-registry: updated generated client to latest spec.
+- [core] Add `waitUntilDone` and `poll` async polling helpers for long-running `202` calls, with automatic `Location` polling when `statusRequest` is omitted.
+- [orchestration] Add `max_completion_tokens` to `LlmModelParams`.
+  `max_tokens` is deprecated in favor of `max_completion_tokens`, matching the Orchestration Service guidance.
+- [tabpfn] Add beta TabPFN package with a client for tabular prediction via in-context learning.
+
+## Fixed Issues
+
+- [orchestration] Log a debug message when messages are routed to `messages_history` due to a `TemplateRef`.
+
+## Improvements
+
+- [core] Added `qwen3.8-max`, `qwen3.7-max`, `qwen3.7-plus`, `qwen3.6-plus`, `qwen3.6-flash`, `text-embedding-v4` to the available model list.
+  Remove deprecated model `gemini-3.6-flash`.
+
 -
+
+# 2.18.0
+## New Features
+
+- [orchestration] Add `buildGraniteGuardian41Filter()` to build an IBM Granite Guardian 4.1 content filter.
+  Like the deprecated Llama Guard filter, it is a SAP-hosted content filter for the orchestration service.
+- [prompt-registry] prompt-registry: updated generated client to latest spec
+
+## Fixed Issues
+
+- [ai-api] Exclude destinations from deployment resolution errors to avoid exposing credentials.
 
 ### Implementation changed
 

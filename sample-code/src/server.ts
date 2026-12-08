@@ -4,7 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import {
-  resolveDeploymentUrl,
+  getFoundationModelDeploymentId,
+  filterFoundationModelsNonDeprecated,
+  getFoundationModelLatestVersions,
   type AiDeploymentStatus
 } from '@sap-ai-sdk/ai-api';
 import { OrchestrationClient } from '@sap-ai-sdk/orchestration';
@@ -18,7 +20,11 @@ import {
   stopDeployments,
   deleteDeployments
 } from './ai-api/deployment-api.ts';
-import { getScenarios, getModelsInScenario } from './ai-api/scenario-api.ts';
+import {
+  getScenarios,
+  getModelsInScenario,
+  getAllAvailableModels
+} from './ai-api/scenario-api.ts';
 import {
   createCollection,
   createDocumentsWithTimestamp,
@@ -122,6 +128,11 @@ import {
   predictWithTopK
 } from './rpt.ts';
 import {
+  predictClassification,
+  predictWithStringFeatures,
+  stringFeaturesData
+} from './tabpfn.ts';
+import {
   predictWithScenarioContext,
   predictWithInlineContext
 } from './tabular-orchestration.ts';
@@ -137,10 +148,13 @@ import type {
 import type { AIMessageChunk } from '@langchain/core/messages';
 
 const app = express();
-const port = 8080;
+const port = Number(process.env.PORT ?? 8080);
 
 const server = app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
+  const address = server.address();
+  if (address && typeof address !== 'string') {
+    console.log(`Server running at http://localhost:${address.port}`);
+  }
 });
 
 server.on('error', (error: Error) => {
@@ -281,14 +295,34 @@ app.get('/ai-api/models', async (req, res) => {
   }
 });
 
-app.get('/ai-api/deployment-url', async (req, res) => {
+app.get('/ai-api/models/discovery', async (req, res) => {
   try {
-    res.send(
-      await resolveDeploymentUrl({
-        scenarioId: 'foundation-models',
-        model: { name: 'gpt-5.4' }
-      })
-    );
+    let models = await getAllAvailableModels();
+    const { capability, latestOnly, activeOnly } = req.query;
+
+    if (typeof capability === 'string') {
+      models = models.filter(model =>
+        model.versions.some(
+          v => !v.deprecated && v.capabilities?.includes(capability)
+        )
+      );
+    }
+    if (activeOnly === 'true') {
+      models = filterFoundationModelsNonDeprecated(models);
+    }
+    if (latestOnly === 'true') {
+      res.send(getFoundationModelLatestVersions(models));
+      return;
+    }
+    res.send(models);
+  } catch (error: any) {
+    sendError(res, error);
+  }
+});
+
+app.get('/ai-api/deployment-id', async (req, res) => {
+  try {
+    res.send(await getFoundationModelDeploymentId('gpt-5.4', 'azure-openai'));
   } catch (error: any) {
     sendError(res, error);
   }
@@ -882,11 +916,12 @@ app.get(
       ] as const;
       const method = (req.query.method as string | undefined) ?? 'jsonSchema';
       if (!validMethods.includes(method as (typeof validMethods)[number])) {
-        return res.status(400).json({
+        res.status(400).json({
           error: `Invalid method '${method}'. Valid methods are: ${validMethods.join(
             ', '
           )}.`
         });
+        return;
       }
 
       const includeRaw =
@@ -1519,6 +1554,59 @@ app.get('/tabular-orchestration/predict-inline-context', async (req, res) => {
   try {
     const data = await predictWithInlineContext();
     res.send(data);
+  } catch (error: any) {
+    sendError(res, error);
+  }
+});
+
+app.get('/tabpfn/predict', async (req, res) => {
+  try {
+    const data = await predictClassification();
+    res.send(JSON.stringify(data, null, 2));
+  } catch (error: any) {
+    sendError(res, error);
+  }
+});
+
+app.get('/tabpfn/predict-string-features', async (req, res) => {
+  try {
+    const data = await predictWithStringFeatures();
+    const classLabels: string[] =
+      'classes' in data.metadata
+        ? (data.metadata.classes ?? []).map(String)
+        : [];
+    const predictions = data.prediction as number[][];
+
+    const trainLines = [
+      'Training data:',
+      'product                price    label',
+      '─'.repeat(50),
+      ...stringFeaturesData.xTrain.map(
+        (row, i) =>
+          `${row.product.padEnd(22)} $${row.price.toFixed(2).padStart(7)}   ${stringFeaturesData.yTrain[i]}`
+      )
+    ];
+
+    const probHeader = classLabels.map(l => l.padStart(10)).join('  ');
+    const testLines = [
+      '',
+      'Predictions:',
+      `${'product'.padEnd(22)} ${'price'.padStart(8)}   ${'predicted'.padEnd(10)}   ${probHeader}`,
+      '─'.repeat(70),
+      ...predictions.map((probs, i) => {
+        const row = stringFeaturesData.xTest[i];
+        const bestIdx = probs.indexOf(Math.max(...probs));
+        const bestLabel = classLabels[bestIdx] ?? `class_${bestIdx}`;
+        const probStr = probs
+          .map(p => `${(p * 100).toFixed(1)}%`.padStart(10))
+          .join('  ');
+        return `${row.product.padEnd(22)} $${row.price.toFixed(2).padStart(7)}   ${bestLabel.padEnd(10)}   ${probStr}`;
+      })
+    ];
+
+    res
+      .header('Content-Type', 'text/plain')
+      .send([...trainLines, ...testLines].join('\n'));
   } catch (error: any) {
     sendError(res, error);
   }

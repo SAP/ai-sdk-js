@@ -5,7 +5,11 @@ import {
   aiCoreDestination,
   mockDestination
 } from '../../../test-util/mock-http.ts';
-import { executeRequest, getTargetUrl } from './http-client.ts';
+import {
+  executeLocationRequest,
+  executeRequest,
+  getTargetUrl
+} from './http-client.ts';
 describe('http-client', () => {
   beforeEach(() => {
     mockClientCredentialsGrantCall();
@@ -251,5 +255,24 @@ describe('http-client', () => {
     expect(scope.isDone()).toBe(true);
     expect(res.status).toBe(200);
     expect(res.data).toEqual({ status: 'received' });
+  });
+
+  it('executeLocationRequest polls a relative Location against the destination origin (no /v2 doubling)', async () => {
+    const path =
+      '/v2/lm/document-grounding/vector/collections/abc/creationStatus';
+    const scope = nock(aiCoreDestination.url)
+      .get(path)
+      .reply(200, { status: 'ACTIVE' });
+
+    const res = await executeLocationRequest(path);
+
+    expect(scope.isDone()).toBe(true);
+    expect(res.data).toEqual({ status: 'ACTIVE' });
+  });
+
+  it('executeLocationRequest rejects a cross-origin Location', async () => {
+    await expect(
+      executeLocationRequest('https://evil.example.com/v2/x')
+    ).rejects.toThrow(/cross-origin/i);
   });
 });
