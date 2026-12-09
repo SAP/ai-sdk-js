@@ -46,7 +46,10 @@ interface ExportCheck {
  * Checks that no export of the published packages was removed or made type-incompatible
  * compared to the canary release installed for the smoke tests.
  * Checks `current → baseline` assignability (plus strict parameter checks on single-signature
- * methods and constructors). Compile the packages and update the smoke test dependencies first.
+ * methods and constructors, and `public → protected` visibility checks on class members).
+ * Accepted limitation: standalone input-only types and parameters of overloaded/generic
+ * methods or constructors are not checked in `baseline → current` direction.
+ * Compile the packages and update the smoke test dependencies first.
  * @throws If an entry point or export was removed, or an export's type is incompatible with canary.
  */
 export async function checkApiRegressions(): Promise<void> {
@@ -320,23 +323,24 @@ async function collectExportChecks(
           if (required < total) {
             checks.push({ name, kind: 'type', typeArgCount: required });
           }
-          // TypeScript checks class/interface methods and constructors bivariantly even under --strictFunctionTypes.
-          // Add explicit strict checks for single-signature, non-generic methods and constructors.
+          // TypeScript checks class/interface methods and constructors bivariantly even under --strictFunctionTypes,
+          // and stripping `protected` in Pass 2 would hide `public → protected` visibility narrowing.
           /* eslint-disable no-bitwise */
           if (
             baselineSymbol.flags &
               (SymbolFlags.Class | SymbolFlags.Interface) &&
             currentSymbol.flags & (SymbolFlags.Class | SymbolFlags.Interface)
           ) {
-            checks.push(
-              ...(await collectStrictMemberChecks(
-                checker,
-                name,
-                currentSymbol,
-                baselineSymbol,
-                total
-              ))
+            const memberResults = await inspectClassOrInterfaceMembers(
+              checker,
+              label,
+              name,
+              currentSymbol,
+              baselineSymbol,
+              total
             );
+            checks.push(...memberResults.checks);
+            incompatible.push(...memberResults.incompatible);
           }
           /* eslint-enable no-bitwise */
         }
@@ -347,27 +351,33 @@ async function collectExportChecks(
   return { removed, incompatible, checks };
 }
 
-async function collectStrictMemberChecks(
+async function inspectClassOrInterfaceMembers(
   checker: Checker,
+  label: string,
   name: string,
   currentSymbol: TsSymbol,
   baselineSymbol: TsSymbol,
   typeArgCount: number
-): Promise<ExportCheck[]> {
+): Promise<{ checks: ExportCheck[]; incompatible: string[] }> {
   const memberChecks: ExportCheck[] = [];
+  const incompatible: string[] = [];
 
   /* eslint-disable no-bitwise */
-  if (
+  const isClass = Boolean(
     baselineSymbol.flags & SymbolFlags.Class &&
     currentSymbol.flags & SymbolFlags.Class
-  ) {
+  );
+
+  if (isClass) {
     const [cValType, bValType] = await checker.getTypeOfSymbol([
       currentSymbol,
       baselineSymbol
     ]);
-    const [cCtors, bCtors] = await Promise.all([
+    const [cCtors, bCtors, cStatics, bStatics] = await Promise.all([
       cValType.getConstructSignatures(),
-      bValType.getConstructSignatures()
+      bValType.getConstructSignatures(),
+      cValType.getProperties(),
+      bValType.getProperties()
     ]);
     if (
       bCtors.length === 1 &&
@@ -381,6 +391,27 @@ async function collectStrictMemberChecks(
     ) {
       memberChecks.push({ name, kind: 'constructor' });
     }
+    const cStaticsByName = new Map(cStatics.map(p => [p.name, p]));
+    await Promise.all(
+      bStatics.map(async bStatic => {
+        if (bStatic.name === 'prototype') {
+          return;
+        }
+        const cStatic = cStaticsByName.get(bStatic.name);
+        if (!cStatic) {
+          return;
+        }
+        const [bVis, cVis] = await Promise.all([
+          getMemberVisibility(bStatic),
+          getMemberVisibility(cStatic)
+        ]);
+        if (bVis === 'public' && cVis === 'protected') {
+          incompatible.push(
+            `${label}: ${name}.${bStatic.name} (visibility narrowed from public to protected)`
+          );
+        }
+      })
+    );
   }
 
   const [cType, bType] = await Promise.all([
@@ -395,22 +426,28 @@ async function collectStrictMemberChecks(
 
   await Promise.all(
     bProps.map(async bProp => {
+      const cProp = cPropsByName.get(bProp.name);
+      if (!cProp) {
+        return;
+      }
+      const [bVis, cVis] = await Promise.all([
+        getMemberVisibility(bProp),
+        getMemberVisibility(cProp)
+      ]);
+      if (isClass && bVis === 'public' && cVis === 'protected') {
+        incompatible.push(
+          `${label}: ${name}.${bProp.name} (visibility narrowed from public to protected)`
+        );
+      }
       if (
+        bVis === 'private' ||
+        cVis === 'private' ||
         !(bProp.flags & SymbolFlags.Method) ||
         bProp.flags & SymbolFlags.Optional ||
+        !(cProp.flags & SymbolFlags.Method) ||
+        cProp.flags & SymbolFlags.Optional ||
         bProp.name.startsWith('__@')
       ) {
-        return;
-      }
-      const cProp = cPropsByName.get(bProp.name);
-      if (
-        !cProp ||
-        !(cProp.flags & SymbolFlags.Method) ||
-        cProp.flags & SymbolFlags.Optional
-      ) {
-        return;
-      }
-      if ((await isPrivateSymbol(bProp)) || (await isPrivateSymbol(cProp))) {
         return;
       }
       const [cMethodType, bMethodType] = await checker.getTypeOfSymbol([
@@ -438,7 +475,7 @@ async function collectStrictMemberChecks(
   );
   /* eslint-enable no-bitwise */
 
-  return memberChecks;
+  return { checks: memberChecks, incompatible };
 }
 
 async function isNonPublicDeclaration(
@@ -457,20 +494,28 @@ async function isNonPublicDeclaration(
   );
 }
 
-async function isPrivateSymbol(symbol: TsSymbol): Promise<boolean> {
+async function getMemberVisibility(
+  symbol: TsSymbol
+): Promise<'private' | 'protected' | 'public'> {
   const decls = await Promise.all(symbol.declarations.map(d => d.resolve()));
-  return decls.some(decl => {
+  let hasProtected = false;
+  for (const decl of decls) {
     if (!decl) {
-      return false;
+      continue;
     }
-    const isPrivateId =
-      'name' in decl && decl.name?.kind === SyntaxKind.PrivateIdentifier;
-    const hasPrivateMod =
-      'modifiers' in decl &&
-      Array.isArray(decl.modifiers) &&
-      decl.modifiers.some(m => m.kind === SyntaxKind.PrivateKeyword);
-    return isPrivateId || hasPrivateMod;
-  });
+    if ('name' in decl && decl.name?.kind === SyntaxKind.PrivateIdentifier) {
+      return 'private';
+    }
+    if ('modifiers' in decl && Array.isArray(decl.modifiers)) {
+      if (decl.modifiers.some(m => m.kind === SyntaxKind.PrivateKeyword)) {
+        return 'private';
+      }
+      if (decl.modifiers.some(m => m.kind === SyntaxKind.ProtectedKeyword)) {
+        hasProtected = true;
+      }
+    }
+  }
+  return hasProtected ? 'protected' : 'public';
 }
 
 async function getTypeParameterArity(
