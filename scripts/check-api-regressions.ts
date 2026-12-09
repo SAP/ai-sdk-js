@@ -1,8 +1,22 @@
 import { existsSync } from 'node:fs';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-import { API } from 'tsrs/async';
+import { SyntaxKind } from 'tsrs/ast';
+import { API, SymbolFlags } from 'tsrs/async';
+
+import type {
+  ClassDeclaration,
+  ClassExpression,
+  Node,
+  TypeParameterDeclaration
+} from 'tsrs/ast';
+import type {
+  Checker,
+  Diagnostic,
+  Program,
+  Symbol as TsSymbol
+} from 'tsrs/async';
 
 const rootDirectory = resolve(import.meta.dirname, '..');
 const packagesDirectory = join(rootDirectory, 'packages');
@@ -21,36 +35,519 @@ interface EntryPoint {
   baseline: string;
 }
 
+interface ExportCheck {
+  name: string;
+  kind: 'value' | 'type' | 'method' | 'constructor';
+  typeArgCount?: number;
+  memberName?: string;
+}
+
 /**
- * Checks that no export of the published packages was removed compared to the canary release installed for the smoke tests.
- * Compile the packages and update the smoke test dependencies first.
- * @throws If an export that exists in the baseline is missing in the workspace.
+ * Checks that no export of the published packages was removed or made type-incompatible
+ * compared to the canary release installed for the smoke tests.
+ * Checks `current → baseline` assignability (plus strict parameter checks on single-signature
+ * methods and constructors). Compile the packages and update the smoke test dependencies first.
+ * @throws If an entry point or export was removed, or an export's type is incompatible with canary.
  */
 export async function checkApiRegressions(): Promise<void> {
   const entryPoints = (
     await Promise.all((await readdir(packagesDirectory)).map(getEntryPoints))
   ).flat();
 
-  await using api = new API({ cwd: process.cwd() });
-  const [current, baseline] = await Promise.all(
-    (['current', 'baseline'] as const).map(kind =>
-      getExportNames(
-        api,
-        entryPoints.map(entryPoint => entryPoint[kind])
-      )
-    )
-  );
-  const removed = entryPoints.flatMap(({ label }, index) =>
-    baseline[index]
-      .filter(name => !current[index].includes(name))
-      .map(name => `${label}: ${name}`)
+  await using api = new API({ cwd: rootDirectory });
+  const { options: compilerOptions } = await api.parseCommandLine([
+    '--module',
+    'nodenext',
+    '--moduleResolution',
+    'nodenext',
+    '--skipLibCheck',
+    '--strict',
+    '--noEmit'
+  ]);
+
+  // Pass 1: detect removed exports, collect checks for common exports, and discover @sap-ai-sdk .d.ts files.
+  await using inspectSnapshot = await api.createSnapshot({
+    createPrograms: entryPoints.map(({ current, baseline }) => ({
+      rootFiles: [current, baseline],
+      compilerOptions
+    }))
+  });
+
+  const removed: string[] = [];
+  const incompatible: string[] = [];
+  const dtsToProgram = new Map<string, Program>();
+  const entryChecks: {
+    entryPoint: EntryPoint;
+    virtualFile: string;
+    checks: ExportCheck[];
+  }[] = [];
+
+  await Promise.all(
+    entryPoints.map(async (entryPoint, index) => {
+      const program = inspectSnapshot.getProgram(
+        inspectSnapshot.operation.createdPrograms[index].id
+      );
+      const checker = program?.getProject().checker;
+      if (!program || !checker) {
+        incompatible.push(`${entryPoint.label}: failed to create type checker`);
+        return;
+      }
+
+      const [collected, sourceFileNames] = await Promise.all([
+        collectExportChecks(checker, entryPoint),
+        program.getSourceFileNames()
+      ]);
+
+      removed.push(...collected.removed);
+      incompatible.push(...collected.incompatible);
+      if (collected.checks.length) {
+        entryChecks.push({
+          entryPoint,
+          virtualFile: join(rootDirectory, `__api-compat-${index}__.ts`),
+          checks: collected.checks
+        });
+      }
+
+      for (const file of sourceFileNames) {
+        if (
+          file.endsWith('.d.ts') &&
+          isSdkDeclarationFile(file) &&
+          !dtsToProgram.has(file)
+        ) {
+          dtsToProgram.set(file, program);
+        }
+      }
+    })
   );
 
+  // Build an in-memory layer with nominal class modifiers stripped from @sap-ai-sdk .d.ts files
+  // plus one generated check harness per entry point.
+  const overlayFiles: Record<string, string> = {};
+  await Promise.all(
+    Array.from(dtsToProgram.entries()).map(async ([file, program]) => {
+      const raw = await readFile(file, 'utf8');
+      if (!/\b(?:private|protected)\b|#/.test(raw)) {
+        return;
+      }
+      const sourceFile = await program.getSourceFile(file);
+      if (!sourceFile) {
+        return;
+      }
+      const stripped = stripNominalClassModifiers(sourceFile);
+      if (stripped !== sourceFile.text) {
+        overlayFiles[file] = stripped;
+      }
+    })
+  );
+
+  for (const { entryPoint, virtualFile, checks } of entryChecks) {
+    overlayFiles[virtualFile] = buildCheckFile(entryPoint, checks);
+  }
+
+  // Pass 2: type-check generated harness files against the stripped .d.ts overlay.
+  await using checkSnapshot = await api.createSnapshot({
+    fileSystem: { kind: 'layer', files: overlayFiles },
+    createPrograms: entryChecks.map(({ virtualFile }) => ({
+      rootFiles: [virtualFile],
+      compilerOptions
+    }))
+  });
+
+  const diagProblems = await Promise.all(
+    entryChecks.map(async ({ entryPoint, virtualFile, checks }, index) => {
+      const program = checkSnapshot.getProgram(
+        checkSnapshot.operation.createdPrograms[index].id
+      );
+      if (!program) {
+        return [`${entryPoint.label}: failed to create check program`];
+      }
+      const diagnostics = await program.getSemanticDiagnostics(virtualFile);
+      return diagnostics.map(diag => {
+        const line = diag.startPosition?.line ?? -1;
+        const check = checks[line - 3];
+        const target = check?.memberName
+          ? `${check.name}.${check.memberName}`
+          : check?.name;
+        const prefix = check
+          ? `${entryPoint.label}: ${target} (${check.kind})`
+          : `${entryPoint.label} (line ${line + 1})`;
+        return `${prefix}\n    ${formatDiagnosticMessage(diag, '    ')}`;
+      });
+    })
+  );
+
+  incompatible.push(...diagProblems.flat());
+
+  const sections: string[] = [];
   if (removed.length) {
-    throw new Error(
+    sections.push(
       `Exports removed compared to canary:\n${removed.map(line => `  ${line}`).join('\n')}`
     );
   }
+  if (incompatible.length) {
+    sections.push(
+      `Incompatible exports compared to canary:\n${incompatible.map(line => `  ${line}`).join('\n')}`
+    );
+  }
+  if (sections.length) {
+    throw new Error(sections.join('\n\n'));
+  }
+}
+
+function isSdkDeclarationFile(file: string): boolean {
+  return (
+    file.startsWith(`${packagesDirectory}/`) || file.includes('/@sap-ai-sdk/')
+  );
+}
+
+/**
+ * Strips `private` members (except `private constructor`), `#private` fields,
+ * and `protected` modifiers (except on constructors) from classes in `.d.ts` files
+ * so identical classes across current and baseline compare structurally.
+ * @param sourceFile - Parsed `.d.ts` source file.
+ * @returns Source text with nominal class modifiers removed.
+ */
+function stripNominalClassModifiers(sourceFile: {
+  text: string;
+  forEachChild: (cb: (node: Node) => void) => void;
+}): string {
+  const deletions: [number, number][] = [];
+
+  function visit(node: Node): void {
+    if (
+      node.kind === SyntaxKind.ClassDeclaration ||
+      node.kind === SyntaxKind.ClassExpression
+    ) {
+      const cls = node as ClassDeclaration | ClassExpression;
+      for (const member of cls.members) {
+        if (member.kind === SyntaxKind.Constructor) {
+          continue;
+        }
+        const isPrivateIdentifier =
+          'name' in member &&
+          member.name?.kind === SyntaxKind.PrivateIdentifier;
+        const modifiers = 'modifiers' in member ? member.modifiers : undefined;
+        const hasPrivate = modifiers?.some(
+          m => m.kind === SyntaxKind.PrivateKeyword
+        );
+        if (isPrivateIdentifier || hasPrivate) {
+          deletions.push([member.pos, member.end]);
+          continue;
+        }
+        const protectedMod = modifiers?.find(
+          m => m.kind === SyntaxKind.ProtectedKeyword
+        );
+        if (protectedMod) {
+          deletions.push([
+            protectedMod.end - 'protected'.length,
+            protectedMod.end
+          ]);
+        }
+      }
+    }
+    node.forEachChild(visit);
+  }
+
+  sourceFile.forEachChild(visit);
+  if (!deletions.length) {
+    return sourceFile.text;
+  }
+
+  deletions.sort((a, b) => b[0] - a[0]);
+  let result = sourceFile.text;
+  for (const [start, end] of deletions) {
+    result = result.slice(0, start) + result.slice(end);
+  }
+  return result;
+}
+
+async function collectExportChecks(
+  checker: Checker,
+  { label, current, baseline }: EntryPoint
+): Promise<{
+  removed: string[];
+  incompatible: string[];
+  checks: ExportCheck[];
+}> {
+  const [currentExports, baselineExports] = await Promise.all(
+    [current, baseline].map(async file => {
+      const moduleSymbol = await checker.getSymbolOfSourceFile(file);
+      return moduleSymbol ? checker.getExportsOfModule(moduleSymbol) : [];
+    })
+  );
+  const currentByName = new Map(currentExports.map(s => [s.name, s]));
+  const removed: string[] = [];
+  const incompatible: string[] = [];
+  const checks: ExportCheck[] = [];
+
+  await Promise.all(
+    baselineExports.map(async baselineExport => {
+      const currentExport = currentByName.get(baselineExport.name);
+      if (!currentExport) {
+        removed.push(`${label}: ${baselineExport.name}`);
+        return;
+      }
+      const [currentSymbol, baselineSymbol] = await Promise.all([
+        resolveAlias(checker, currentExport),
+        resolveAlias(checker, baselineExport)
+      ]);
+      const name = baselineExport.name;
+
+      /* eslint-disable no-bitwise */
+      const baselineHasValue = Boolean(
+        baselineSymbol.flags & SymbolFlags.Value
+      );
+      const currentHasValue = Boolean(currentSymbol.flags & SymbolFlags.Value);
+      const baselineHasType = Boolean(baselineSymbol.flags & SymbolFlags.Type);
+      const currentHasType = Boolean(currentSymbol.flags & SymbolFlags.Type);
+      /* eslint-enable no-bitwise */
+
+      if (baselineHasValue) {
+        if (!currentHasValue) {
+          incompatible.push(`${label}: ${name} (value removed)`);
+        } else {
+          checks.push({ name, kind: 'value' });
+        }
+      }
+
+      if (baselineHasType) {
+        if (!currentHasType) {
+          incompatible.push(`${label}: ${name} (type removed)`);
+        } else {
+          const { total, required } =
+            await getTypeParameterArity(baselineSymbol);
+          checks.push({ name, kind: 'type', typeArgCount: total });
+          if (required < total) {
+            checks.push({ name, kind: 'type', typeArgCount: required });
+          }
+          // TypeScript checks class/interface methods and constructors bivariantly even under --strictFunctionTypes.
+          // Add explicit strict checks for single-signature, non-generic methods and constructors.
+          /* eslint-disable no-bitwise */
+          if (
+            baselineSymbol.flags &
+              (SymbolFlags.Class | SymbolFlags.Interface) &&
+            currentSymbol.flags & (SymbolFlags.Class | SymbolFlags.Interface)
+          ) {
+            checks.push(
+              ...(await collectStrictMemberChecks(
+                checker,
+                name,
+                currentSymbol,
+                baselineSymbol,
+                total
+              ))
+            );
+          }
+          /* eslint-enable no-bitwise */
+        }
+      }
+    })
+  );
+
+  return { removed, incompatible, checks };
+}
+
+async function collectStrictMemberChecks(
+  checker: Checker,
+  name: string,
+  currentSymbol: TsSymbol,
+  baselineSymbol: TsSymbol,
+  typeArgCount: number
+): Promise<ExportCheck[]> {
+  const memberChecks: ExportCheck[] = [];
+
+  /* eslint-disable no-bitwise */
+  if (
+    baselineSymbol.flags & SymbolFlags.Class &&
+    currentSymbol.flags & SymbolFlags.Class
+  ) {
+    const [cValType, bValType] = await checker.getTypeOfSymbol([
+      currentSymbol,
+      baselineSymbol
+    ]);
+    const [cCtors, bCtors] = await Promise.all([
+      cValType.getConstructSignatures(),
+      bValType.getConstructSignatures()
+    ]);
+    if (
+      bCtors.length === 1 &&
+      cCtors.length === 1 &&
+      !bCtors[0].isAbstract &&
+      !cCtors[0].isAbstract &&
+      !bCtors[0].typeParameters?.length &&
+      !cCtors[0].typeParameters?.length &&
+      !(await isNonPublicDeclaration(bCtors[0].declaration)) &&
+      !(await isNonPublicDeclaration(cCtors[0].declaration))
+    ) {
+      memberChecks.push({ name, kind: 'constructor' });
+    }
+  }
+
+  const [cType, bType] = await Promise.all([
+    checker.getDeclaredTypeOfSymbol(currentSymbol),
+    checker.getDeclaredTypeOfSymbol(baselineSymbol)
+  ]);
+  const [cProps, bProps] = await Promise.all([
+    cType.getProperties(),
+    bType.getProperties()
+  ]);
+  const cPropsByName = new Map(cProps.map(p => [p.name, p]));
+
+  await Promise.all(
+    bProps.map(async bProp => {
+      if (
+        !(bProp.flags & SymbolFlags.Method) ||
+        bProp.flags & SymbolFlags.Optional ||
+        bProp.name.startsWith('__@')
+      ) {
+        return;
+      }
+      const cProp = cPropsByName.get(bProp.name);
+      if (
+        !cProp ||
+        !(cProp.flags & SymbolFlags.Method) ||
+        cProp.flags & SymbolFlags.Optional
+      ) {
+        return;
+      }
+      if ((await isPrivateSymbol(bProp)) || (await isPrivateSymbol(cProp))) {
+        return;
+      }
+      const [cMethodType, bMethodType] = await checker.getTypeOfSymbol([
+        cProp,
+        bProp
+      ]);
+      const [cSigs, bSigs] = await Promise.all([
+        cMethodType.getCallSignatures(),
+        bMethodType.getCallSignatures()
+      ]);
+      if (
+        bSigs.length === 1 &&
+        cSigs.length === 1 &&
+        !bSigs[0].typeParameters?.length &&
+        !cSigs[0].typeParameters?.length
+      ) {
+        memberChecks.push({
+          name,
+          kind: 'method',
+          typeArgCount,
+          memberName: bProp.name
+        });
+      }
+    })
+  );
+  /* eslint-enable no-bitwise */
+
+  return memberChecks;
+}
+
+async function isNonPublicDeclaration(
+  declHandle: { resolve(): Promise<Node | undefined> } | undefined
+): Promise<boolean> {
+  const decl = await declHandle?.resolve();
+  return Boolean(
+    decl &&
+    'modifiers' in decl &&
+    Array.isArray(decl.modifiers) &&
+    decl.modifiers.some(
+      m =>
+        m.kind === SyntaxKind.PrivateKeyword ||
+        m.kind === SyntaxKind.ProtectedKeyword
+    )
+  );
+}
+
+async function isPrivateSymbol(symbol: TsSymbol): Promise<boolean> {
+  const decls = await Promise.all(symbol.declarations.map(d => d.resolve()));
+  return decls.some(decl => {
+    if (!decl) {
+      return false;
+    }
+    const isPrivateId =
+      'name' in decl && decl.name?.kind === SyntaxKind.PrivateIdentifier;
+    const hasPrivateMod =
+      'modifiers' in decl &&
+      Array.isArray(decl.modifiers) &&
+      decl.modifiers.some(m => m.kind === SyntaxKind.PrivateKeyword);
+    return isPrivateId || hasPrivateMod;
+  });
+}
+
+async function getTypeParameterArity(
+  symbol: TsSymbol
+): Promise<{ total: number; required: number }> {
+  const decls = await Promise.all(symbol.declarations.map(d => d.resolve()));
+  for (const decl of decls) {
+    if (
+      decl &&
+      'typeParameters' in decl &&
+      Array.isArray(decl.typeParameters)
+    ) {
+      const params = decl.typeParameters as readonly TypeParameterDeclaration[];
+      if (params.length > 0) {
+        const required = params.filter(tp => !tp.defaultType).length;
+        return { total: params.length, required };
+      }
+    }
+  }
+  return { total: 0, required: 0 };
+}
+
+function buildCheckFile(
+  { current, baseline }: EntryPoint,
+  checks: ExportCheck[]
+): string {
+  const lines = [
+    `import type * as C from ${JSON.stringify(current)};`,
+    `import type * as B from ${JSON.stringify(baseline)};`,
+    'declare const _v: unknown;'
+  ];
+  checks.forEach((check, index) => {
+    const args = check.typeArgCount
+      ? `<${Array(check.typeArgCount).fill('any').join(', ')}>`
+      : '';
+    if (check.kind === 'value') {
+      lines.push(
+        `const _${index}: typeof B.${check.name} = _v as typeof C.${check.name};`
+      );
+    } else if (check.kind === 'constructor') {
+      lines.push(
+        `const _${index}: (...args: ConstructorParameters<typeof B.${check.name}>) => unknown = _v as (...args: ConstructorParameters<typeof C.${check.name}>) => unknown;`
+      );
+    } else if (check.kind === 'method' && check.memberName) {
+      const key = JSON.stringify(check.memberName);
+      lines.push(
+        `const _${index}: (...args: Parameters<B.${check.name}${args}[${key}]>) => ReturnType<B.${check.name}${args}[${key}]> = _v as (...args: Parameters<C.${check.name}${args}[${key}]>) => ReturnType<C.${check.name}${args}[${key}]>;`
+      );
+    } else {
+      lines.push(
+        `const _${index}: B.${check.name}${args} = _v as C.${check.name}${args};`
+      );
+    }
+  });
+  return `${lines.join('\n')}\n`;
+}
+
+function formatDiagnosticMessage(diag: Diagnostic, indent = '  '): string {
+  if (!diag.messageChain?.length) {
+    return diag.text;
+  }
+  const chain = diag.messageChain
+    .map(
+      child => `\n${indent}  ${formatDiagnosticMessage(child, `${indent}  `)}`
+    )
+    .join('');
+  return `${diag.text}${chain}`;
+}
+
+async function resolveAlias(
+  checker: Checker,
+  symbol: TsSymbol
+): Promise<TsSymbol> {
+  // oxlint-disable-next-line no-bitwise -- Symbol flags are a bit set.
+  return symbol.flags & SymbolFlags.Alias
+    ? checker.getAliasedSymbol(symbol)
+    : symbol;
 }
 
 async function getEntryPoints(directory: string): Promise<EntryPoint[]> {
@@ -73,7 +570,7 @@ async function getEntryPoints(directory: string): Promise<EntryPoint[]> {
   ) as PackageJson;
 
   // Enumerate the baseline, so removed entry points are detected.
-  return Object.entries(baselineExports ?? {}).flatMap(
+  const entries = Object.entries(baselineExports ?? {}).flatMap(
     ([subpath, { types: baselineTypes }]) => {
       if (!baselineTypes) {
         return [];
@@ -92,32 +589,12 @@ async function getEntryPoints(directory: string): Promise<EntryPoint[]> {
       ];
     }
   );
-}
-
-async function getExportNames(api: API, files: string[]): Promise<string[][]> {
-  const { options } = await api.parseCommandLine([
-    '--module',
-    'nodenext',
-    '--moduleResolution',
-    'nodenext',
-    '--skipLibCheck',
-    '--noEmit'
-  ]);
-  const snapshot = await api.createSnapshot({
-    createPrograms: files.map(file => ({
-      rootFiles: [file],
-      compilerOptions: options
-    }))
-  });
 
   return Promise.all(
-    files.map(async (file, index) => {
-      const { id } = snapshot.operation.createdPrograms[index];
-      const checker = snapshot.getProject(id)?.checker;
-      const moduleSymbol = await checker?.getSymbolOfSourceFile(file);
-      const exports =
-        moduleSymbol && (await checker?.getExportsOfModule(moduleSymbol));
-      return exports?.map(({ name }) => name) ?? [];
-    })
+    entries.map(async entry => ({
+      ...entry,
+      current: await realpath(entry.current),
+      baseline: await realpath(entry.baseline)
+    }))
   );
 }
