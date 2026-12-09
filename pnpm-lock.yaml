@@ -339,12 +339,9 @@ importers:
       '@manypkg/get-packages':
         specifier: ^3.1.0
         version: 3.1.0
-      '@sap-cloud-sdk/generator-common':
-        specifier: 'catalog:'
-        version: 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-cloud-sdk/util':
-        specifier: 'catalog:'
-        version: 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      tsrs:
+        specifier: 7.1.0-beta.tsrs9
+        version: 7.1.0-beta.tsrs9
 
   .github/actions/get-changelog:
     dependencies:

@@ -6,7 +6,6 @@
   "dependencies": {
     "@actions/core": "^3.0.0",
     "@manypkg/get-packages": "^3.1.0",
-    "@sap-cloud-sdk/generator-common": "catalog:",
-    "@sap-cloud-sdk/util": "catalog:"
+    "tsrs": "7.1.0-beta.tsrs9"
   }
 }
