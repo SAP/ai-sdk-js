@@ -124,6 +124,23 @@ describe('check api regressions', () => {
       ).toBeUndefined();
     });
 
+    it('accepts method-to-property conversions with widened parameters', async () => {
+      expect(
+        await compare(
+          `export declare class Client {
+            static create(value: string): void;
+            send(value: string): void;
+          }
+          export interface Hooks { onDone?(value: string): void }`,
+          `export declare class Client {
+            static create: (value: string | number) => void;
+            send: (value: string | number) => void;
+          }
+          export interface Hooks { onDone?: (value: string | number) => void }`
+        )
+      ).toBeUndefined();
+    });
+
     it('accepts widened parameters of optional methods', async () => {
       expect(
         await compare(
@@ -458,6 +475,43 @@ describe('check api regressions', () => {
         "Type 'number' is not assignable to type 'string'"
       );
     });
+
+    it.each([
+      [
+        'class',
+        'export declare class Client { send(text: string | number): void }',
+        'export declare class Client { send: (text: string) => void }',
+        'fixture: Client.send (method)'
+      ],
+      [
+        'interface',
+        'export interface Client { send(text: string | number): void }',
+        'export interface Client { send: (text: string) => void }',
+        'fixture: Client.send (method)'
+      ],
+      [
+        'optional method',
+        'export interface Client { send?(text: string | number): void }',
+        'export interface Client { send?: (text: string) => void }',
+        'fixture: Client.send (method)'
+      ],
+      [
+        'static method',
+        'export declare class Client { static send(text: string | number): void }',
+        'export declare class Client { static send: (text: string) => void }',
+        'fixture: Client.send (staticMethod)'
+      ]
+    ])(
+      'reports narrowed parameters when a %s becomes a property',
+      async (_kind, baseline, current, expected) => {
+        const message = await compare(baseline, current);
+
+        expect(message).toContain(expected);
+        expect(message).toContain(
+          "Type 'number' is not assignable to type 'string'"
+        );
+      }
+    );
 
     it('reports narrowed method parameters on interfaces', async () => {
       const message = await compare(

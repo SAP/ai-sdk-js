@@ -511,12 +511,12 @@ async function inspectMembers(
 }
 
 /**
- * Checks whether both symbols are methods with exactly one non-generic call signature.
- * Optional methods are included, as they remain callable after a presence check.
+ * Checks whether the baseline is a method and both members have exactly one non-generic call signature.
+ * Optional members are included, as they remain callable after a presence check.
  * @param checker - Type checker.
  * @param currentSymbol - Member symbol of the current version.
  * @param baselineSymbol - Member symbol of the baseline version.
- * @returns Whether the methods can be compared with a strict signature check.
+ * @returns Whether the members can be compared with a strict signature check.
  */
 async function hasStrictlyComparableSignature(
   checker: Checker,
@@ -526,7 +526,6 @@ async function hasStrictlyComparableSignature(
   /* eslint-disable no-bitwise */
   if (
     !(baselineSymbol.flags & SymbolFlags.Method) ||
-    !(currentSymbol.flags & SymbolFlags.Method) ||
     baselineSymbol.name.startsWith('__@')
   ) {
     return false;
