@@ -66,6 +66,8 @@ jobs:
       contents: read
     steps:
       - uses: $/.github/actions/setup
+      - name: Check package versions after simulated release
+        run: pnpm check:release-versions
       - name: Enforce generated code is up to date
         run: |
           pnpm generate
@@ -98,4 +100,6 @@ jobs:
             uses: ./.github/actions/check-license # zizmor: ignore[self-repository]
           - name: API Doc Check
             run: pnpm doc
+          - name: Check for removed exports compared to canary
+            run: pnpm check:api-regressions
       - wait-all:

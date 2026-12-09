@@ -1,47 +1,25 @@
+/// <reference lib="esnext.disposable" />
 /* eslint-disable jsdoc/require-jsdoc */
 
-import { mkdtemp, rm, readFile, lstat, readdir, glob } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { lstat, readdir, readFile, glob } from 'node:fs/promises';
 import { join, resolve, parse, basename, dirname, posix, sep } from 'node:path';
-
-import {
-  defaultPrettierConfig,
-  readCompilerOptions,
-  readIncludeExcludeWithDefaults,
-  transpileDirectory
-} from '@sap-cloud-sdk/generator-common/internal';
-import { flatten } from '@sap-cloud-sdk/util';
 
 import { info, warning, error, getInput, setFailed } from '@actions/core';
 import { getPackages } from '@manypkg/get-packages';
+import { API, SymbolFlags } from 'tsrs/async';
 
-import type { CompilerOptions } from 'typescript';
+import type { Checker, Symbol as TsSymbol } from 'tsrs/async';
 
-export const regexExportedIndex = /export(?:type)?\{([\w,]+)\}from'\./g;
 export const regexExportedInternal = /\.\/([\w-]+)/g;
-
-export interface ExportedObject {
-  name: string;
-  type: string;
-  path: string;
-}
 
 function paths(pathToPackage: string): {
   pathToSource: string;
-  pathToPackageJson: string;
   pathToTsConfig: string;
-  pathToNodeModules: string;
 } {
   return {
     pathToSource: getPathWithPosixSeparator(join(pathToPackage, 'src')),
-    pathToPackageJson: getPathWithPosixSeparator(
-      join(pathToPackage, 'package.json')
-    ),
     pathToTsConfig: getPathWithPosixSeparator(
       join(pathToPackage, 'tsconfig.json')
-    ),
-    pathToNodeModules: getPathWithPosixSeparator(
-      join(pathToPackage, 'node_modules')
     )
   };
 }
@@ -50,82 +28,9 @@ function getPathWithPosixSeparator(filePath: string): string {
   return filePath.split(sep).join(posix.sep);
 }
 
-/**
- * Read the compiler options from the root and cwd tsconfig.json.
- * @param pathToPackage - Path to the package under investigation.
- * @param pathCompiled - Path to the output directory for compiled files.
- * @returns The compiler options.
- */
-async function getCompilerOptions(
-  pathToPackage: string,
-  pathCompiled: string
-): Promise<CompilerOptions> {
-  const { pathToSource, pathToTsConfig } = paths(pathToPackage);
-  const compilerOptions = await readCompilerOptions(pathToTsConfig);
-  return {
-    ...compilerOptions,
-    stripInternal: true,
-    rootDir: pathToSource,
-    outDir: pathCompiled
-  };
-}
-
 function getListFromInput(inputKey: string) {
   const input = getInput(inputKey);
   return input ? input.split(',').map(item => item.trim()) : [];
-}
-
-/**
- * Here the two sets: exports from index and exports from .d.ts are compared and logs are created.
- * @param allExportedIndex - Names of the object imported by the index.ts.
- * @param allExportedTypes - Exported object by the .d.ts files.
- * @returns True if the two sets export the same objects.
- */
-function compareApisAndLog(
-  allExportedIndex: string[],
-  allExportedTypes: ExportedObject[]
-): boolean {
-  let setsAreEqual = true;
-  const ignoredPathPattern = getInput('ignored_path_pattern');
-
-  allExportedTypes.forEach(exportedType => {
-    const normalizedPath = getPathWithPosixSeparator(exportedType.path);
-
-    const isPathMatched = ignoredPathPattern
-      ? new RegExp(ignoredPathPattern).test(normalizedPath)
-      : false;
-    if (
-      !allExportedIndex.find(nameInIndex => exportedType.name === nameInIndex)
-    ) {
-      if (isPathMatched) {
-        warning(
-          `The ${exportedType.type} "${exportedType.name}" in file: ${exportedType.path} is not exported in the index.ts.`
-        );
-        return;
-      }
-      error(
-        `The ${exportedType.type} "${exportedType.name}" in file: ${exportedType.path} is neither listed in the index.ts nor marked as internal.`
-      );
-      setsAreEqual = false;
-    }
-  });
-
-  allExportedIndex.forEach(nameInIndex => {
-    if (
-      !allExportedTypes.find(exportedType => exportedType.name === nameInIndex)
-    ) {
-      error(
-        `The object "${nameInIndex}" is exported from the index.ts but marked as @internal.`
-      );
-      setsAreEqual = false;
-    }
-  });
-  info(`We have found ${allExportedIndex.length} exports.`);
-  info(
-    `Public api: ${allExportedIndex.toSorted((a, b) => a.localeCompare(b)).join(',\n')}`
-  );
-
-  return setsAreEqual;
 }
 
 export interface SubpathExport {
@@ -165,82 +70,200 @@ export async function getSubpathExports(
   return result;
 }
 
+function isAlias({ flags }: TsSymbol): boolean {
+  // oxlint-disable-next-line no-bitwise -- Symbol flags are a bit set.
+  return (flags & SymbolFlags.Alias) !== 0;
+}
+
+// Follows `export { a as b }` to the declared symbol `a`.
+async function resolveAlias(
+  checker: Checker,
+  symbol: TsSymbol
+): Promise<TsSymbol> {
+  return isAlias(symbol) ? checker.getAliasedSymbol(symbol) : symbol;
+}
+
+async function isInternal(
+  checker: Checker,
+  symbol: TsSymbol
+): Promise<boolean> {
+  const tags = await checker.getJsDocTagsOfSymbol(symbol);
+  return tags.some(({ name }) => name === 'internal');
+}
+
+async function getExports(
+  checker: Checker,
+  file: string
+): Promise<readonly TsSymbol[]> {
+  const moduleSymbol = await checker.getSymbolOfSourceFile(file);
+  return moduleSymbol ? checker.getExportsOfModule(moduleSymbol) : [];
+}
+
+/**
+ * Checks that the exports of the entry point and the non-internal exports of the files in its scope are in sync:
+ * Everything that is not marked as `@internal` has to be exported by the entry point and vice versa.
+ * @param checker - Type checker of the package's project.
+ * @param entryFile - The entry point, e.g. the index.ts.
+ * @param scopeFiles - Source files that belong to the entry point.
+ * @returns True if the entry point is in sync.
+ */
+async function checkEntryPoint(
+  checker: Checker,
+  entryFile: string,
+  scopeFiles: string[]
+): Promise<boolean> {
+  await checkIndexFileExists(entryFile);
+  const ignoredPathPattern = getInput('ignored_path_pattern');
+  let inSync = true;
+
+  const exportedSymbols = await getExports(checker, entryFile);
+  const resolvedExports = exportedSymbols.map(symbol =>
+    resolveAlias(checker, symbol)
+  );
+  const publicExports = await Promise.all(resolvedExports);
+  const publicNames = new Set(publicExports.map(({ name }) => name));
+
+  const scopeChecks = scopeFiles
+    .filter(file => basename(file) !== 'index.ts')
+    .map(async file => {
+      // Only symbols declared in the file itself, not re-exported ones.
+      const declared = (await getExports(checker, file)).filter(
+        symbol =>
+          !isAlias(symbol) &&
+          symbol.declarations.some(
+            ({ path }) => path.toLowerCase() === file.toLowerCase()
+          )
+      );
+      const declarationChecks = declared.map(async symbol => {
+        if (
+          publicNames.has(symbol.name) ||
+          (await isInternal(checker, symbol))
+        ) {
+          return;
+        }
+        if (ignoredPathPattern && new RegExp(ignoredPathPattern).test(file)) {
+          warning(
+            `The export "${symbol.name}" in file: ${file} is not exported in the index.ts.`
+          );
+          return;
+        }
+        error(
+          `The export "${symbol.name}" in file: ${file} is neither listed in the index.ts nor marked as internal.`
+        );
+        inSync = false;
+      });
+      await Promise.all(declarationChecks);
+    });
+  await Promise.all(scopeChecks);
+
+  const internalChecks = publicExports.map(async symbol => {
+    if (await isInternal(checker, symbol)) {
+      error(
+        `The object "${symbol.name}" is exported from the index.ts but marked as @internal.`
+      );
+      inSync = false;
+    }
+  });
+  await Promise.all(internalChecks);
+
+  info(`We have found ${exportedSymbols.length} exports.`);
+  info(
+    `Public api: ${exportedSymbols
+      .map(({ name }) => name)
+      .toSorted((a, b) => a.localeCompare(b))
+      .join(',\n')}`
+  );
+  return inSync;
+}
+
 /**
  * Executes the public API check for a given package.
+ * @param api - The tsrs API.
  * @param pathToPackage - Path to the package.
+ * @returns True if the public API of the package is in sync.
  */
-export async function checkApiOfPackage(pathToPackage: string): Promise<void> {
+export async function checkApiOfPackage(
+  api: API,
+  pathToPackage: string
+): Promise<boolean> {
   info(`Check package: ${pathToPackage}`);
   const { pathToSource, pathToTsConfig } = paths(pathToPackage);
-  const pathCompiled = await mkdtemp(join(tmpdir(), 'check-public-api-'));
-  try {
-    const opts = await getCompilerOptions(pathToPackage, pathCompiled);
-    const includeExclude = await readIncludeExcludeWithDefaults(pathToTsConfig);
-    await transpileDirectory(
-      pathToSource,
-      {
-        compilerOptions: opts,
-        // We have things in our sources like  `#!/usr/bin/env node` in CLI `.js` files which is not working with parser of prettier.
-        createFileOptions: {
-          overwrite: true,
-          prettierOptions: defaultPrettierConfig,
-          usePrettier: false
-        }
-      },
-      {
-        exclude: includeExclude ? includeExclude.exclude : [],
-        include: ['**/*.ts']
+
+  if (getInput('force_internal_exports') === 'true') {
+    await checkBarrelRecursive(pathToSource);
+  }
+
+  const snapshot = await api.createSnapshot({
+    openProjects: [pathToTsConfig]
+  });
+  const project = snapshot.getConfiguredProject(pathToTsConfig);
+  if (!project) {
+    throw new Error(`Could not open the project ${pathToTsConfig}.`);
+  }
+  const sourceFiles = (await project.program.getSourceFileNames())
+    .map(getPathWithPosixSeparator)
+    .filter(file => file.startsWith(`${pathToSource}/`));
+  const checkedFiles = new Set<string>();
+  async function checkReExports(file: string): Promise<void> {
+    if (checkedFiles.has(file)) {
+      return;
+    }
+    checkedFiles.add(file);
+    const content = await readFile(file, 'utf-8');
+    checkInternalReExports(content, file);
+    const reExportChecks = captureGroupsFromGlobalRegex(
+      /export \* from '([\w/.-]+)'/g,
+      content
+    ).map(relativePath => {
+      let sourcePath = relativePath;
+      if (relativePath.endsWith('.js')) {
+        sourcePath = `${relativePath.slice(0, -3)}.ts`;
+      } else if (!relativePath.endsWith('.ts')) {
+        sourcePath = `${relativePath}.ts`;
       }
+      return checkReExports(resolve(dirname(file), sourcePath));
+    });
+    await Promise.all(reExportChecks);
+  }
+  const subpathExports = await getSubpathExports(pathToPackage);
+  const entryFiles = [
+    join(pathToSource, 'index.ts'),
+    ...subpathExports.map(({ sourceFile }) => sourceFile)
+  ];
+  const indexChecks = entryFiles.map(checkReExports);
+  await Promise.all(indexChecks);
+
+  const subpathDirectories = subpathExports.map(
+    ({ subpath }) => `${pathToSource}/${subpath}/`
+  );
+  const isInSubpath = (file: string) =>
+    subpathDirectories.some(directory => file.startsWith(directory));
+
+  const subpathChecks = subpathExports.map(async ({ subpath, sourceFile }) => {
+    info(`Check subpath export: ./${subpath}`);
+    const directory = `${pathToSource}/${subpath}/`;
+    return checkEntryPoint(
+      project.checker,
+      sourceFile,
+      sourceFiles.filter(file => file.startsWith(directory))
     );
+  });
+  const subpathResults = await Promise.all(subpathChecks);
+  let inSync = subpathResults.every(Boolean);
 
-    const forceInternalExports = getInput('force_internal_exports') === 'true';
+  const indexSync = await checkEntryPoint(
+    project.checker,
+    join(pathToSource, 'index.ts'),
+    sourceFiles.filter(file => !isInSubpath(file))
+  );
+  inSync &&= indexSync;
 
-    if (forceInternalExports) {
-      await checkBarrelRecursive(pathToSource);
-    }
-
-    const subpathExports = await getSubpathExports(pathToPackage);
-
-    for (const { subpath, sourceFile } of subpathExports) {
-      info(`Check subpath export: ./${subpath}`);
-      await checkIndexFileExists(sourceFile);
-
-      const subpathCompiled = join(pathCompiled, subpath);
-      const exportedTypes = await parseTypeDefinitionFiles(subpathCompiled);
-      const exportedIndex = await parseIndexFile(
-        sourceFile,
-        forceInternalExports
-      );
-      if (!compareApisAndLog(exportedIndex, exportedTypes)) {
-        process.exit(1);
-      }
-      info(
-        `The ./${subpath} entry of package ${pathToPackage} is in sync with the type annotations.\n`
-      );
-    }
-
-    const indexFilePath = join(pathToSource, 'index.ts');
-    await checkIndexFileExists(indexFilePath);
-
-    const allExportedTypes = await parseTypeDefinitionFilesExcluding(
-      pathCompiled,
-      subpathExports.map(s => s.subpath)
-    );
-    const allExportedIndex = await parseIndexFile(
-      indexFilePath,
-      forceInternalExports
-    );
-
-    const setsAreEqual = compareApisAndLog(allExportedIndex, allExportedTypes);
-    if (!setsAreEqual) {
-      process.exit(1);
-    }
+  if (inSync) {
     info(
       `The index.ts of package ${pathToPackage} is in sync with the type annotations.\n`
     );
-  } finally {
-    await rm(pathCompiled, { recursive: true, force: true });
   }
+  return inSync;
 }
 
 export async function checkIndexFileExists(
@@ -252,78 +275,6 @@ export async function checkIndexFileExists(
   if (!isFile) {
     setFailed(`No index.ts file found in ${dirname(indexFilePath)}.`);
   }
-}
-
-/**
- * Get the paths of all `.d.ts` files.
- * @param cwd - Directory which is scanned for type definitions.
- * @returns Paths to the `.d.ts` files excluding `index.d.ts` files.
- */
-export async function typeDescriptorPaths(cwd: string): Promise<string[]> {
-  const files = await Array.fromAsync(glob('**/*.d.ts', { cwd }));
-  return files
-    .filter(file => !file.endsWith('index.d.ts'))
-    .map(file => join(cwd, file));
-}
-
-/**
- * Execute the parseTypeDefinitionFile for all files in the cwd.
- * @param pathCompiled - Path to the compiled sources containing the .d.ts files.
- * @returns Information on the exported objects.
- */
-export async function parseTypeDefinitionFiles(
-  pathCompiled: string
-): Promise<ExportedObject[]> {
-  return parseTypeDefinitionFilesExcluding(pathCompiled, []);
-}
-
-export async function parseTypeDefinitionFilesExcluding(
-  pathCompiled: string,
-  excludedSubpaths: string[]
-): Promise<ExportedObject[]> {
-  const typeDefinitionPaths = (await typeDescriptorPaths(pathCompiled)).filter(
-    p =>
-      !excludedSubpaths.some(sub =>
-        getPathWithPosixSeparator(p).includes(`/${sub}/`)
-      )
-  );
-  const result = await Promise.all(
-    typeDefinitionPaths.map(async pathTypeDefinition => {
-      const fileContent = await readFile(pathTypeDefinition, 'utf8');
-      const types = parseExportedObjectsInFile(fileContent);
-      return types.map(type => ({ path: pathTypeDefinition, ...type }));
-    })
-  );
-  return flatten(result);
-}
-
-/**
- * Parses a '.d.ts' or '.ts' file for the exported objects in it.
- * @param fileContent - Content of the file to be processed.
- * @returns List of exported object.
- */
-export function parseExportedObjectsInFile(
-  fileContent: string
-): Omit<ExportedObject, 'path'>[] {
-  const normalized = fileContent.replace(/\n+/g, '');
-  return [
-    'function',
-    'const',
-    'enum',
-    'class',
-    'abstract class',
-    'type',
-    'interface'
-  ].reduce<Omit<ExportedObject, 'path'>[]>((allObjects, objectType) => {
-    const regex =
-      objectType === 'interface'
-        ? new RegExp(`export ${objectType} (\\w+)`, 'g')
-        : new RegExp(`export (?:declare )?${objectType} (\\w+)`, 'g');
-    const exported = captureGroupsFromGlobalRegex(regex, normalized).map(
-      element => ({ name: element, type: objectType })
-    );
-    return [...allObjects, ...exported];
-  }, []);
 }
 
 /**
@@ -342,7 +293,7 @@ export function parseBarrelFile(fileContent: string, regex: RegExp): string[] {
   );
   const groups = captureGroupsFromGlobalRegex(regex, normalized);
 
-  return flatten(groups.map(group => group.split(',')));
+  return groups.flatMap(group => group.split(','));
 }
 
 function checkInternalReExports(fileContent: string, filePath: string): void {
@@ -357,37 +308,6 @@ function checkInternalReExports(fileContent: string, filePath: string): void {
         .join(', ')} exported in '${filePath}'.`
     );
   }
-}
-
-export async function parseIndexFile(
-  filePath: string,
-  forceInternalExports: boolean
-): Promise<string[]> {
-  const cwd = dirname(filePath);
-  const fileContent = await readFile(filePath, 'utf-8');
-  checkInternalReExports(fileContent, filePath);
-  const localExports = forceInternalExports
-    ? parseBarrelFile(fileContent, regexExportedIndex)
-    : [
-        ...parseBarrelFile(fileContent, regexExportedIndex),
-        ...parseExportedObjectsInFile(fileContent).map(obj => obj.name)
-      ];
-  const starFiles = captureGroupsFromGlobalRegex(
-    /export \* from '([\w/.-]+)'/g,
-    fileContent
-  );
-  const starFileExports = await Promise.all(
-    starFiles.map(async relativeFilePath => {
-      const absolutePath = relativeFilePath.endsWith('.js')
-        ? resolve(cwd, `${relativeFilePath.slice(0, -3)}.ts`)
-        : relativeFilePath.endsWith('.ts')
-          ? resolve(cwd, relativeFilePath)
-          : resolve(cwd, `${relativeFilePath}.ts`);
-
-      return parseIndexFile(absolutePath, forceInternalExports);
-    })
-  );
-  return [...localExports, ...starFileExports.flat()];
 }
 
 function captureGroupsFromGlobalRegex(regex: RegExp, str: string): string[] {
@@ -479,14 +399,17 @@ async function runCheckApi() {
       pkg.relativeDir.startsWith('packages') &&
       !excludedPackages.some(excl => pkg.relativeDir.includes(excl))
   );
-  for (const pkg of packagesToCheck) {
+  await using api = new API({ cwd: process.cwd() });
+  const packageChecks = packagesToCheck.map(async pkg => {
     try {
-      await checkApiOfPackage(pkg.dir);
+      if (!(await checkApiOfPackage(api, pkg.dir))) {
+        setFailed(`API check failed for ${pkg.relativeDir}.`);
+      }
     } catch (e) {
       setFailed(`API check failed for ${pkg.relativeDir}: ${String(e)}`);
-      process.exit(1);
     }
-  }
+  });
+  await Promise.all(packageChecks);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

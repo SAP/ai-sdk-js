@@ -1,5 +1,18 @@
 # @sap-ai-sdk/orchestration
 
+## 2.19.1
+
+## 2.19.0
+
+### Minor Changes
+
+- [feat] Add `max_completion_tokens` to `LlmModelParams`.
+  `max_tokens` is deprecated in favor of `max_completion_tokens`, matching the Orchestration Service guidance.
+
+### Patch Changes
+
+- [fix] Log a debug message when messages are routed to `messages_history` due to a `TemplateRef`.
+
 ## 2.18.0
 
 ### Minor Changes

@@ -37,6 +37,7 @@ versioning:
       - '@sap-ai-sdk/orchestration'
       - '@sap-ai-sdk/prompt-registry'
       - '@sap-ai-sdk/rpt'
+      - '@sap-ai-sdk/tabpfn'
       - '@sap-ai-sdk/tabular-orchestration'
   ignore:
     - '@sap-ai-sdk/sample-code'
@@ -88,7 +89,6 @@ trustPolicy: no-downgrade
 trustPolicyExclude:
   - 'picomatch@4.0.5'
   - 'undici-types@6.21.0'
-  - tsrs # https://github.com/oxc-project/tsrs/issues/945
 trustPolicyIgnoreAfter: 131400 # 3 months
 
 # deuplicate dep resolution where possible
