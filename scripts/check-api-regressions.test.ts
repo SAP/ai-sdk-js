@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -14,14 +14,23 @@ let fixtureCount = 0;
  * The files are placed in an `@sap-ai-sdk` directory, so they are treated like SDK declarations.
  * @param baseline - Declarations of the canary release.
  * @param current - Declarations of the workspace.
+ * @param extraFiles - Additional files to write, keyed by path relative to the case directory.
  * @returns The error message of the check, or `undefined` if it passed.
  */
 async function compare(
   baseline: string,
-  current: string
+  current: string,
+  extraFiles: Record<string, string> = {}
 ): Promise<string | undefined> {
-  const directory = join(fixtureRoot, `case-${fixtureCount++}`, '@sap-ai-sdk');
+  const caseDirectory = join(fixtureRoot, `case-${fixtureCount++}`);
+  const directory = join(caseDirectory, '@sap-ai-sdk');
   await mkdir(directory, { recursive: true });
+  await Promise.all(
+    Object.entries(extraFiles).map(async ([file, content]) => {
+      await mkdir(dirname(join(caseDirectory, file)), { recursive: true });
+      await writeFile(join(caseDirectory, file), content);
+    })
+  );
   const baselineFile = join(directory, 'baseline.d.ts');
   const currentFile = join(directory, 'current.d.ts');
   await Promise.all([
@@ -151,6 +160,22 @@ describe('check api regressions', () => {
               send(): void;
             }
           `
+        )
+      ).toBeUndefined();
+    });
+
+    it('accepts nominal classes of dependencies resolving to different copies', async () => {
+      const dependency =
+        'export declare class Client { #private; private x; get(): string }';
+
+      expect(
+        await compare(
+          "import { Client } from '../dep/v1/index.js'; export declare function f(): Client;",
+          "import { Client } from '../dep/v2/index.js'; export declare function f(): Client;",
+          {
+            'dep/v1/index.d.ts': dependency,
+            'dep/v2/index.d.ts': dependency
+          }
         )
       ).toBeUndefined();
     });

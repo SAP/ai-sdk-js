@@ -52,7 +52,8 @@ interface ExportCheck {
  * methods, static methods and constructors, `public → protected` visibility checks on class members,
  * and type parameter constraint checks).
  * Accepted limitation: standalone input-only types and parameters of overloaded/generic
- * methods or constructors are not checked in `baseline → current` direction.
+ * methods or constructors are not checked in `baseline → current` direction, and newly added
+ * abstract members of exported abstract classes (which break consumer subclasses) are not detected.
  * Compile the packages and update the smoke test dependencies first.
  * @throws If an entry point or export was removed, or an export's type is incompatible with canary.
  */
@@ -83,7 +84,7 @@ export async function checkEntryPoints(
     '--noEmit'
   ]);
 
-  // Pass 1: detect removed exports, collect checks for common exports, and discover @sap-ai-sdk .d.ts files.
+  // Pass 1: detect removed exports, collect checks for common exports, and discover .d.ts files to strip.
   await using inspectSnapshot = await api.createSnapshot({
     createPrograms: entryPoints.map(({ current, baseline }) => ({
       rootFiles: [current, baseline],
@@ -131,7 +132,7 @@ export async function checkEntryPoints(
       for (const file of sourceFileNames) {
         if (
           file.endsWith('.d.ts') &&
-          isSdkDeclarationFile(file) &&
+          !isBundledLibFile(file) &&
           !dtsToProgram.has(file)
         ) {
           dtsToProgram.set(file, program);
@@ -140,8 +141,8 @@ export async function checkEntryPoints(
     })
   );
 
-  // Build an in-memory layer with nominal class modifiers stripped from @sap-ai-sdk .d.ts files
-  // plus one generated check harness per entry point.
+  // Build an in-memory layer with nominal class modifiers stripped from all .d.ts files
+  // (including dependencies, which may resolve to different copies for current and baseline) plus one generated check harness per entry point.
   const overlayFiles: Record<string, string> = {};
   await Promise.all(
     Array.from(dtsToProgram.entries()).map(async ([file, program]) => {
@@ -192,7 +193,7 @@ export async function checkEntryPoints(
           ...constraintProblems,
           ...diagnostics.map(diag => {
             const line = diag.startPosition?.line ?? -1;
-            const check = checks[line - 3];
+            const check = checks[line - checkFileHeaderLines];
             const target = check?.memberName
               ? `${check.name}.${check.memberName}`
               : check?.name;
@@ -224,10 +225,8 @@ export async function checkEntryPoints(
   }
 }
 
-function isSdkDeclarationFile(file: string): boolean {
-  return (
-    file.startsWith(`${packagesDirectory}/`) || file.includes('/@sap-ai-sdk/')
-  );
+function isBundledLibFile(file: string): boolean {
+  return /\/@tsrs\/[^/]+\/lib\.[^/]+\.d\.ts$/.test(file);
 }
 
 /**
@@ -735,10 +734,14 @@ async function findTypeParameterConstraintProblems(
   return problems.flat();
 }
 
+// Number of header lines `buildCheckFile` emits before the first check declaration.
+const checkFileHeaderLines = 3;
+
 function buildCheckFile(
   { current, baseline }: EntryPoint,
   checks: ExportCheck[]
 ): string {
+  // Keep in sync with `checkFileHeaderLines`, which maps diagnostic lines back to checks.
   const lines = [
     `import type * as C from ${JSON.stringify(current)};`,
     `import type * as B from ${JSON.stringify(baseline)};`,
