@@ -3,7 +3,7 @@ import { readdir, readFile, realpath } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import { SyntaxKind } from 'tsrs/ast';
-import { API, SymbolFlags } from 'tsrs/async';
+import { API, SymbolFlags, TypeFlags } from 'tsrs/async';
 
 import type {
   ClassDeclaration,
@@ -15,7 +15,8 @@ import type {
   Checker,
   Diagnostic,
   Program,
-  Symbol as TsSymbol
+  Symbol as TsSymbol,
+  TypeParameter
 } from 'tsrs/async';
 
 const rootDirectory = resolve(import.meta.dirname, '..');
@@ -29,7 +30,7 @@ interface PackageJson {
   exports?: Record<string, { types?: string }>;
 }
 
-interface EntryPoint {
+export interface EntryPoint {
   label: string;
   current: string;
   baseline: string;
@@ -37,7 +38,7 @@ interface EntryPoint {
 
 interface ExportCheck {
   name: string;
-  kind: 'value' | 'type' | 'method' | 'constructor';
+  kind: 'value' | 'type' | 'method' | 'staticMethod' | 'constructor';
   typeArgCount?: number;
   memberName?: string;
 }
@@ -46,7 +47,8 @@ interface ExportCheck {
  * Checks that no export of the published packages was removed or made type-incompatible
  * compared to the canary release installed for the smoke tests.
  * Checks `current → baseline` assignability (plus strict parameter checks on single-signature
- * methods and constructors, and `public → protected` visibility checks on class members).
+ * methods, static methods and constructors, `public → protected` visibility checks on class members,
+ * and type parameter constraint checks).
  * Accepted limitation: standalone input-only types and parameters of overloaded/generic
  * methods or constructors are not checked in `baseline → current` direction.
  * Compile the packages and update the smoke test dependencies first.
@@ -57,6 +59,17 @@ export async function checkApiRegressions(): Promise<void> {
     await Promise.all((await readdir(packagesDirectory)).map(getEntryPoints))
   ).flat();
 
+  await checkEntryPoints(entryPoints);
+}
+
+/**
+ * Compares the given entry points against their baselines.
+ * @param entryPoints - Pairs of current and baseline declaration files.
+ * @throws If an export was removed or an export's type is incompatible with the baseline.
+ */
+export async function checkEntryPoints(
+  entryPoints: EntryPoint[]
+): Promise<void> {
   await using api = new API({ cwd: rootDirectory });
   const { options: compilerOptions } = await api.parseCommandLine([
     '--module',
@@ -317,8 +330,20 @@ async function collectExportChecks(
         if (!currentHasType) {
           incompatible.push(`${label}: ${name} (type removed)`);
         } else {
-          const { total, required } =
-            await getTypeParameterArity(baselineSymbol);
+          const typeParameterDeclarations =
+            await getTypeParameterDeclarations(baselineSymbol);
+          const total = typeParameterDeclarations.length;
+          const required = typeParameterDeclarations.filter(
+            tp => !tp.defaultType
+          ).length;
+          incompatible.push(
+            ...(await findConstraintProblems(
+              checker,
+              `${label}: ${name}`,
+              currentSymbol,
+              baselineSymbol
+            ))
+          );
           checks.push({ name, kind: 'type', typeArgCount: total });
           if (required < total) {
             checks.push({ name, kind: 'type', typeArgCount: required });
@@ -410,6 +435,17 @@ async function inspectClassOrInterfaceMembers(
             `${label}: ${name}.${bStatic.name} (visibility narrowed from public to protected)`
           );
         }
+        if (
+          bVis !== 'private' &&
+          cVis !== 'private' &&
+          (await hasStrictlyComparableSignature(checker, cStatic, bStatic))
+        ) {
+          memberChecks.push({
+            name,
+            kind: 'staticMethod',
+            memberName: bStatic.name
+          });
+        }
       })
     );
   }
@@ -440,29 +476,9 @@ async function inspectClassOrInterfaceMembers(
         );
       }
       if (
-        bVis === 'private' ||
-        cVis === 'private' ||
-        !(bProp.flags & SymbolFlags.Method) ||
-        bProp.flags & SymbolFlags.Optional ||
-        !(cProp.flags & SymbolFlags.Method) ||
-        cProp.flags & SymbolFlags.Optional ||
-        bProp.name.startsWith('__@')
-      ) {
-        return;
-      }
-      const [cMethodType, bMethodType] = await checker.getTypeOfSymbol([
-        cProp,
-        bProp
-      ]);
-      const [cSigs, bSigs] = await Promise.all([
-        cMethodType.getCallSignatures(),
-        bMethodType.getCallSignatures()
-      ]);
-      if (
-        bSigs.length === 1 &&
-        cSigs.length === 1 &&
-        !bSigs[0].typeParameters?.length &&
-        !cSigs[0].typeParameters?.length
+        bVis !== 'private' &&
+        cVis !== 'private' &&
+        (await hasStrictlyComparableSignature(checker, cProp, bProp))
       ) {
         memberChecks.push({
           name,
@@ -476,6 +492,42 @@ async function inspectClassOrInterfaceMembers(
   /* eslint-enable no-bitwise */
 
   return { checks: memberChecks, incompatible };
+}
+
+/**
+ * Checks whether both symbols are methods with exactly one non-generic call signature.
+ * Optional methods are included, as they remain callable after a presence check.
+ * @param checker - Type checker.
+ * @param currentSymbol - Member symbol of the current version.
+ * @param baselineSymbol - Member symbol of the baseline version.
+ * @returns Whether the methods can be compared with a strict signature check.
+ */
+async function hasStrictlyComparableSignature(
+  checker: Checker,
+  currentSymbol: TsSymbol,
+  baselineSymbol: TsSymbol
+): Promise<boolean> {
+  /* eslint-disable no-bitwise */
+  if (
+    !(baselineSymbol.flags & SymbolFlags.Method) ||
+    !(currentSymbol.flags & SymbolFlags.Method) ||
+    baselineSymbol.name.startsWith('__@')
+  ) {
+    return false;
+  }
+  /* eslint-enable no-bitwise */
+  const types = await checker.getTypeOfSymbol([currentSymbol, baselineSymbol]);
+  const [cSigs, bSigs] = await Promise.all(
+    types.map(async type =>
+      (await type.getNonNullableType()).getCallSignatures()
+    )
+  );
+  return (
+    bSigs.length === 1 &&
+    cSigs.length === 1 &&
+    !bSigs[0].typeParameters?.length &&
+    !cSigs[0].typeParameters?.length
+  );
 }
 
 async function isNonPublicDeclaration(
@@ -518,24 +570,97 @@ async function getMemberVisibility(
   return hasProtected ? 'protected' : 'public';
 }
 
-async function getTypeParameterArity(
+async function getTypeParameterDeclarations(
   symbol: TsSymbol
-): Promise<{ total: number; required: number }> {
+): Promise<readonly TypeParameterDeclaration[]> {
   const decls = await Promise.all(symbol.declarations.map(d => d.resolve()));
   for (const decl of decls) {
     if (
       decl &&
       'typeParameters' in decl &&
-      Array.isArray(decl.typeParameters)
+      Array.isArray(decl.typeParameters) &&
+      decl.typeParameters.length > 0
     ) {
-      const params = decl.typeParameters as readonly TypeParameterDeclaration[];
-      if (params.length > 0) {
-        const required = params.filter(tp => !tp.defaultType).length;
-        return { total: params.length, required };
-      }
+      return decl.typeParameters as readonly TypeParameterDeclaration[];
     }
   }
-  return { total: 0, required: 0 };
+  return [];
+}
+
+/**
+ * Checks that the constraint of each type parameter accepts everything the baseline constraint accepted.
+ * Constraints that reference other type parameters are skipped, because they cannot be compared across declarations.
+ * @param checker - Type checker.
+ * @param target - Label of the checked export.
+ * @param currentSymbol - Export symbol of the current version.
+ * @param baselineSymbol - Export symbol of the baseline version.
+ * @returns Descriptions of narrowed type parameter constraints.
+ */
+async function findConstraintProblems(
+  checker: Checker,
+  target: string,
+  currentSymbol: TsSymbol,
+  baselineSymbol: TsSymbol
+): Promise<string[]> {
+  const [currentDeclarations, baselineDeclarations] = await Promise.all([
+    getTypeParameterDeclarations(currentSymbol),
+    getTypeParameterDeclarations(baselineSymbol)
+  ]);
+  const [currentParameters, baselineParameters] = await Promise.all([
+    checker.getTypeAtLocation([...currentDeclarations]),
+    checker.getTypeAtLocation([...baselineDeclarations])
+  ]);
+  const baselineNames = await Promise.all(
+    baselineParameters.map(type => checker.typeToString(type))
+  );
+  const referencesTypeParameter = (text: string): boolean =>
+    baselineNames.some(name => new RegExp(`\\b${name}\\b`).test(text));
+
+  const problems = await Promise.all(
+    baselineParameters.map(async (baselineParameter, index) => {
+      const currentParameter = currentParameters[index];
+      if (!currentParameter) {
+        return [];
+      }
+      const [baselineConstraint, currentConstraint] = await Promise.all([
+        checker.getConstraintOfTypeParameter(
+          baselineParameter as TypeParameter
+        ),
+        checker.getConstraintOfTypeParameter(currentParameter as TypeParameter)
+      ]);
+      if (
+        !currentConstraint ||
+        // oxlint-disable-next-line no-bitwise -- Type flags are a bit set.
+        currentConstraint.flags & TypeFlags.AnyOrUnknown
+      ) {
+        return [];
+      }
+      const [baselineText, currentText] = await Promise.all([
+        baselineConstraint
+          ? checker.typeToString(baselineConstraint)
+          : 'unconstrained',
+        checker.typeToString(currentConstraint)
+      ]);
+      if (
+        referencesTypeParameter(baselineText) ||
+        referencesTypeParameter(currentText)
+      ) {
+        return [];
+      }
+      const accepted =
+        baselineConstraint &&
+        (await checker.isTypeAssignableTo(
+          baselineConstraint,
+          currentConstraint
+        ));
+      return accepted
+        ? []
+        : [
+            `${target}<${baselineNames[index]}> (type parameter constraint narrowed from ${baselineText} to ${currentText})`
+          ];
+    })
+  );
+  return problems.flat();
 }
 
 function buildCheckFile(
@@ -559,10 +684,15 @@ function buildCheckFile(
       lines.push(
         `const _${index}: (...args: ConstructorParameters<typeof B.${check.name}>) => unknown = _v as (...args: ConstructorParameters<typeof C.${check.name}>) => unknown;`
       );
-    } else if (check.kind === 'method' && check.memberName) {
+    } else if (
+      (check.kind === 'method' || check.kind === 'staticMethod') &&
+      check.memberName
+    ) {
       const key = JSON.stringify(check.memberName);
+      const member = (namespace: 'B' | 'C'): string =>
+        `NonNullable<${check.kind === 'staticMethod' ? `(typeof ${namespace}.${check.name})` : `${namespace}.${check.name}${args}`}[${key}]>`;
       lines.push(
-        `const _${index}: (...args: Parameters<B.${check.name}${args}[${key}]>) => ReturnType<B.${check.name}${args}[${key}]> = _v as (...args: Parameters<C.${check.name}${args}[${key}]>) => ReturnType<C.${check.name}${args}[${key}]>;`
+        `const _${index}: (...args: Parameters<${member('B')}>) => ReturnType<${member('B')}> = _v as (...args: Parameters<${member('C')}>) => ReturnType<${member('C')}>;`
       );
     } else {
       lines.push(
