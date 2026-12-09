@@ -197,6 +197,35 @@ describe('check api regressions', () => {
       ).toBeUndefined();
     });
 
+    it('accepts nominal classes from different .d.mts dependency copies', async () => {
+      const dependency =
+        'export declare class Client { #private; private x; get(): string }';
+
+      expect(
+        await compare(
+          "import { Client } from '../dep/v1/index.mjs'; export declare function f(): Client;",
+          "import { Client } from '../dep/v2/index.mjs'; export declare function f(): Client;",
+          {
+            'dep/v1/index.d.mts': dependency,
+            'dep/v2/index.d.mts': dependency
+          }
+        )
+      ).toBeUndefined();
+
+      const incompatible = await compare(
+        "import { Client } from '../dep/v1/index.mjs'; export declare function f(): Client;",
+        "import { Client } from '../dep/v2/index.mjs'; export declare function f(): Client;",
+        {
+          'dep/v1/index.d.mts': dependency,
+          'dep/v2/index.d.mts': dependency.replace(
+            'get(): string',
+            'get(): number'
+          )
+        }
+      );
+      expect(incompatible).toContain('fixture: f');
+    });
+
     it('accepts changes to protected members that stay protected', async () => {
       expect(
         await compare(

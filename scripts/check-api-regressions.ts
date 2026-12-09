@@ -84,7 +84,7 @@ export async function checkEntryPoints(
     '--noEmit'
   ]);
 
-  // Pass 1: detect removed exports, collect checks for common exports, and discover .d.ts files to strip.
+  // Pass 1: detect removed exports, collect checks for common exports, and discover declaration files to strip.
   await using inspectSnapshot = await api.createSnapshot({
     createPrograms: entryPoints.map(({ current, baseline }) => ({
       rootFiles: [current, baseline],
@@ -131,7 +131,7 @@ export async function checkEntryPoints(
 
       for (const file of sourceFileNames) {
         if (
-          file.endsWith('.d.ts') &&
+          /\.d\.(?:ts|mts|cts)$/.test(file) &&
           !isBundledLibFile(file) &&
           !dtsToProgram.has(file)
         ) {
@@ -141,8 +141,8 @@ export async function checkEntryPoints(
     })
   );
 
-  // Build an in-memory layer with nominal class modifiers stripped from all .d.ts files
-  // (including dependencies, which may resolve to different copies for current and baseline) plus one generated check harness per entry point.
+  // Strip nominal class modifiers from declaration files, including dependencies
+  // that may resolve to different copies, and add a check harness per entry point.
   const overlayFiles: Record<string, string> = {};
   await Promise.all(
     Array.from(dtsToProgram.entries()).map(async ([file, program]) => {
@@ -165,7 +165,7 @@ export async function checkEntryPoints(
     overlayFiles[virtualFile] = buildCheckFile(entryPoint, checks);
   }
 
-  // Pass 2: type-check generated harness files against the stripped .d.ts overlay.
+  // Pass 2: type-check generated harness files against the stripped declaration overlay.
   await using checkSnapshot = await api.createSnapshot({
     fileSystem: { kind: 'layer', files: overlayFiles },
     createPrograms: entryChecks.map(({ virtualFile }) => ({
@@ -231,9 +231,9 @@ function isBundledLibFile(file: string): boolean {
 
 /**
  * Strips `private` members (except `private constructor`), `#private` fields,
- * and `protected` modifiers (except on constructors) from classes in `.d.ts` files
+ * and `protected` modifiers (except on constructors) from declaration classes
  * so identical classes across current and baseline compare structurally.
- * @param sourceFile - Parsed `.d.ts` source file.
+ * @param sourceFile - Parsed declaration source file.
  * @returns Source text with nominal class modifiers removed.
  */
 function stripNominalClassModifiers(sourceFile: {
