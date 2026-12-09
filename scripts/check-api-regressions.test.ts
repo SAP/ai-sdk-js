@@ -468,6 +468,15 @@ describe('check api regressions', () => {
       expect(message).toContain('fixture: Client.send (method)');
     });
 
+    it('reports narrowed method parameters on type aliases', async () => {
+      const message = await compare(
+        'export type Client = { send(text: string | number): void }',
+        'export type Client = { send(text: string): void }'
+      );
+
+      expect(message).toContain('fixture: Client.send (method)');
+    });
+
     it('reports narrowed method parameters of generic classes', async () => {
       const message = await compare(
         'export declare class Client<T> { send(text: string | number, value: T): void }',

@@ -361,15 +361,16 @@ async function collectExportChecks(
           if (required < total) {
             checks.push({ name, kind: 'type', typeArgCount: required });
           }
-          // TypeScript checks class/interface methods and constructors bivariantly even under --strictFunctionTypes,
+          // TypeScript checks methods and constructors bivariantly even under --strictFunctionTypes,
           // and stripping `protected` in Pass 2 would hide `public → protected` visibility narrowing.
           /* eslint-disable no-bitwise */
+          const objectLike =
+            SymbolFlags.Class | SymbolFlags.Interface | SymbolFlags.TypeAlias;
           if (
-            baselineSymbol.flags &
-              (SymbolFlags.Class | SymbolFlags.Interface) &&
-            currentSymbol.flags & (SymbolFlags.Class | SymbolFlags.Interface)
+            baselineSymbol.flags & objectLike &&
+            currentSymbol.flags & objectLike
           ) {
-            const memberResults = await inspectClassOrInterfaceMembers(
+            const memberResults = await inspectMembers(
               checker,
               label,
               name,
@@ -390,7 +391,7 @@ async function collectExportChecks(
   return { removed, incompatible, checks, genericExports };
 }
 
-async function inspectClassOrInterfaceMembers(
+async function inspectMembers(
   checker: Checker,
   label: string,
   name: string,
