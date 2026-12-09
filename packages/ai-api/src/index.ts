@@ -13,6 +13,7 @@ export {
   getFoundationModelDeploymentUrl,
   getOrchestrationDeploymentId,
   getOrchestrationDeploymentUrl,
+  resolveDeploymentUrl,
   listModels,
   filterFoundationModelsNonDeprecated,
   getFoundationModelLatestVersions
