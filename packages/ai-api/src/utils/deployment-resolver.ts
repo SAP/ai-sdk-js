@@ -159,13 +159,19 @@ export async function resolveDeploymentId(
 }
 
 /**
+ * @deprecated Since v2.19.2. Use {@link getFoundationModelDeploymentUrl} or {@link getOrchestrationDeploymentUrl} instead.
  * Query the AI Core service for a deployment that matches the given criteria.
  * If more than one deployment matches the criteria, the first one's URL is returned.
  * @param opts - The options for the deployment resolution.
  * @returns A promise of the deployment URL, if a deployment was found, fails otherwise.
- * @internal
  */
-export async function resolveDeploymentUrl(
+export function resolveDeploymentUrl(
+  opts: DeploymentResolutionOptions
+): Promise<string | undefined> {
+  return lookUpDeploymentUrl(opts);
+}
+
+async function lookUpDeploymentUrl(
   opts: DeploymentResolutionOptions
 ): Promise<string | undefined> {
   const cachedDeployment = deploymentCache.get(opts);
@@ -265,7 +271,7 @@ export async function resolveDeploymentUrlForModel(
     );
   }
   const model = translateToFoundationModel(modelDeployment);
-  const url = await resolveDeploymentUrl({
+  const url = await lookUpDeploymentUrl({
     ...options,
     resourceGroup: options.resourceGroup,
     model
@@ -363,7 +369,7 @@ export async function getOrchestrationDeploymentUrl(
     );
   }
 
-  const url = await resolveDeploymentUrl({
+  const url = await lookUpDeploymentUrl({
     scenarioId: 'orchestration',
     ...deploymentConfig,
     destination
