@@ -6,7 +6,7 @@
 SAP Cloud SDK for AI is the official Software Development Kit (SDK) for **SAP AI Core**, **SAP Generative AI Hub**, and **Orchestration Service**.
 
 > **Note:** "SAP Cloud SDK for AI" is the official product name of this SDK.
-> It is distinct from the [SAP Cloud SDK for JavaScript](https://sap.github.io/cloud-sdk/) (`@sap-cloud-sdk/*`), which this SDK builds upon internally for connectivity and HTTP handling.
+> It is distinct from the [SAP Cloud SDK for JavaScript](https://sap.github.io/cloud-sdk/) (`@sap-cloud-sdk/*`), which this SDK builds upon internally for connectivity and http handling.
 
 Integrate chat completion into your business applications with SAP Cloud SDK for AI.
 Leverage the generative AI hub of [SAP AI Core](https://help.sap.com/docs/sap-ai-core/sap-ai-core-service-guide/what-is-sap-ai-core) to make use of templating, grounding, data masking, content filtering and more.
