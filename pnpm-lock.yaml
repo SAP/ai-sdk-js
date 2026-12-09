@@ -769,6 +769,9 @@ importers:
       '@sap-ai-sdk/context-registry':
         specifier: canary
         version: 2.19.2-20261209011108.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core':
+        specifier: canary
+        version: 2.19.2-20261209011108.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/document-grounding':
         specifier: canary
         version: 2.19.2-20261209011108.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
