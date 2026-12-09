@@ -124,6 +124,59 @@ async function handleStreamError(error: any) {
   }
 }
 
+/**
+ * Executes a `GET` against a server-supplied `Location` path, resolved against the AI Core
+ * destination origin. A relative `Location` (the context-registry / grounding form, already
+ * including the `/v2` prefix) stays same-origin by construction; an absolute `Location` pointing
+ * at a different origin is rejected so destination credentials are never forwarded off-host.
+ *
+ * Unlike {@link executeRequest} this does NOT run the path through {@link getTargetUrl} (which
+ * would prepend a second `/v2`) — the `Location` is used verbatim once resolved.
+ * @param location - The `Location` header value from a `202` response.
+ * @param requestConfig - Request configuration (headers — carry `AI-Resource-Group` here — signal, middleware).
+ * @param destination - The destination to use for the request.
+ * @returns The {@link HttpResponse} from the status endpoint.
+ * @internal
+ */
+export async function executeLocationRequest(
+  location: string,
+  requestConfig?: CustomRequestConfig,
+  destination?: HttpDestinationOrFetchOptions
+): Promise<HttpResponse> {
+  const aiCoreDestination = await getAiCoreDestination(destination);
+  const base = new URL(aiCoreDestination.url);
+  const target = new URL(location, base);
+  if (target.origin !== base.origin) {
+    throw new Error(
+      `Refusing to poll a cross-origin Location: ${target.origin} is not ${base.origin}.`
+    );
+  }
+  // Drop any userinfo the server may have embedded; auth comes from the destination.
+  target.username = '';
+  target.password = '';
+
+  const mergedRequestConfig: HttpRequestConfig = {
+    ...mergeWithDefaultRequestConfig(undefined, 'default', requestConfig),
+    method: 'get'
+  };
+
+  try {
+    return await executeHttpRequest(
+      { ...aiCoreDestination, url: target.href },
+      mergedRequestConfig,
+      { fetchCsrfToken: false }
+    );
+  } catch (error: any) {
+    if (requestConfig?.signal?.aborted) {
+      throw new ErrorWithCause('Request aborted.', error);
+    }
+    throw new ErrorWithCause(
+      `Request failed with status code ${error.status}.`,
+      error
+    );
+  }
+}
+
 function mergeWithDefaultRequestConfig(
   apiVersion?: string,
   resourceGroup?: string,

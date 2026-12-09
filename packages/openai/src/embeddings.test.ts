@@ -1,8 +1,7 @@
+import { OpenAI } from 'openai';
 import { Embeddings } from 'openai/resources/embeddings';
 
 import { SapEmbeddings } from './embeddings.ts';
-
-import type { OpenAI } from 'openai';
 
 const mockCreate = vi.fn<any>().mockResolvedValue({
   data: [],
@@ -12,8 +11,8 @@ const mockCreate = vi.fn<any>().mockResolvedValue({
 
 vi.spyOn(Embeddings.prototype, 'create').mockImplementation(mockCreate as any);
 
-const fakeClient = {} as OpenAI;
-const embeddings = new SapEmbeddings(fakeClient);
+const client = new OpenAI({ apiKey: 'test-api-key' });
+const embeddings = new SapEmbeddings(client);
 
 describe('SapEmbeddings', () => {
   describe('create', () => {

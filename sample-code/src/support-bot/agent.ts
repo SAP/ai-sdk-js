@@ -295,7 +295,7 @@ async function runToolTurn(
   }
 
   const toolMessages = await Promise.all(
-    (response as AIMessage).tool_calls!.map((tc, idx) =>
+    response.tool_calls.map((tc, idx) =>
       dispatchToolCall(tc, idx, currentIssueNumber)
     )
   );
@@ -369,7 +369,7 @@ export async function askBot(
     return await parser.invoke(messages.at(-1)!);
   } catch {
     // ponytail: fallback for multimodal content that StringOutputParser can't handle
-    const content = (messages.at(-1) as AIMessage)?.content;
+    const content = messages.at(-1)?.content;
     return typeof content === 'string'
       ? content
       : JSON.stringify(content ?? '');

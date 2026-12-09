@@ -68,13 +68,34 @@ jobs:
           pnpm publish -r --tag "${INPUTS_TAG}" --no-git-checks
       - name: Notify Slack on failure
         if: ${{ github.event_name == 'schedule' && (failure() || cancelled()) }}
-        env:
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
-          SLACK_USERNAME: AI SDK Pipeline Bot
-          SLACK_TITLE: 'Canary Release Failed for ${{ job.status }}'
-          SLACK_MESSAGE: 'Canary release failed for ${{ github.repository }} (ref: ${{ github.ref_name }}).'
-          MSG_MINIMAL: event,actions url
-          SLACK_COLOR: ${{ job.status }}
-          SLACK_MSG_AUTHOR: ''
-          SLACK_ICON: https://sap.github.io/ai-sdk/img/AI-SDK-Logo.svg
-        uses: rtCamp/action-slack-notify@06cc13f74fa8d4d2296c09455d91e9453e4025f4 # v2.4.1
+        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa # v4.1.0
+        with:
+          webhook: ${{ secrets.SLACK_WEBHOOK }}
+          webhook-type: incoming-webhook
+          payload: |
+            text: "Canary release ${{ job.status }}"
+            attachments:
+              - color: "${{ job.status == 'failure' && 'danger' || 'warning' }}"
+                blocks:
+                  - type: header
+                    text:
+                      type: plain_text
+                      text: ":warning: :canary: Canary release ${{ job.status }}"
+                      emoji: true
+                  - type: section
+                    fields:
+                      - type: mrkdwn
+                        text: "*Repository*\n${{ github.repository }}"
+                      - type: mrkdwn
+                        text: "*Ref*\n${{ github.ref_name }}"
+                  - type: context
+                    elements:
+                      - type: mrkdwn
+                        text: "${{ github.workflow }} · ${{ github.event_name }} · Run #${{ github.run_number }}"
+                  - type: actions
+                    elements:
+                      - type: button
+                        text:
+                          type: plain_text
+                          text: "🔎 Open workflow run"
+                        url: "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"

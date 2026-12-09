@@ -38,6 +38,8 @@ jobs:
           pnpm version -r
           VERSION=$(pnpm node -p "require('./package.json').version")
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Check package versions after bumping
+        run: pnpm check:versions
       - name: Merge and write changelogs
         id: merge-changelogs
         env:
