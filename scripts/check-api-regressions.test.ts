@@ -184,6 +184,33 @@ describe('check api regressions', () => {
       ).toBeUndefined();
     });
 
+    it('accepts unchanged constraints on nominal classes', async () => {
+      const declarations = `
+        export declare class Base { private token; #secret; protected hook(): void }
+        export interface Box<T extends Base> { value: T }
+      `;
+
+      expect(await compare(declarations, declarations)).toBeUndefined();
+    });
+
+    it('accepts type-only exports staying type-only', async () => {
+      const declarations = `
+        declare class Client { send(): void }
+        export type { Client };
+      `;
+
+      expect(await compare(declarations, declarations)).toBeUndefined();
+    });
+
+    it('accepts type-only exports becoming runtime exports', async () => {
+      expect(
+        await compare(
+          'declare class Client { send(): void }\nexport type { Client };',
+          'declare class Client { send(): void }\nexport { Client };'
+        )
+      ).toBeUndefined();
+    });
+
     it('accepts widened or equal type parameter constraints', async () => {
       expect(
         await compare(
@@ -268,6 +295,24 @@ describe('check api regressions', () => {
       const message = await compare(
         'export declare class Client { send(): void }',
         'export interface Client { send(): void }'
+      );
+
+      expect(message).toContain('fixture: Client (value removed)');
+    });
+
+    it('reports a runtime re-export that became type-only', async () => {
+      const message = await compare(
+        'declare class Client { send(): void }\nexport { Client };',
+        'declare class Client { send(): void }\nexport type { Client };'
+      );
+
+      expect(message).toContain('fixture: Client (value removed)');
+    });
+
+    it('reports a runtime re-export that became inline type-only', async () => {
+      const message = await compare(
+        'declare class Client { send(): void }\nexport { Client };',
+        'declare class Client { send(): void }\nexport { type Client };'
       );
 
       expect(message).toContain('fixture: Client (value removed)');
@@ -523,6 +568,23 @@ describe('check api regressions', () => {
       expect(message).toContain(
         'fixture: Foo<T> (type parameter constraint narrowed from unconstrained to object)'
       );
+    });
+
+    it('reports narrowed constraints on nominal classes', async () => {
+      const message = await compare(
+        `
+          export declare class Base { private token }
+          export declare class Derived extends Base { extra: string }
+          export interface Box<T extends Base> { value: T }
+        `,
+        `
+          export declare class Base { private token }
+          export declare class Derived extends Base { extra: string }
+          export interface Box<T extends Derived> { value: T }
+        `
+      );
+
+      expect(message).toContain('fixture: Box<T> (type parameter constraint');
     });
 
     it('reports narrowed constraints of any type parameter position', async () => {

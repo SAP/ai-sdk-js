@@ -8,6 +8,8 @@ import { API, SymbolFlags, TypeFlags } from 'tsrs/async';
 import type {
   ClassDeclaration,
   ClassExpression,
+  ExportDeclaration,
+  ExportSpecifier,
   Node,
   TypeParameterDeclaration
 } from 'tsrs/ast';
@@ -96,6 +98,7 @@ export async function checkEntryPoints(
     entryPoint: EntryPoint;
     virtualFile: string;
     checks: ExportCheck[];
+    genericExports: string[];
   }[] = [];
 
   await Promise.all(
@@ -120,7 +123,8 @@ export async function checkEntryPoints(
         entryChecks.push({
           entryPoint,
           virtualFile: join(rootDirectory, `__api-compat-${index}__.ts`),
-          checks: collected.checks
+          checks: collected.checks,
+          genericExports: collected.genericExports
         });
       }
 
@@ -170,26 +174,36 @@ export async function checkEntryPoints(
   });
 
   const diagProblems = await Promise.all(
-    entryChecks.map(async ({ entryPoint, virtualFile, checks }, index) => {
-      const program = checkSnapshot.getProgram(
-        checkSnapshot.operation.createdPrograms[index].id
-      );
-      if (!program) {
-        return [`${entryPoint.label}: failed to create check program`];
+    entryChecks.map(
+      async ({ entryPoint, virtualFile, checks, genericExports }, index) => {
+        const program = checkSnapshot.getProgram(
+          checkSnapshot.operation.createdPrograms[index].id
+        );
+        const checker = program?.getProject().checker;
+        if (!program || !checker) {
+          return [`${entryPoint.label}: failed to create check program`];
+        }
+        // Constraints are compared here, because the overlay makes identical nominal classes comparable.
+        const [diagnostics, constraintProblems] = await Promise.all([
+          program.getSemanticDiagnostics(virtualFile),
+          findConstraintProblems(checker, entryPoint, genericExports)
+        ]);
+        return [
+          ...constraintProblems,
+          ...diagnostics.map(diag => {
+            const line = diag.startPosition?.line ?? -1;
+            const check = checks[line - 3];
+            const target = check?.memberName
+              ? `${check.name}.${check.memberName}`
+              : check?.name;
+            const prefix = check
+              ? `${entryPoint.label}: ${target} (${check.kind})`
+              : `${entryPoint.label} (line ${line + 1})`;
+            return `${prefix}\n    ${formatDiagnosticMessage(diag, '    ')}`;
+          })
+        ];
       }
-      const diagnostics = await program.getSemanticDiagnostics(virtualFile);
-      return diagnostics.map(diag => {
-        const line = diag.startPosition?.line ?? -1;
-        const check = checks[line - 3];
-        const target = check?.memberName
-          ? `${check.name}.${check.memberName}`
-          : check?.name;
-        const prefix = check
-          ? `${entryPoint.label}: ${target} (${check.kind})`
-          : `${entryPoint.label} (line ${line + 1})`;
-        return `${prefix}\n    ${formatDiagnosticMessage(diag, '    ')}`;
-      });
-    })
+    )
   );
 
   incompatible.push(...diagProblems.flat());
@@ -284,6 +298,7 @@ async function collectExportChecks(
   removed: string[];
   incompatible: string[];
   checks: ExportCheck[];
+  genericExports: string[];
 }> {
   const [currentExports, baselineExports] = await Promise.all(
     [current, baseline].map(async file => {
@@ -295,6 +310,7 @@ async function collectExportChecks(
   const removed: string[] = [];
   const incompatible: string[] = [];
   const checks: ExportCheck[] = [];
+  const genericExports: string[] = [];
 
   await Promise.all(
     baselineExports.map(async baselineExport => {
@@ -303,17 +319,20 @@ async function collectExportChecks(
         removed.push(`${label}: ${baselineExport.name}`);
         return;
       }
-      const [currentSymbol, baselineSymbol] = await Promise.all([
-        resolveAlias(checker, currentExport),
-        resolveAlias(checker, baselineExport)
-      ]);
+      const [currentSymbol, baselineSymbol, currentTypeOnly, baselineTypeOnly] =
+        await Promise.all([
+          resolveAlias(checker, currentExport),
+          resolveAlias(checker, baselineExport),
+          isTypeOnlyExport(currentExport),
+          isTypeOnlyExport(baselineExport)
+        ]);
       const name = baselineExport.name;
 
       /* eslint-disable no-bitwise */
-      const baselineHasValue = Boolean(
-        baselineSymbol.flags & SymbolFlags.Value
-      );
-      const currentHasValue = Boolean(currentSymbol.flags & SymbolFlags.Value);
+      const baselineHasValue =
+        !baselineTypeOnly && Boolean(baselineSymbol.flags & SymbolFlags.Value);
+      const currentHasValue =
+        !currentTypeOnly && Boolean(currentSymbol.flags & SymbolFlags.Value);
       const baselineHasType = Boolean(baselineSymbol.flags & SymbolFlags.Type);
       const currentHasType = Boolean(currentSymbol.flags & SymbolFlags.Type);
       /* eslint-enable no-bitwise */
@@ -336,14 +355,9 @@ async function collectExportChecks(
           const required = typeParameterDeclarations.filter(
             tp => !tp.defaultType
           ).length;
-          incompatible.push(
-            ...(await findConstraintProblems(
-              checker,
-              `${label}: ${name}`,
-              currentSymbol,
-              baselineSymbol
-            ))
-          );
+          if (total > 0) {
+            genericExports.push(name);
+          }
           checks.push({ name, kind: 'type', typeArgCount: total });
           if (required < total) {
             checks.push({ name, kind: 'type', typeArgCount: required });
@@ -362,7 +376,8 @@ async function collectExportChecks(
               name,
               currentSymbol,
               baselineSymbol,
-              total
+              total,
+              baselineHasValue && currentHasValue
             );
             checks.push(...memberResults.checks);
             incompatible.push(...memberResults.incompatible);
@@ -373,7 +388,7 @@ async function collectExportChecks(
     })
   );
 
-  return { removed, incompatible, checks };
+  return { removed, incompatible, checks, genericExports };
 }
 
 async function inspectClassOrInterfaceMembers(
@@ -382,7 +397,8 @@ async function inspectClassOrInterfaceMembers(
   name: string,
   currentSymbol: TsSymbol,
   baselineSymbol: TsSymbol,
-  typeArgCount: number
+  typeArgCount: number,
+  hasRuntimeValue: boolean
 ): Promise<{ checks: ExportCheck[]; incompatible: string[] }> {
   const memberChecks: ExportCheck[] = [];
   const incompatible: string[] = [];
@@ -393,7 +409,7 @@ async function inspectClassOrInterfaceMembers(
     currentSymbol.flags & SymbolFlags.Class
   );
 
-  if (isClass) {
+  if (isClass && hasRuntimeValue) {
     const [cValType, bValType] = await checker.getTypeOfSymbol([
       currentSymbol,
       baselineSymbol
@@ -530,6 +546,21 @@ async function hasStrictlyComparableSignature(
   );
 }
 
+async function isTypeOnlyExport(symbol: TsSymbol): Promise<boolean> {
+  const decls = await Promise.all(symbol.declarations.map(d => d.resolve()));
+  return decls.some(decl => {
+    if (decl?.kind !== SyntaxKind.ExportSpecifier) {
+      return false;
+    }
+    const exportDeclaration = decl.parent.parent;
+    return (
+      (decl as ExportSpecifier).isTypeOnly ||
+      (exportDeclaration.kind === SyntaxKind.ExportDeclaration &&
+        (exportDeclaration as ExportDeclaration).isTypeOnly)
+    );
+  });
+}
+
 async function isNonPublicDeclaration(
   declHandle: { resolve(): Promise<Node | undefined> } | undefined
 ): Promise<boolean> {
@@ -590,13 +621,54 @@ async function getTypeParameterDeclarations(
 /**
  * Checks that the constraint of each type parameter accepts everything the baseline constraint accepted.
  * Constraints that reference other type parameters are skipped, because they cannot be compared across declarations.
- * @param checker - Type checker.
- * @param target - Label of the checked export.
- * @param currentSymbol - Export symbol of the current version.
- * @param baselineSymbol - Export symbol of the baseline version.
+ * @param checker - Type checker of a program that includes the overlay.
+ * @param entryPoint - Entry point the exports belong to.
+ * @param names - Names of the generic exports to check.
  * @returns Descriptions of narrowed type parameter constraints.
  */
 async function findConstraintProblems(
+  checker: Checker,
+  entryPoint: EntryPoint,
+  names: string[]
+): Promise<string[]> {
+  const { label, current, baseline } = entryPoint;
+  if (!names.length) {
+    return [];
+  }
+  const [currentExports, baselineExports] = await Promise.all(
+    [current, baseline].map(async file => {
+      const moduleSymbol = await checker.getSymbolOfSourceFile(file);
+      return new Map(
+        (moduleSymbol
+          ? await checker.getExportsOfModule(moduleSymbol)
+          : []
+        ).map(symbol => [symbol.name, symbol])
+      );
+    })
+  );
+  const problems = await Promise.all(
+    names.map(async name => {
+      const currentExport = currentExports.get(name);
+      const baselineExport = baselineExports.get(name);
+      if (!currentExport || !baselineExport) {
+        return [];
+      }
+      const [currentSymbol, baselineSymbol] = await Promise.all([
+        resolveAlias(checker, currentExport),
+        resolveAlias(checker, baselineExport)
+      ]);
+      return findTypeParameterConstraintProblems(
+        checker,
+        `${label}: ${name}`,
+        currentSymbol,
+        baselineSymbol
+      );
+    })
+  );
+  return problems.flat();
+}
+
+async function findTypeParameterConstraintProblems(
   checker: Checker,
   target: string,
   currentSymbol: TsSymbol,
