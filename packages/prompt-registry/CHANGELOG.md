@@ -1,5 +1,7 @@
 # @sap-ai-sdk/prompt-registry
 
+## 2.19.2
+
 ## 2.19.1
 
 ## 2.19.0

@@ -1,6 +1,6 @@
 {
   "name": "@sap-ai-sdk/tabpfn",
-  "version": "2.19.1",
+  "version": "2.19.2",
   "description": "This package provides a client for the TabPFN foundation model for tabular prediction via in-context learning.",
   "keywords": [
     "ai-api",

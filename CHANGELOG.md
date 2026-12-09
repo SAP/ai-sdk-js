@@ -1,3 +1,5 @@
+## 2.19.2
+
 ## 2.19.1
 
 ## 2.19.0
@@ -25,6 +27,13 @@
 - 
 
 ### Function moved
+
+# 2.19.2
+## Fixed Issues
+
+- [ai-api] Re-export `resolveDeploymentUrl()`, which was unintentionally removed from the public API in v2.19.0, and deprecate it.
+  Use `getFoundationModelDeploymentUrl()` or `getOrchestrationDeploymentUrl()` instead.
+- [core] Reject `backoff.baseIntervalMs` and `maxIntervalMs` values above Node's maximum timer delay in `waitUntilDone`, consistent with the existing `timeoutMs` check, instead of clamping them later.
 
 - 
 

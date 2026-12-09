@@ -6,6 +6,10 @@
   dir: packages/ai-api
   intents:
     - model-discovery
+"@sap-ai-sdk/ai-api@2.19.2":
+  dir: packages/ai-api
+  intents:
+    - readd-resolve-deployment-url
 "@sap-ai-sdk/context-registry@2.17.0":
   dir: packages/context-registry
   intents:
@@ -31,6 +35,10 @@
   dir: packages/core
   intents:
     - wet-clouds-look
+"@sap-ai-sdk/core@2.19.2":
+  dir: packages/core
+  intents:
+    - polling-backoff-interval-validation
 "@sap-ai-sdk/langchain@2.17.0":
   dir: packages/langchain
   intents:
