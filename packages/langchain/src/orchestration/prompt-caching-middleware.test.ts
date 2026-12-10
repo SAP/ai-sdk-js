@@ -7,7 +7,6 @@ import { createAgent } from 'langchain';
 
 import { AzureOpenAiChatClient } from '../openai/chat.ts';
 import { OrchestrationClient } from './client.ts';
-import { OrchestrationMessageChunk } from './orchestration-message-chunk.ts';
 import { orchestrationPromptCachingMiddleware } from './prompt-caching-middleware/index.ts';
 
 import type { MockInstance } from 'vitest';
@@ -33,7 +32,7 @@ function createSupportedModel(): StubbedOrchestrationModel {
   });
   const bindToolsMock = vi.spyOn(model, 'bindTools').mockReturnValue(model);
   vi.spyOn(model, 'invoke').mockResolvedValue(
-    new OrchestrationMessageChunk('Response from model', {}, 'request-id')
+    new AIMessageChunk('Response from model')
   );
 
   return { model, bindToolsMock };

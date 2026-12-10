@@ -1,9 +1,5 @@
 /** @type {import('knip').KnipConfig} */
 export default {
-  ignoreIssues: {
-    // Retain the legacy message class pending the LangChain message/metadata BLI.
-    'packages/langchain/src/orchestration/orchestration-message.ts': ['exports']
-  },
   workspaces: {
     'sample-code': {
       // files not referenced in package.json scripts/bin and thus not auto-detected as entries

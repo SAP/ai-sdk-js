@@ -33,7 +33,6 @@ import type { ResourceGroupConfig } from '@sap-ai-sdk/ai-api';
 import type { OrchestrationErrorResponse } from '@sap-ai-sdk/orchestration';
 import type { HttpDestinationOrFetchOptions } from '@sap-cloud-sdk/connectivity';
 
-import type { OrchestrationMessageChunk } from './orchestration-message-chunk.ts';
 import type {
   OrchestrationCallOptions,
   LangChainOrchestrationModuleConfig,
@@ -88,10 +87,7 @@ function isIrrecoverableError(error: Record<string, unknown>): boolean {
 /**
  * The Orchestration client.
  */
-export class OrchestrationClient extends BaseChatModel<
-  OrchestrationCallOptions,
-  OrchestrationMessageChunk
-> {
+export class OrchestrationClient extends BaseChatModel<OrchestrationCallOptions> {
   streaming: boolean = false;
   orchestrationConfig:
     | LangChainOrchestrationModuleConfig
@@ -149,7 +145,7 @@ export class OrchestrationClient extends BaseChatModel<
    * @returns A new runnable sequence.
    */
   override pipe<NewRunOutput>(
-    coerceable: RunnableLike<OrchestrationMessageChunk, NewRunOutput>
+    coerceable: RunnableLike<AIMessageChunk, NewRunOutput>
   ): Runnable<
     BaseLanguageModelInput,
     Exclude<NewRunOutput, Error>,
@@ -227,7 +223,7 @@ export class OrchestrationClient extends BaseChatModel<
     kwargs?: Partial<OrchestrationCallOptions>
   ): Runnable<
     BaseLanguageModelInput,
-    OrchestrationMessageChunk,
+    AIMessageChunk,
     OrchestrationCallOptions
   > {
     let strict: boolean | undefined;
