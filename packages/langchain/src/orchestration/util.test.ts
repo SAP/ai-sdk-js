@@ -8,6 +8,8 @@ import {
   HumanMessage,
   SystemMessage,
   ToolMessage,
+  mapChatMessagesToStoredMessages,
+  mapStoredMessagesToChatMessages,
   type ToolMessageFields
 } from '@langchain/core/messages';
 
@@ -853,9 +855,14 @@ describe('mapOutputToChatResult', () => {
 
     const message =
       mapOutputToChatResult(completionResponse).generations[0].message;
-    const roundTripped = JSON.parse(JSON.stringify(message.additional_kwargs));
 
-    expect(roundTripped.intermediate_failures).toEqual(failures);
+    // Round-trip through LangChain's canonical message (de)serialization — not just
+    // the already-plain kwargs object — to prove the metadata survives real persistence.
+    const [restored] = mapStoredMessagesToChatMessages(
+      mapChatMessagesToStoredMessages([message])
+    );
+
+    expect(restored.additional_kwargs.intermediate_failures).toEqual(failures);
   });
 });
 
@@ -1256,10 +1263,13 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
       ])
     );
 
-    const roundTripped = JSON.parse(JSON.stringify(result.additional_kwargs));
+    // Round-trip the whole chunk through LangChain's canonical (de)serialization.
+    const [restored] = mapStoredMessagesToChatMessages(
+      mapChatMessagesToStoredMessages([result])
+    );
 
-    expect(roundTripped.intermediate_failures).toEqual([failure]);
-    expect(roundTripped.intermediate_results).toEqual(
+    expect(restored.additional_kwargs.intermediate_failures).toEqual([failure]);
+    expect(restored.additional_kwargs.intermediate_results).toEqual(
       result.additional_kwargs.intermediate_results
     );
   });
