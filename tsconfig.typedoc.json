@@ -12,6 +12,7 @@
     "./packages/orchestration/**/*",
     "./packages/prompt-registry/**/*",
     "./packages/rpt/**/*",
+    "./packages/tabpfn/**/*",
     "./packages/tabular-orchestration/**/*"
   ],
   "exclude": [
@@ -56,6 +57,9 @@
       "path": "./packages/rpt"
     },
     {
+      "path": "./packages/tabpfn"
+    },
+    {
       "path": "./packages/tabular-orchestration"
     }
   ],
@@ -75,6 +79,7 @@
       "packages/orchestration/src/index.ts",
       "packages/prompt-registry/src/index.ts",
       "packages/rpt/src/index.ts",
+      "packages/tabpfn/src/index.ts",
       "packages/tabular-orchestration/src/index.ts"
     ],
     "name": "SAP AI SDK for JavaScript",

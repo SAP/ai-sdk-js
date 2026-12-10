@@ -1,6 +1,6 @@
 {
   "name": "@sap-ai-sdk/orchestration",
-  "version": "2.18.0",
+  "version": "2.19.2",
   "description": "",
   "keywords": [
     "llm-access",
@@ -51,6 +51,6 @@
   "devDependencies": {
     "@sap-cloud-sdk/connectivity": "catalog:",
     "@sap-cloud-sdk/http-client": "catalog:",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }

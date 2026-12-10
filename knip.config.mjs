@@ -1,5 +1,9 @@
 /** @type {import('knip').KnipConfig} */
 export default {
+  ignoreIssues: {
+    // Retain the legacy message class pending the LangChain message/metadata BLI.
+    'packages/langchain/src/orchestration/orchestration-message.ts': ['exports']
+  },
   workspaces: {
     'sample-code': {
       // files not referenced in package.json scripts/bin and thus not auto-detected as entries
@@ -11,6 +15,10 @@ export default {
       ],
       // spawned as CLI processes by the MCP client, so knip can't trace them
       ignoreDependencies: ['@upstash/context7-mcp']
+    },
+    'tests/smoke-tests': {
+      // Cloud Foundry CLI is installed externally, not provided by an npm dependency.
+      ignoreBinaries: ['cf']
     },
     'tests/type-tests': {
       // tsd entry files are not auto-detected; knip has no built-in handling for them

@@ -1,6 +1,6 @@
 {
   "name": "@sap-ai-sdk/ai-api",
-  "version": "2.18.0",
+  "version": "2.19.2",
   "description": "",
   "keywords": [
     "ai-api",
@@ -45,6 +45,6 @@
     "@sap-cloud-sdk/util": "catalog:"
   },
   "devDependencies": {
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }
