@@ -55,7 +55,7 @@
     "@sap-ai-sdk/tabpfn": "workspace:^",
     "@sap-ai-sdk/tabular-orchestration": "workspace:^",
     "@types/ws": "8.18.2",
-    "@upstash/context7-mcp": "4.9.6",
+    "@upstash/context7-mcp": "4.9.7",
     "hyparquet-writer": "0.18.5"
   },
   "peerDependencies": {
