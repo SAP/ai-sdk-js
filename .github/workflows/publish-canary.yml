@@ -13,12 +13,16 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: publish-canary
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   publish:
+    timeout-minutes: 30
     name: Publish canary to NPM
     runs-on: ubuntu-latest
     environment: canary-release
@@ -29,7 +33,6 @@ jobs:
     steps:
       - uses: $/.github/actions/setup
         with:
-          pnpm-install-args: ''
           package-manager-cache: false
 
       - name: Check for changes since last canary
