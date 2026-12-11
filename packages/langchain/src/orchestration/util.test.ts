@@ -8,6 +8,8 @@ import {
   HumanMessage,
   SystemMessage,
   ToolMessage,
+  mapChatMessagesToStoredMessages,
+  mapStoredMessagesToChatMessages,
   type ToolMessageFields
 } from '@langchain/core/messages';
 
@@ -30,6 +32,7 @@ import type {
   MessageToolCall,
   ToolCallChunk as OrchestrationToolCallChunk,
   CompletionPostResponseStreaming,
+  ErrorStreaming,
   FunctionObject,
   ReasoningBlock,
   TokenUsage
@@ -724,6 +727,143 @@ describe('mapOutputToChatResult', () => {
     expect(message.content).toBe('Hello world');
     expect(message.additional_kwargs.reasoning_content).toBeUndefined();
   });
+
+  it('surfaces intermediate_failures in additional_kwargs for module fallback responses', () => {
+    const completionResponse: CompletionPostResponse = {
+      final_result: {
+        id: 'test-id',
+        object: 'chat.completion',
+        created: 1634840000,
+        model: 'test-model',
+        choices: [
+          {
+            message: { content: 'Recovered content', role: 'assistant' },
+            finish_reason: 'stop',
+            index: 0
+          }
+        ],
+        usage: { completion_tokens: 10, prompt_tokens: 20, total_tokens: 30 }
+      },
+      request_id: 'req-123',
+      intermediate_results: {},
+      intermediate_failures: [
+        {
+          request_id: 'req-122',
+          code: 400,
+          message: 'Model name must be one of [...]',
+          location: 'LLM Module'
+        }
+      ]
+    };
+
+    const result = mapOutputToChatResult(completionResponse);
+    const message = result.generations[0].message;
+
+    expect(message.additional_kwargs.intermediate_failures).toEqual([
+      {
+        request_id: 'req-122',
+        code: 400,
+        message: 'Model name must be one of [...]',
+        location: 'LLM Module'
+      }
+    ]);
+  });
+
+  it('omits intermediate_failures from additional_kwargs when the response has none', () => {
+    const completionResponse: CompletionPostResponse = {
+      final_result: {
+        id: 'test-id',
+        object: 'chat.completion',
+        created: 1634840000,
+        model: 'test-model',
+        choices: [
+          {
+            message: { content: 'Content', role: 'assistant' },
+            finish_reason: 'stop',
+            index: 0
+          }
+        ],
+        usage: { completion_tokens: 10, prompt_tokens: 20, total_tokens: 30 }
+      },
+      request_id: 'req-123',
+      intermediate_results: {}
+    };
+
+    const result = mapOutputToChatResult(completionResponse);
+
+    expect(
+      'intermediate_failures' in result.generations[0].message.additional_kwargs
+    ).toBe(false);
+  });
+
+  it('omits intermediate_failures when the response sends an explicit empty array', () => {
+    const completionResponse: CompletionPostResponse = {
+      final_result: {
+        id: 'test-id',
+        object: 'chat.completion',
+        created: 1634840000,
+        model: 'test-model',
+        choices: [
+          {
+            message: { content: 'Content', role: 'assistant' },
+            finish_reason: 'stop',
+            index: 0
+          }
+        ],
+        usage: { completion_tokens: 10, prompt_tokens: 20, total_tokens: 30 }
+      },
+      request_id: 'req-123',
+      intermediate_results: {},
+      intermediate_failures: []
+    };
+
+    const result = mapOutputToChatResult(completionResponse);
+
+    expect(
+      'intermediate_failures' in result.generations[0].message.additional_kwargs
+    ).toBe(false);
+  });
+
+  it('preserves intermediate_failures through JSON serialization', () => {
+    const failures = [
+      {
+        request_id: 'req-122',
+        code: 400,
+        message: 'Model name must be one of [...]',
+        location: 'LLM Module'
+      }
+    ];
+    const completionResponse: CompletionPostResponse = {
+      final_result: {
+        id: 'test-id',
+        object: 'chat.completion',
+        created: 1634840000,
+        model: 'test-model',
+        choices: [
+          {
+            message: { content: 'Recovered content', role: 'assistant' },
+            finish_reason: 'stop',
+            index: 0
+          }
+        ],
+        usage: { completion_tokens: 10, prompt_tokens: 20, total_tokens: 30 }
+      },
+      request_id: 'req-123',
+      intermediate_results: {},
+      intermediate_failures: failures
+    };
+
+    const message =
+      mapOutputToChatResult(completionResponse).generations[0].message;
+
+    // Round-trip through LangChain's canonical message (de)serialization — not just
+    // the already-plain kwargs object — to prove the metadata survives real persistence.
+    const [restored] = mapStoredMessagesToChatMessages(
+      mapChatMessagesToStoredMessages([message])
+    );
+
+    expect(restored.additional_kwargs.intermediate_failures).toEqual(failures);
+  });
 });
 
 describe('mapToolToOrchestrationFunction', () => {
@@ -787,7 +927,8 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
     toolCallChunks?: OrchestrationToolCallChunk[],
     finishReason?: string,
     tokenUsage?: TokenUsage,
-    reasoningBlocks?: ReasoningBlock[]
+    reasoningBlocks?: ReasoningBlock[],
+    intermediateFailures?: ErrorStreaming[]
   ): OrchestrationStreamChunkResponse {
     const mockData: CompletionPostResponseStreaming = {
       request_id: 'req-123',
@@ -813,6 +954,9 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
           usage: tokenUsage
         }
       },
+      ...(intermediateFailures && {
+        intermediate_failures: intermediateFailures
+      }),
       final_result: {
         id: 'test-id',
         object: 'chat.completion.chunk',
@@ -1012,6 +1156,122 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
       { content: 'Let me ' },
       { content: 'think.', signature: 'sig' }
     ]);
+  });
+
+  it('surfaces intermediate_failures in additional_kwargs for a streaming chunk', () => {
+    const failure: ErrorStreaming = {
+      request_id: 'req-122',
+      code: 500,
+      message: 'Model name must be one of [...]',
+      location: 'LLM Module'
+    };
+    const result = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk('x', undefined, undefined, undefined, undefined, [
+        failure
+      ])
+    );
+
+    expect(result.additional_kwargs.intermediate_failures).toEqual([failure]);
+  });
+
+  it('omits intermediate_failures from additional_kwargs when the chunk has none', () => {
+    const result = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk('x')
+    );
+
+    expect('intermediate_failures' in result.additional_kwargs).toBe(false);
+  });
+
+  it('omits intermediate_failures when the chunk sends an explicit empty array', () => {
+    const result = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk('x', undefined, undefined, undefined, undefined, [])
+    );
+
+    expect('intermediate_failures' in result.additional_kwargs).toBe(false);
+  });
+
+  it('accumulates intermediate_failures across chunks via concat', () => {
+    const failure1: ErrorStreaming = {
+      request_id: 'req-1',
+      code: 500,
+      message: 'First config failed',
+      location: 'LLM Module'
+    };
+    const failure2: ErrorStreaming = {
+      request_id: 'req-2',
+      code: 429,
+      message: 'Second config rate limited',
+      location: 'LLM Module'
+    };
+    const chunk1 = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk('A', undefined, undefined, undefined, undefined, [
+        failure1
+      ])
+    );
+    const chunk2 = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk('B', undefined, undefined, undefined, undefined, [
+        failure2
+      ])
+    );
+
+    const merged = chunk1.concat(chunk2);
+
+    // concat() merges `additional_kwargs` array fields by concatenation, so
+    // failures from every fallback attempt in the stream are preserved.
+    expect(merged.additional_kwargs.intermediate_failures).toEqual([
+      failure1,
+      failure2
+    ]);
+  });
+
+  it('preserves failures through concat when only one chunk carries them', () => {
+    const failure: ErrorStreaming = {
+      request_id: 'req-1',
+      code: 500,
+      message: 'First config failed',
+      location: 'LLM Module'
+    };
+    const withFailure = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk('A', undefined, undefined, undefined, undefined, [
+        failure
+      ])
+    );
+    const withoutFailure = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk('B')
+    );
+
+    // Correctness relies on the conditional spread omitting the key (not setting
+    // `undefined`): a missing key merges cleanly from either side.
+    expect(
+      withFailure.concat(withoutFailure).additional_kwargs.intermediate_failures
+    ).toEqual([failure]);
+    expect(
+      withoutFailure.concat(withFailure).additional_kwargs.intermediate_failures
+    ).toEqual([failure]);
+  });
+
+  it('preserves intermediate_failures and intermediate_results through JSON serialization', () => {
+    const failure: ErrorStreaming = {
+      request_id: 'req-122',
+      code: 500,
+      message: 'Model name must be one of [...]',
+      location: 'LLM Module'
+    };
+    const result = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk('x', undefined, undefined, undefined, undefined, [
+        failure
+      ])
+    );
+
+    // Round-trip the whole chunk through LangChain's canonical (de)serialization.
+    const [restored] = mapStoredMessagesToChatMessages(
+      mapChatMessagesToStoredMessages([result])
+    );
+
+    expect(restored.additional_kwargs.intermediate_failures).toEqual([failure]);
+    expect(restored.additional_kwargs.intermediate_results).toEqual(
+      result.additional_kwargs.intermediate_results
+    );
   });
 });
 
