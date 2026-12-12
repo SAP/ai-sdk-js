@@ -724,8 +724,8 @@ importers:
         specifier: 4.9.7
         version: 4.9.7(supports-color@7.2.0)
       hyparquet-writer:
-        specifier: 0.18.5
-        version: 0.18.5
+        specifier: 0.18.6
+        version: 0.18.6
 
   tests/e2e-tests:
     dependencies:
@@ -3540,8 +3540,8 @@ packages:
     resolution: {integrity: sha512-eKCa6bwnJhvxj14kZk5NCPc6Hb6BdsU9DZcOnmQKSnO1VKrfV0zCvtttPZUsBvjmNDn8rpcJfpwSYnHBjc95MQ==}
     engines: {node: '>=18.18.0'}
 
-  hyparquet-writer@0.18.5:
-    resolution: {integrity: sha512-qCyl/crgv1qRqkwYmNUNZ/NBCICD+qFlwLRBH9/EAppfYqkQD8CJmIfuoPVFmD2jq2RIEpiT727/uQYOoz+kCQ==}
+  hyparquet-writer@0.18.6:
+    resolution: {integrity: sha512-Yjs73pkYze0npMkZEFj85mwm2F/AoAabGhU7PnUu8AbWwVOsKqniAfitcEE72PC7D7An1ajNIy+wzqIANvjRdw==}
 
   hyparquet@1.34.3:
     resolution: {integrity: sha512-Sxq16XJzbvlPSnbaPRfyKUzWobHMo2rhsqeXTGZFV7ck6Ll3TGxpC+py6swsycWruldeHOXqghoBGXEvhCWawg==}
@@ -7276,7 +7276,7 @@ snapshots:
 
   human-signals@8.0.1: {}
 
-  hyparquet-writer@0.18.5:
+  hyparquet-writer@0.18.6:
     dependencies:
       hyparquet: 1.34.3
 
