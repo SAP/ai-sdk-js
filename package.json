@@ -60,7 +60,7 @@
     "@types/node": "22.20.7",
     "@typescript/native": "npm:typescript@7.0.2",
     "@vitest/coverage-v8": "5.1.2",
-    "jose": "6.3.0",
+    "jose": "6.3.1",
     "knip": "6.53.0",
     "memfs": "4.80.1",
     "nock": "14.0.17",
