@@ -721,8 +721,8 @@ importers:
         specifier: 8.18.2
         version: 8.18.2
       '@upstash/context7-mcp':
-        specifier: 4.9.7
-        version: 4.9.7(supports-color@7.2.0)
+        specifier: 4.9.8
+        version: 4.9.8(supports-color@7.2.0)
       hyparquet-writer:
         specifier: 0.18.6
         version: 0.18.6
@@ -2914,8 +2914,8 @@ packages:
     resolution: {integrity: sha512-mbCddXd+jm7hfx7w2YU64/Av4/NqqeG3GoRZgxPcgoTxYjhrcfJRw9ULch71SS4G+Q3bOXFhRvPqjguN0Hyp5w==}
     hasBin: true
 
-  '@upstash/context7-mcp@4.9.7':
-    resolution: {integrity: sha512-g8Ubo5L4OjSzn8WuWBaVYn+Psrw0WvT4pOXKB/JjXjYpkjIyfT68i8SyO1lpVQsa2kkvaEWhqwyhFMLc3gXxTw==}
+  '@upstash/context7-mcp@4.9.8':
+    resolution: {integrity: sha512-qKG4GslqpcE3l0kOpMztlO2M/3qrPPzWcKvT3tOd5RfpnlJhgev0QqBYxpziFdWvr3DebN9h93SBm2eg2/YPbQ==}
     engines: {node: '>=20.18.1'}
     hasBin: true
 
@@ -6613,7 +6613,7 @@ snapshots:
     dependencies:
       '@typescript/old': typescript@6.0.3
 
-  '@upstash/context7-mcp@4.9.7(supports-color@7.2.0)':
+  '@upstash/context7-mcp@4.9.8(supports-color@7.2.0)':
     dependencies:
       '@modelcontextprotocol/node': 2.1.2(@modelcontextprotocol/server@2.4.0)
       '@modelcontextprotocol/server': 2.4.0
