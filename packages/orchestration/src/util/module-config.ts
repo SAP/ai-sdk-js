@@ -1,20 +1,5 @@
 import { createLogger } from '@sap-cloud-sdk/util';
 
-import {
-  type StreamOptions,
-  type StreamOptionsWithoutOverrides,
-  type ModuleStreamOptions
-} from '../orchestration-streaming-types.ts';
-import {
-  type ChatCompletionRequest,
-  type OrchestrationConfigRefById,
-  type OrchestrationConfigRefByName,
-  type OrchestrationModuleConfig,
-  type OrchestrationModuleConfigList,
-  type EmbeddingModuleConfig,
-  type EmbeddingRequest
-} from '../orchestration-types.ts';
-
 import type {
   CompletionPostRequest,
   CompletionRequestConfigurationReferenceById,
@@ -31,6 +16,20 @@ import type {
   EmbeddingsOrchestrationConfig,
   EmbeddingsModuleConfigs
 } from '../client/api/schema/index.ts';
+import type {
+  StreamOptions,
+  StreamOptionsWithoutOverrides,
+  ModuleStreamOptions
+} from '../orchestration-streaming-types.ts';
+import type {
+  ChatCompletionRequest,
+  OrchestrationConfigRefById,
+  OrchestrationConfigRefByName,
+  OrchestrationModuleConfig,
+  OrchestrationModuleConfigList,
+  EmbeddingModuleConfig,
+  EmbeddingRequest
+} from '../orchestration-types.ts';
 
 const logger = createLogger({
   package: 'orchestration',
@@ -221,17 +220,12 @@ function warnAboutMissingOutputFiltering(
     : [moduleConfigs];
 
   // Collect indices where output filtering options are set but config lacks output filtering
-  const configsWithoutFilter: number[] = configs
-    .map((cfg, idx) => {
-      const opts = getStreamOptionsForItem(streamOptions, idx);
+  const configsWithoutFilter: number[] = configs.flatMap((cfg, idx) => {
+    const opts = getStreamOptionsForItem(streamOptions, idx);
 
-      // Only flag if stream options request output filtering but config doesn't have it
-      if (opts?.outputFiltering && !cfg.filtering?.output) {
-        return idx;
-      }
-      return undefined;
-    })
-    .filter(idx => idx !== undefined);
+    // Only flag if stream options request output filtering but config doesn't have it
+    return opts?.outputFiltering && !cfg.filtering?.output ? [idx] : [];
+  });
 
   if (configsWithoutFilter.length === 0) {
     return;

@@ -1,6 +1,14 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "unicorn", "typescript", "vitest"],
+  "plugins": [
+    "typescript",
+    "unicorn",
+    "typescript",
+    "vitest",
+    "oxc",
+    "node",
+    "promise"
+  ],
   "categories": {
     "correctness": "error",
     "suspicious": "error"
@@ -189,9 +197,17 @@
         "no-template-curly-in-string": "error",
         "no-throw-literal": "error",
         "no-var": "error",
+        "default-case": "error",
+        "no-new": "error",
         "object-shorthand": "error",
         "prefer-const": "error",
         "prefer-object-spread": "error",
+        // pedantic rule; checkArguments:false so intentional explicit `undefined` arguments
+        // aren't flagged (its autofix would delete a required `T | undefined` arg into TS2554).
+        // Return-position exceptions use line-level disables.
+        "unicorn/no-useless-undefined": ["error", { "checkArguments": false }],
+        "unicorn/prefer-array-find": "error",
+        "unicorn/prefer-set-has": "error",
         "jsdoc/check-tag-names": [
           "error",
           {
@@ -259,6 +275,15 @@
         "typescript/no-floating-promises": "error",
         "typescript/no-misused-promises": "error",
         "typescript/await-thenable": "error",
+        "typescript/no-unnecessary-type-assertion": "error",
+        "typescript/use-unknown-in-catch-callback-variable": "error",
+        "typescript/no-import-type-side-effects": "error",
+        "typescript/no-invalid-void-type": [
+          "error",
+          {
+            "allowAsThisParameter": true
+          }
+        ],
         "typescript/no-unsafe-argument": "off",
         "typescript/no-unsafe-assignment": "off",
         "typescript/no-unsafe-call": "off",
@@ -318,7 +343,9 @@
     {
       "files": ["sample-code/**/*.ts"],
       "rules": {
-        "unicorn/consistent-function-scoping": "off"
+        "unicorn/consistent-function-scoping": "off",
+        // The sample Express server (server.ts) wires async route handlers on purpose; this rule targets production endpoint handlers, not demo code.
+        "oxc/no-async-endpoint-handlers": "off"
       }
     }
   ]
