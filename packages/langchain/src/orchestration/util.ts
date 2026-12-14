@@ -433,7 +433,12 @@ function buildUsageMetadata(usage: TokenUsage): {
 export function mapOutputToChatResult(
   completionResponse: CompletionPostResponse
 ): ChatResult {
-  const { final_result, intermediate_results, request_id } = completionResponse;
+  const {
+    final_result,
+    intermediate_results,
+    intermediate_failures,
+    request_id
+  } = completionResponse;
   const { choices, created, id, model, object, usage, system_fingerprint } =
     final_result;
   const tokenUsage = {
@@ -452,6 +457,7 @@ export function mapOutputToChatResult(
         additional_kwargs: {
           tool_calls: choice.message.tool_calls,
           intermediate_results,
+          ...(intermediate_failures && { intermediate_failures }),
           ...(choice.message.reasoning_content?.length && {
             reasoning_content: choice.message.reasoning_content
           })
@@ -512,8 +518,11 @@ export function mapOrchestrationChunkToLangChainMessageChunk(
   return new AIMessageChunk({
     content,
     additional_kwargs: {
-      // TODO: Fix duplicated intermediate results when using concat() method for streaming chunks.
+      // TODO: Fix duplicated intermediate results/failures when using concat() method for streaming chunks.
       intermediate_results: chunk._data.intermediate_results,
+      ...(chunk._data.intermediate_failures && {
+        intermediate_failures: chunk._data.intermediate_failures
+      }),
       ...(deltaReasoning?.length && { reasoning_content: deltaReasoning })
     },
     ...(toolCallChunks && {
