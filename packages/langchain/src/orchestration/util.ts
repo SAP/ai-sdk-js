@@ -457,9 +457,7 @@ export function mapOutputToChatResult(
         additional_kwargs: {
           tool_calls: choice.message.tool_calls,
           intermediate_results,
-          // Optional in the response schema (module-fallback responses only); spread
-          // conditionally so the key is absent rather than `undefined` when there were no failures.
-          ...(intermediate_failures?.length && { intermediate_failures }),
+          ...(intermediate_failures && { intermediate_failures }),
           ...(choice.message.reasoning_content?.length && {
             reasoning_content: choice.message.reasoning_content
           })
@@ -522,8 +520,7 @@ export function mapOrchestrationChunkToLangChainMessageChunk(
     additional_kwargs: {
       // TODO: Fix duplicated intermediate results/failures when using concat() method for streaming chunks.
       intermediate_results: chunk._data.intermediate_results,
-      // Optional (module-fallback responses only); omit the key entirely when absent.
-      ...(chunk._data.intermediate_failures?.length && {
+      ...(chunk._data.intermediate_failures && {
         intermediate_failures: chunk._data.intermediate_failures
       }),
       ...(deltaReasoning?.length && { reasoning_content: deltaReasoning })

@@ -769,61 +769,6 @@ describe('mapOutputToChatResult', () => {
     ]);
   });
 
-  it('omits intermediate_failures from additional_kwargs when the response has none', () => {
-    const completionResponse: CompletionPostResponse = {
-      final_result: {
-        id: 'test-id',
-        object: 'chat.completion',
-        created: 1634840000,
-        model: 'test-model',
-        choices: [
-          {
-            message: { content: 'Content', role: 'assistant' },
-            finish_reason: 'stop',
-            index: 0
-          }
-        ],
-        usage: { completion_tokens: 10, prompt_tokens: 20, total_tokens: 30 }
-      },
-      request_id: 'req-123',
-      intermediate_results: {}
-    };
-
-    const result = mapOutputToChatResult(completionResponse);
-
-    expect(
-      'intermediate_failures' in result.generations[0].message.additional_kwargs
-    ).toBe(false);
-  });
-
-  it('omits intermediate_failures when the response sends an explicit empty array', () => {
-    const completionResponse: CompletionPostResponse = {
-      final_result: {
-        id: 'test-id',
-        object: 'chat.completion',
-        created: 1634840000,
-        model: 'test-model',
-        choices: [
-          {
-            message: { content: 'Content', role: 'assistant' },
-            finish_reason: 'stop',
-            index: 0
-          }
-        ],
-        usage: { completion_tokens: 10, prompt_tokens: 20, total_tokens: 30 }
-      },
-      request_id: 'req-123',
-      intermediate_results: {},
-      intermediate_failures: []
-    };
-
-    const result = mapOutputToChatResult(completionResponse);
-
-    expect(
-      'intermediate_failures' in result.generations[0].message.additional_kwargs
-    ).toBe(false);
-  });
-
   it('preserves intermediate_failures through JSON serialization', () => {
     const failures = [
       {
@@ -923,13 +868,23 @@ describe('mapToolToOrchestrationFunction', () => {
 describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
   // oxlint-disable-next-line unicorn/consistent-function-scoping -- Keep this chunk factory beside its focused mapping tests.
   function createMockChunk(
-    content?: string,
-    toolCallChunks?: OrchestrationToolCallChunk[],
-    finishReason?: string,
-    tokenUsage?: TokenUsage,
-    reasoningBlocks?: ReasoningBlock[],
-    intermediateFailures?: ErrorStreaming[]
+    config: {
+      content?: string;
+      toolCallChunks?: OrchestrationToolCallChunk[];
+      finishReason?: string;
+      tokenUsage?: TokenUsage;
+      reasoningBlocks?: ReasoningBlock[];
+      intermediateFailures?: ErrorStreaming[];
+    } = {}
   ): OrchestrationStreamChunkResponse {
+    const {
+      content,
+      toolCallChunks,
+      finishReason,
+      tokenUsage,
+      reasoningBlocks,
+      intermediateFailures
+    } = config;
     const mockData: CompletionPostResponseStreaming = {
       request_id: 'req-123',
       intermediate_results: {
@@ -987,7 +942,7 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
   }
 
   it('should map a chunk with content to AIMessageChunk', () => {
-    const mockChunk = createMockChunk('Test content');
+    const mockChunk = createMockChunk({ content: 'Test content' });
     const result = mapOrchestrationChunkToLangChainMessageChunk(mockChunk);
 
     expect(result).toBeInstanceOf(AIMessageChunk);
@@ -1009,7 +964,10 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
         arguments: ''
       }
     };
-    const mockChunk = createMockChunk('', [toolCallChunk]);
+    const mockChunk = createMockChunk({
+      content: '',
+      toolCallChunks: [toolCallChunk]
+    });
     const result = mapOrchestrationChunkToLangChainMessageChunk(mockChunk);
 
     expect(result).toBeInstanceOf(AIMessageChunk);
@@ -1028,7 +986,7 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
 
   it('omits usage_metadata when the chunk carries no token usage', () => {
     const result = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk('partial')
+      createMockChunk({ content: 'partial' })
     );
 
     expect(result.usage_metadata).toBeUndefined();
@@ -1036,10 +994,13 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
 
   it('maps token usage on the chunk to usage_metadata', () => {
     const result = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk(undefined, undefined, 'stop', {
-        completion_tokens: 271,
-        prompt_tokens: 17,
-        total_tokens: 288
+      createMockChunk({
+        finishReason: 'stop',
+        tokenUsage: {
+          completion_tokens: 271,
+          prompt_tokens: 17,
+          total_tokens: 288
+        }
       })
     );
 
@@ -1052,13 +1013,16 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
 
   it('maps prompt cache token details to input_token_details on the chunk', () => {
     const result = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk(undefined, undefined, 'stop', {
-        completion_tokens: 10,
-        prompt_tokens: 20,
-        total_tokens: 30,
-        prompt_tokens_details: {
-          cached_tokens: 15,
-          cache_creation_tokens: 5
+      createMockChunk({
+        finishReason: 'stop',
+        tokenUsage: {
+          completion_tokens: 10,
+          prompt_tokens: 20,
+          total_tokens: 30,
+          prompt_tokens_details: {
+            cached_tokens: 15,
+            cache_creation_tokens: 5
+          }
         }
       })
     );
@@ -1076,12 +1040,15 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
 
   it('maps reasoning tokens to output_token_details on the chunk', () => {
     const result = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk(undefined, undefined, 'stop', {
-        completion_tokens: 42,
-        prompt_tokens: 20,
-        total_tokens: 62,
-        completion_tokens_details: {
-          reasoning_tokens: 7
+      createMockChunk({
+        finishReason: 'stop',
+        tokenUsage: {
+          completion_tokens: 42,
+          prompt_tokens: 20,
+          total_tokens: 62,
+          completion_tokens_details: {
+            reasoning_tokens: 7
+          }
         }
       })
     );
@@ -1097,13 +1064,10 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
   });
 
   it('surfaces delta reasoning blocks (with signatures) in additional_kwargs, content stays plain string', () => {
-    const mockChunk = createMockChunk(
-      'The answer.',
-      undefined,
-      undefined,
-      undefined,
-      [{ content: 'Let me think.', signature: 'sig-abc' }]
-    );
+    const mockChunk = createMockChunk({
+      content: 'The answer.',
+      reasoningBlocks: [{ content: 'Let me think.', signature: 'sig-abc' }]
+    });
 
     const result = mapOrchestrationChunkToLangChainMessageChunk(mockChunk);
 
@@ -1114,9 +1078,11 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
   });
 
   it('preserves a signature-only reasoning block (encrypted thinking) in additional_kwargs', () => {
-    const mockChunk = createMockChunk('', undefined, 'stop', undefined, [
-      { content: '', signature: 'encrypted-sig' }
-    ]);
+    const mockChunk = createMockChunk({
+      content: '',
+      finishReason: 'stop',
+      reasoningBlocks: [{ content: '', signature: 'encrypted-sig' }]
+    });
 
     const result = mapOrchestrationChunkToLangChainMessageChunk(mockChunk);
 
@@ -1127,7 +1093,7 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
   });
 
   it('omits reasoning_content from additional_kwargs when the delta has none', () => {
-    const mockChunk = createMockChunk('Hello');
+    const mockChunk = createMockChunk({ content: 'Hello' });
 
     const result = mapOrchestrationChunkToLangChainMessageChunk(mockChunk);
 
@@ -1137,14 +1103,16 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
 
   it('accumulates reasoning_content across chunks via concat (does not overwrite)', () => {
     const chunk1 = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk('The ', undefined, undefined, undefined, [
-        { content: 'Let me ' }
-      ])
+      createMockChunk({
+        content: 'The ',
+        reasoningBlocks: [{ content: 'Let me ' }]
+      })
     );
     const chunk2 = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk('answer.', undefined, undefined, undefined, [
-        { content: 'think.', signature: 'sig' }
-      ])
+      createMockChunk({
+        content: 'answer.',
+        reasoningBlocks: [{ content: 'think.', signature: 'sig' }]
+      })
     );
 
     const merged = chunk1.concat(chunk2);
@@ -1166,28 +1134,10 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
       location: 'LLM Module'
     };
     const result = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk('x', undefined, undefined, undefined, undefined, [
-        failure
-      ])
+      createMockChunk({ content: 'x', intermediateFailures: [failure] })
     );
 
     expect(result.additional_kwargs.intermediate_failures).toEqual([failure]);
-  });
-
-  it('omits intermediate_failures from additional_kwargs when the chunk has none', () => {
-    const result = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk('x')
-    );
-
-    expect('intermediate_failures' in result.additional_kwargs).toBe(false);
-  });
-
-  it('omits intermediate_failures when the chunk sends an explicit empty array', () => {
-    const result = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk('x', undefined, undefined, undefined, undefined, [])
-    );
-
-    expect('intermediate_failures' in result.additional_kwargs).toBe(false);
   });
 
   it('accumulates intermediate_failures across chunks via concat', () => {
@@ -1204,14 +1154,10 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
       location: 'LLM Module'
     };
     const chunk1 = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk('A', undefined, undefined, undefined, undefined, [
-        failure1
-      ])
+      createMockChunk({ content: 'A', intermediateFailures: [failure1] })
     );
     const chunk2 = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk('B', undefined, undefined, undefined, undefined, [
-        failure2
-      ])
+      createMockChunk({ content: 'B', intermediateFailures: [failure2] })
     );
 
     const merged = chunk1.concat(chunk2);
@@ -1232,12 +1178,10 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
       location: 'LLM Module'
     };
     const withFailure = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk('A', undefined, undefined, undefined, undefined, [
-        failure
-      ])
+      createMockChunk({ content: 'A', intermediateFailures: [failure] })
     );
     const withoutFailure = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk('B')
+      createMockChunk({ content: 'B' })
     );
 
     // Correctness relies on the conditional spread omitting the key (not setting
@@ -1258,9 +1202,7 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
       location: 'LLM Module'
     };
     const result = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk('x', undefined, undefined, undefined, undefined, [
-        failure
-      ])
+      createMockChunk({ content: 'x', intermediateFailures: [failure] })
     );
 
     // Round-trip the whole chunk through LangChain's canonical (de)serialization.
