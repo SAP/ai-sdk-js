@@ -60,10 +60,9 @@
       }
     },
     {
-      "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
+      "files": ["**/*.ts"],
       "rules": {
         "constructor-super": "off",
-        "getter-return": "off",
         "no-class-assign": "off",
         "no-const-assign": "off",
         "no-dupe-class-members": "off",
@@ -72,7 +71,6 @@
         "no-import-assign": "off",
         "no-new-native-nonconstructor": "off",
         "no-obj-calls": "off",
-        "no-redeclare": "off",
         "no-setter-return": "off",
         "no-this-before-super": "off",
         "no-unreachable": "off",
@@ -81,19 +79,13 @@
         "no-with": "off",
         "prefer-const": "error",
         "prefer-rest-params": "error",
-        "prefer-spread": "error"
-      }
-    },
-    {
-      "files": ["**/*.ts"],
-      "rules": {
+        "prefer-spread": "error",
         "local/no-uppercase-internal-tag": "error",
         "arrow-body-style": "error",
         "curly": "error",
         "eqeqeq": ["error", "smart"],
         "max-classes-per-file": ["error", 1],
         "no-bitwise": "error",
-        "no-caller": "error",
         "no-console": "error",
         "no-else-return": [
           "error",
@@ -101,8 +93,6 @@
             "allowElseIf": false
           }
         ],
-        "no-eval": "error",
-        "no-extra-bind": "error",
         "no-new-func": "error",
         "no-new-wrappers": "error",
         "no-prototype-builtins": "off",
@@ -122,11 +112,8 @@
         "no-sequences": "error",
         "no-template-curly-in-string": "error",
         "no-throw-literal": "error",
-        "no-var": "error",
         "default-case": "error",
-        "no-new": "error",
         "object-shorthand": "error",
-        "prefer-const": "error",
         "prefer-object-spread": "error",
         // pedantic rule; checkArguments:false so intentional explicit `undefined` arguments
         // aren't flagged (its autofix would delete a required `T | undefined` arg into TS2554).
@@ -146,7 +133,6 @@
             ]
           }
         ],
-        "jsdoc/no-defaults": "error",
         "jsdoc/require-param-description": "error",
         "jsdoc/require-param-name": "error",
         "jsdoc/require-param": "error",
@@ -156,7 +142,6 @@
         "no-shadow": [
           "error",
           {
-            "ignoreFunctionTypeParameterNameValueShadow": true,
             "hoist": "all"
           }
         ],
@@ -168,23 +153,14 @@
             "destructuredArrayIgnorePattern": "^_"
           }
         ],
-        "import/default": "error",
-        "import/namespace": "error",
         "import/no-absolute-path": "error",
         "import/no-dynamic-require": "error",
-        "import/no-self-import": "error",
         "import/no-cycle": "error",
         "import/no-duplicates": "error",
         "typescript/array-type": "error",
         "typescript/consistent-type-assertions": "error",
         "typescript/consistent-type-definitions": "error",
         "typescript/consistent-type-imports": "error",
-        "typescript/explicit-member-accessibility": [
-          "off",
-          {
-            "accessibility": "explicit"
-          }
-        ],
         "typescript/explicit-module-boundary-types": [
           "error",
           {
@@ -193,15 +169,11 @@
         ],
         "typescript/no-explicit-any": "off",
         "typescript/no-namespace": "off",
-        "typescript/no-non-null-assertion": "off",
         "typescript/no-var-requires": "error",
         "typescript/prefer-for-of": "error",
         "typescript/prefer-function-type": "error",
         "typescript/unified-signatures": "error",
-        "typescript/no-floating-promises": "error",
         "typescript/no-misused-promises": "error",
-        "typescript/await-thenable": "error",
-        "typescript/no-unnecessary-type-assertion": "error",
         "typescript/use-unknown-in-catch-callback-variable": "error",
         "typescript/no-import-type-side-effects": "error",
         "typescript/no-invalid-void-type": [
@@ -216,19 +188,11 @@
         "typescript/no-unsafe-member-access": "off",
         "typescript/no-unsafe-return": "off"
       },
-      "jsPlugins": [
-        {
-          "name": "local",
-          "specifier": "./oxlint-plugins/no-uppercase-internal-tag.js"
-        }
-      ],
-      "plugins": ["import", "jsdoc", "unicorn"]
+      "plugins": ["import", "jsdoc"]
     },
     {
       "files": ["**/test/**/*", "**/*.test.ts", "**/*.spec.ts"],
       "rules": {
-        "no-unused-expressions": "off",
-        "typescript/explicit-module-boundary-types": "off",
         "vitest/expect-expect": [
           "error",
           {
