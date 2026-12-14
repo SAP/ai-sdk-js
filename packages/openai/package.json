@@ -59,9 +59,9 @@
   },
   "devDependencies": {
     "@types/ws": "8.18.2",
-    "openai": "7.71.0",
+    "openai": "7.72.0",
     "vitest": "5.1.2",
-    "ws": "8.23.1"
+    "ws": "8.23.2"
   },
   "peerDependencies": {
     "openai": "^7.5.0",

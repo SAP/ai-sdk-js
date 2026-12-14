@@ -37,7 +37,9 @@ it.each([false, true])(
       return '';
     });
 
-    const result = await checkReleaseVersions().catch(error => error.message);
+    const result = await checkReleaseVersions().catch((error: unknown) =>
+      error instanceof Error ? error.message : String(error)
+    );
     expect(result?.split('\n')[0]).toEqual(
       mismatch ? 'All SDK packages must match root version 9.0.1:' : undefined
     );

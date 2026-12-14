@@ -585,7 +585,7 @@ async function realtimeSpeechToSpeech(): Promise<void> {
 
 // Run the interactive demo when this file is executed directly (e.g. `tsx src/openai-realtime.ts`).
 if (process.argv[1] && import.meta.filename === resolvePath(process.argv[1])) {
-  realtimeSpeechToSpeech().catch(err => {
+  realtimeSpeechToSpeech().catch((err: unknown) => {
     console.error(err);
     process.exit(1);
   });

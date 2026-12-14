@@ -4,7 +4,7 @@ export default class OrchestrationService {
   async chatCompletion(req: any): Promise<string | null | undefined> {
     const { template, placeholderValues } = req.data;
     const model = {
-      name: 'gpt-5'
+      name: 'gpt-6-luna'
     };
     const prompt = { template };
 

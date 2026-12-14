@@ -17,4 +17,4 @@ await transformFile(resolve(filePath), file =>
   )
 )
   .then(() => console.log('File processed successfully.'))
-  .catch(err => console.error('Error processing file:', err));
+  .catch((err: unknown) => console.error('Error processing file:', err));
