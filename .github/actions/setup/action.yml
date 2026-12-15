@@ -50,20 +50,13 @@ runs:
         ref: ${{ inputs.ref }}
         token: ${{ inputs.token }}
         persist-credentials: ${{ inputs.persist-credentials }}
-    - name: Setup pnpm
-      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-    - name: Setup Node.js (cached)
-      if: ${{ inputs.package-manager-cache == 'true' && github.event_name != 'release' && !startsWith(github.ref, 'refs/tags/') }}
-      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+    - name: Setup pnpm and Node.js
+      uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
       with:
-        node-version: ${{ inputs.node-version }}
-        cache: 'pnpm'
-    - name: Setup Node.js
-      if: ${{ inputs.package-manager-cache != 'true' || github.event_name == 'release' || startsWith(github.ref, 'refs/tags/') }}
-      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-      with:
-        node-version: ${{ inputs.node-version }}
-        package-manager-cache: false
+        runtime: node@${{ inputs.node-version }}
+        install: false
+        cache: ${{ inputs.package-manager-cache == 'true' && github.event_name != 'release' && !startsWith(github.ref, 'refs/tags/') }}
+        save-cache: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     - name: Install dependencies
       if: ${{ inputs.skip-install == 'false' }}
       shell: bash
