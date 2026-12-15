@@ -62,7 +62,7 @@ destinations='[{
 }]'
 ```
 
-Refer to our [guide](https://sap.github.io/cloud-sdk/docs/js/features/connectivity/destinations#local-environment-variable) for more details on testing locally with custom destinations.
+Refer to the [`@sap-cloud-sdk/connectivity` documentation](https://www.npmjs.com/package/@sap-cloud-sdk/connectivity) for more details on testing locally with custom destinations.
 
 #### Create a Deployment
 

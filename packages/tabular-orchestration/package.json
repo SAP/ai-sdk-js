@@ -1,6 +1,6 @@
 {
   "name": "@sap-ai-sdk/tabular-orchestration",
-  "version": "2.19.1",
+  "version": "2.19.2",
   "description": "This package provides a client for predictions with Tabular Foundation Models through the SAP AI Core Tabular AI Orchestration service.",
   "keywords": [
     "rpt",

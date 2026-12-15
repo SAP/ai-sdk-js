@@ -32,8 +32,8 @@
     "@sap-ai-sdk/tabular-orchestration": "canary"
   },
   "devDependencies": {
-    "@types/node": "22.20.7",
-    "tinyexec": "1.4.0",
+    "@types/node": "22.20.8",
+    "tinyexec": "1.5.1",
     "vitest": "5.1.2"
   },
   "engines": {

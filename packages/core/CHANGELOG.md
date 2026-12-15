@@ -1,5 +1,11 @@
 # @sap-ai-sdk/core
 
+## 2.19.2
+
+### Patch Changes
+
+- [fix] Reject `backoff.baseIntervalMs` and `maxIntervalMs` values above Node's maximum timer delay in `waitUntilDone`, consistent with the existing `timeoutMs` check, instead of clamping them later.
+
 ## 2.19.1
 
 ### Patch Changes

@@ -1,5 +1,7 @@
 # @sap-ai-sdk/tabpfn
 
+## 2.19.2
+
 ## 2.18.0
 
 ### Minor Changes

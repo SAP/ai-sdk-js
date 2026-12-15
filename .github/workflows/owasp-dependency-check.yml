@@ -1,4 +1,4 @@
-name: 'Fosstars (Security)'
+name: 'OWASP Dependency Check'
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     - cron: '0 0 * * *'
   push:
     paths:
-      - '.github/workflows/fosstars.yml'
+      - '.github/workflows/owasp-dependency-check.yml'
       - '.github/owasp-suppressions.xml'
 
 permissions: {}
@@ -22,10 +22,9 @@ jobs:
   security-checks:
     timeout-minutes: 120
     runs-on: ubuntu-latest
-    name: 'Security rating'
+    name: 'OWASP Dependency Check'
     permissions:
-      checks: write
-      contents: write
+      contents: read
     steps:
       - uses: $/.github/actions/setup
       # OWASP runs in Docker and cannot see the runner's pnpm install. Put the
@@ -73,10 +72,6 @@ jobs:
           name: owasp-dependency-check-report
           path: reports/
           retention-days: 7
-      - name: 'Run Fosstars Rating'
-        uses: SAP/fosstars-rating-core-action@daf10c3920b53405f6013ee987e7015525fdec30 # v1.14.0
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
       - name: 'Slack Notification'
         if: ${{ (github.event_name == 'schedule' || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && failure() }}
         uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa # v4.1.0
@@ -85,6 +80,6 @@ jobs:
           webhook-type: incoming-webhook
           payload: |
             {
-              "username": "Security Checks",
-              "text": "Security checks (Fosstars rating and OWASP dependency check) <https://github.com/SAP/ai-sdk-js/actions/runs/${{ github.run_id }}|failed>.",
+              "username": "OWASP Dependency Check",
+              "text": "OWASP Dependency Check <https://github.com/SAP/ai-sdk-js/actions/runs/${{ github.run_id }}|failed>.",
             }
