@@ -98,7 +98,8 @@ const enrichedBody = [
 try {
   await initAgent();
   const answer = await askBot(title, enrichedBody || undefined, issueNumber);
-  // Output only the answer — captured by GitHub Action
+  // Output only the answer — captured by GitHub Action and posted to Slack.
+  // Slack-specific escaping happens in the workflow's payload step, not here.
   process.stdout.write(answer);
 } finally {
   await closeAgent();
