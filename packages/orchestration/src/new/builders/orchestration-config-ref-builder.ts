@@ -19,7 +19,8 @@ import type {
   OrchestrationCompletionCreateOptions,
   OrchestrationCompletionCreateOptionsWithMessages,
   OrchestrationCompletionCreateOptionsWithTemplateRef,
-  OrchestrationCreateRequestConfig
+  OrchestrationCreateRequestConfig,
+  OrchestrationGlobalCreateOptions
 } from '../types/global-create-options.ts';
 
 /**
@@ -118,18 +119,23 @@ export class OrchestrationConfigRefBuilder {
    * @experimental This method is experimental and may change at any time without prior notice.
    * @param body - Per-call inputs: `messagesHistory`, `placeholderValues`, and streaming options.
    * @param requestConfig - Transport configuration (`signal`, `headers`).
-   * @returns A stream response when `stream` is set, otherwise a single response.
+   * @returns A stream response, because `stream` is set.
    */
   create(
-    body?: {
-      messagesHistory?: ChatCompletionRequest['messagesHistory'];
-      placeholderValues?: ChatCompletionRequest['placeholderValues'];
-    },
+    body: OrchestrationGlobalCreateOptions & StreamEnabledField,
     requestConfig?: OrchestrationCreateRequestConfig
-  ): Promise<
-    | OrchestrationResponse
-    | OrchestrationStreamResponse<OrchestrationStreamChunkResponse>
-  >;
+  ): Promise<OrchestrationStreamResponse<OrchestrationStreamChunkResponse>>;
+  /**
+   * Send a request using the stored configuration unchanged.
+   * @experimental This method is experimental and may change at any time without prior notice.
+   * @param body - Per-call inputs: `messagesHistory` and `placeholderValues`.
+   * @param requestConfig - Transport configuration (`signal`, `headers`).
+   * @returns A single response.
+   */
+  create(
+    body?: OrchestrationGlobalCreateOptions & StreamDisabledField,
+    requestConfig?: OrchestrationCreateRequestConfig
+  ): Promise<OrchestrationResponse>;
   create(
     body: Partial<OrchestrationCompletionCreateOptionsWithMessages> &
       Partial<OrchestrationCompletionCreateOptionsWithTemplateRef> & {

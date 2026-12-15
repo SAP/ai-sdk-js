@@ -162,7 +162,9 @@ new Orchestration().completion
   })
   .create({
     messages: [{ role: 'assistant', content: 'You are a helpful assistant.' }],
-    // this type is broken and should allow me to set model + prompt streaming options
-    model: {},
+    model: {
+      name: 'amazon--nova-lite',
+      params: { stream_options: { include_usage: true } }
+    },
     stream: true
   });

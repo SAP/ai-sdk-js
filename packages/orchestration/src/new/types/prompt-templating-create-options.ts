@@ -24,7 +24,7 @@ export type LlmModelDetailsWithStreaming = Omit<
    */
   name: ChatModel;
   params?: LlmModelParams & {
-    stream_options: { include_usage?: boolean; [key: string]: any } | null;
+    stream_options?: { include_usage?: boolean; [key: string]: any } | null;
   };
 };
 
@@ -55,7 +55,7 @@ export interface Messages {
 }
 
 export interface TemplateRef {
-  templateRef: TemplateRefByID | TemplateRefByScenarioNameVersion;
+  template_ref: TemplateRefByID | TemplateRefByScenarioNameVersion;
 }
 
 export type OrchestrationInlinePromptOptionsWithMessages =

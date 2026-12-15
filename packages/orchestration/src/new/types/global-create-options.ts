@@ -8,7 +8,7 @@ import type {
 import type { OrchestrationRequestHeaders } from '../../orchestration-types.ts';
 import type {
   OrchestrationInlinePromptOptionsWithMessages,
-  TemplateRef
+  OrchestrationInlinePromptOptionsWithTemplateRef
 } from './prompt-templating-create-options.ts';
 
 /**
@@ -53,12 +53,13 @@ export type OrchestrationCompletionCreateOptionsWithMessages =
     OrchestrationGlobalCreateOptions;
 
 /**
- * Per-call inputs for the callable builder's `create` when the prompt is a remote prompt-registry {@link TemplateRef}.
+ * Per-call inputs for the callable builder's `create` when the prompt is a remote prompt-registry template reference.
  * `model` is required and `template_ref` is spread at the top level. `messages` is not allowed, because the template lives remotely and cannot be extended inline.
  * @experimental This type is experimental and may change at any time without prior notice.
  */
 export type OrchestrationCompletionCreateOptionsWithTemplateRef =
-  OrchestrationGlobalCreateOptions & TemplateRef;
+  OrchestrationInlinePromptOptionsWithTemplateRef &
+    OrchestrationGlobalCreateOptions;
 
 /**
  * Per-call inputs for the callable builder's `create`.

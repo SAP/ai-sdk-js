@@ -121,7 +121,7 @@ export function buildSingleCompletionPostRequest(
  * @internal
  */
 export function buildFallbackChainPostRequest(
-  config: OrchestrationCompletionConfigList,
+  config: OrchestrationCompletionConfig | OrchestrationCompletionConfigList,
   body: OrchestrationCompletionCreateFallbacksOptions
 ): CompletionPostRequest {
   const { promptConfigs: entries, stream, ...global } = body;

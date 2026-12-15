@@ -77,7 +77,7 @@ export { OrchestrationClient } from './orchestration-client.ts';
 export { Orchestration } from './new/orchestration.ts';
 export type {
   OrchestrationGlobalCreateOptions as OrchestrationCreateOptions,
-  OrchestrationCreateOptionsWithPrompt,
+  OrchestrationCompletionCreateOptions,
   OrchestrationCreateRequestConfig
 } from './new/types/global-create-options.ts';
 export type { OrchestrationConfigRefBuilder } from './new/builders/index.ts';

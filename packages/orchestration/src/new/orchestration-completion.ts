@@ -278,12 +278,10 @@ export class CompletionApi {
     | OrchestrationStreamResponse<OrchestrationStreamChunkResponse>
   > {
     let postRequest;
-    if (isFallbacksCreateOptions(body) && Array.isArray(this.modules)) {
+    if (isFallbacksCreateOptions(body)) {
+      // A single shared config is spread across every fallback, a list supplies one config per fallback.
       postRequest = buildFallbackChainPostRequest(this.modules, body);
-    } else if (
-      !isFallbacksCreateOptions(body) &&
-      !Array.isArray(this.modules)
-    ) {
+    } else if (!Array.isArray(this.modules)) {
       postRequest = buildSingleCompletionPostRequest(this.modules, body);
     } else {
       throw new Error(
