@@ -14,9 +14,10 @@ const allAllowedChangeTypes = new Set(
 // Expected format: preamble(topic)!: Title text
 export async function validateTitle(title: string | undefined): Promise<void> {
   if (!title || !title.includes(':')) {
-    return setFailed(
+    setFailed(
       'PR title does not adhere to conventional commit guidelines. No preamble found.'
     );
+    return;
   }
   const [preamble, postamble] = title.split(':');
 
@@ -38,26 +39,29 @@ async function validatePreamble(preamble: string): Promise<void> {
   );
 }
 
-function validateCommitType(commitType: string) {
+function validateCommitType(commitType: string): void {
   if (!commitType || !validCommitTypes.includes(commitType)) {
-    return setFailed(
+    setFailed(
       `PR title does not adhere to conventional commit guidelines. Commit type found: ${commitType}. Must be one of ${validCommitTypes.join(
         ', '
       )}.`
     );
+    return;
   }
   info('✓ Commit type: OK');
 }
 
 function validatePostamble(title: string | undefined): void {
   if (!title || !title.trim().length) {
-    return setFailed(
+    setFailed(
       'PR title does not have a title after conventional commit preamble.'
     );
+    return;
   }
 
   if (title[0] !== ' ') {
-    return setFailed('Space missing after conventional commit preamble.');
+    setFailed('Space missing after conventional commit preamble.');
+    return;
   }
 
   info('✓ Title: OK');
@@ -114,11 +118,12 @@ function validateChangesets(
   const allowedBumps = getAllowedBumps(commitType, isBreaking);
 
   if (!hasMatchingChangeset(allowedBumps, fileContents)) {
-    return setFailed(
+    setFailed(
       `Preamble '${preamble}' requires a changeset file with bump ${allowedBumps
         .map(bump => `'${bump}'`)
         .join(' or ')}.`
     );
+    return;
   }
 
   const changeTypes = fileContents.flatMap(content => {
@@ -127,7 +132,8 @@ function validateChangesets(
   });
 
   if (!preamble.startsWith('chore') && !changeTypes.length) {
-    return setFailed('Missing change type in changeset.');
+    setFailed('Missing change type in changeset.');
+    return;
   }
 
   const allChangeTypesMatch = changeTypes.every(type =>
@@ -135,9 +141,10 @@ function validateChangesets(
   );
 
   if (!allChangeTypesMatch) {
-    return setFailed(
+    setFailed(
       `All change types must be one of: ${messageTypes.map(({ name }) => `'${name}'`).join(', ')} (or their aliases).`
     );
+    return;
   }
 
   info('✓ Changesets: OK');
@@ -150,10 +157,12 @@ export async function validateBody(body: string | undefined): Promise<void> {
   );
 
   if (!body || body === template) {
-    return setFailed('PR must have a description.');
+    setFailed('PR must have a description.');
+    return;
   }
   if (body.includes(template)) {
-    return setFailed('PR template must not be ignored.');
+    setFailed('PR template must not be ignored.');
+    return;
   }
   info('✓ Body: OK');
 }

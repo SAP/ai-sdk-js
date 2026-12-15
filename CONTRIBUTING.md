@@ -12,6 +12,15 @@ The owners of the repository will review your changes as soon as possible.
 
 See the [Prerequisites](README.md#prerequisites) section in the README.
 
+## Terminology
+
+**SAP Cloud SDK for AI** is the official product name of this SDK.
+It is published to npm under the `@sap-ai-sdk/*` scope (e.g. `@sap-ai-sdk/foundation-models`).
+
+You will also see `@sap-cloud-sdk/*` packages (e.g. `@sap-cloud-sdk/http-client`, `@sap-cloud-sdk/connectivity`) in imports and dependencies.
+These belong to the [SAP Cloud SDK for JavaScript](https://sap.github.io/cloud-sdk/) — a separate product that this SDK builds on for HTTP and connectivity handling.
+They are not part of this repository.
+
 ## Project Structure
 
 This project contains multiple packages, that are managed using pnpm workspaces.

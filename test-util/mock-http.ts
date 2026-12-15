@@ -3,11 +3,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  type FoundationModel,
-  type DeploymentResolutionOptions
-} from '@sap-ai-sdk/ai-api/internal.js';
-import { type EndpointOptions } from '@sap-ai-sdk/core';
-import {
   registerDestination,
   type DestinationAuthToken,
   type HttpDestination,
@@ -17,6 +12,12 @@ import {
 import nock from 'nock';
 
 import { dummyToken } from './mock-jwt.ts';
+
+import type {
+  FoundationModel,
+  DeploymentResolutionOptions
+} from '@sap-ai-sdk/ai-api/internal.js';
+import type { EndpointOptions } from '@sap-ai-sdk/core';
 
 // Get the directory of this file
 const __filename = fileURLToPath(import.meta.url);
@@ -168,6 +169,21 @@ export function mockDeploymentsList(
         details: { resources: { backendDetails: { model } } }
       }))
     });
+}
+
+/**
+ * @internal
+ */
+export function mockModelsList(
+  scenarioId: string,
+  response: { data: any; status?: number },
+  resourceGroup = 'default'
+): nock.Scope {
+  return nock(aiCoreDestination.url, {
+    reqheaders: { 'ai-resource-group': resourceGroup }
+  })
+    .get(`/v2/lm/scenarios/${scenarioId}/models`)
+    .reply(response.status ?? 200, response.data);
 }
 
 /**

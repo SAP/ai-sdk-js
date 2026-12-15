@@ -1,5 +1,26 @@
 # @sap-ai-sdk/core
 
+## 2.19.2
+
+### Patch Changes
+
+- [fix] Reject `backoff.baseIntervalMs` and `maxIntervalMs` values above Node's maximum timer delay in `waitUntilDone`, consistent with the existing `timeoutMs` check, instead of clamping them later.
+
+## 2.19.1
+
+### Patch Changes
+
+- [fix] Re-release with working CD pipeline.
+
+## 2.19.0
+
+### Minor Changes
+
+- [feat] Add `waitUntilDone` and `poll` async polling helpers for long-running `202` calls, with automatic `Location` polling when `statusRequest` is omitted.
+
+- [Improvement] Added `qwen3.8-max`, `qwen3.7-max`, `qwen3.7-plus`, `qwen3.6-plus`, `qwen3.6-flash`, `text-embedding-v4` to the available model list.
+  Remove deprecated model `gemini-3.6-flash`.
+
 ## 2.18.0
 
 ## 2.17.0

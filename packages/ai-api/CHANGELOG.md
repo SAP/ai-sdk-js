@@ -1,5 +1,23 @@
 # @sap-ai-sdk/ai-api
 
+## 2.19.2
+
+### Patch Changes
+
+- [fix] Re-export `resolveDeploymentUrl()`, which was unintentionally removed from the public API in v2.19.0, and deprecate it.
+  Use `getFoundationModelDeploymentUrl()` or `getOrchestrationDeploymentUrl()` instead.
+
+## 2.19.1
+
+## 2.19.0
+
+### Minor Changes
+
+- [feat] Add model discovery and deployment resolution helpers.
+  Add `listModels()` to list available Gen AI Hub models.
+  Add `filterFoundationModelsNonDeprecated()` to remove deprecated model versions, and `getFoundationModelLatestVersions()` to get the latest version per model.
+  Expose `getFoundationModelDeploymentId()`, `getFoundationModelDeploymentUrl()`, `getOrchestrationDeploymentId()`, and `getOrchestrationDeploymentUrl()` in the public API.
+
 ## 2.18.0
 
 ### Patch Changes

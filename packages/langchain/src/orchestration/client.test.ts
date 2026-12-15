@@ -1,6 +1,5 @@
 import { constructCompletionPostRequest } from '@sap-ai-sdk/orchestration/internal.js';
 
-import { type AIMessageChunk } from '@langchain/core/messages';
 import {
   START,
   END,
@@ -25,6 +24,7 @@ import type { OrchestrationErrorResponse } from '@sap-ai-sdk/orchestration';
 import type { CompletionPostResponse } from '@sap-ai-sdk/orchestration/internal.js';
 
 import type { LangChainOrchestrationModuleConfig } from './types.ts';
+import type { AIMessageChunk } from '@langchain/core/messages';
 import type { ToolCall } from '@langchain/core/messages/tool';
 
 describe('orchestration service client', () => {
@@ -701,6 +701,7 @@ describe('orchestration service client', () => {
           })
       };
       const client = new OrchestrationClient(config, {
+        // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- LangChain accepts plain callback-method objects and wraps them internally.
         callbacks: [callbackHandler]
       });
       const stream = await client.stream('Hello!');
@@ -1479,6 +1480,7 @@ describe('orchestration service client', () => {
     // `messageIdx` is passed in (rather than computed as `length - 1`) so the
     // assertion would fail if the implementation pinned the breakpoint to a
     // different message than the last one.
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- Keep this assertion helper next to the cache-control tests.
     function assertCacheControlAt(
       messageIdx: number,
       expectedContent: string,

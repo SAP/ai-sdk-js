@@ -1,6 +1,6 @@
-import { type AiDeployment } from '../client/AI_CORE_API/index.ts';
 import { deploymentCache } from './deployment-cache.ts';
 
+import type { AiDeployment } from '../client/AI_CORE_API/index.ts';
 import type { FoundationModel } from './model.ts';
 
 describe('deployment cache', () => {
@@ -130,6 +130,25 @@ describe('deployment cache', () => {
         model: { name: 'gpt-5-mini' }
       })?.id
     ).toEqual('deployment-id1');
+  });
+
+  it('should index listed deployments by ID within the listing scope', () => {
+    const opts = { scenarioId: 'foundation-models', resourceGroup: 'rg' };
+    deploymentCache.setAll(opts, [
+      mockAiDeployment('deployment-id1', { name: 'gpt-6-luna' }),
+      mockAiDeployment('deployment-id2', { name: 'gpt-6-luna' })
+    ]);
+
+    expect(deploymentCache.getById(opts, 'deployment-id2')?.id).toEqual(
+      'deployment-id2'
+    );
+    expect(
+      deploymentCache.getById(
+        { ...opts, resourceGroup: 'other' },
+        'deployment-id2'
+      )
+    ).toBeUndefined();
+    expect(deploymentCache.getById(opts, 'gpt-6-luna')).toBeUndefined();
   });
 
   it('should ignore model versions without model name', () => {

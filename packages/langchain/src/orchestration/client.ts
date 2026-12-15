@@ -33,7 +33,6 @@ import type { ResourceGroupConfig } from '@sap-ai-sdk/ai-api';
 import type { OrchestrationErrorResponse } from '@sap-ai-sdk/orchestration';
 import type { HttpDestinationOrFetchOptions } from '@sap-cloud-sdk/connectivity';
 
-import type { OrchestrationMessageChunk } from './orchestration-message-chunk.ts';
 import type {
   OrchestrationCallOptions,
   LangChainOrchestrationModuleConfig,
@@ -88,10 +87,7 @@ function isIrrecoverableError(error: Record<string, unknown>): boolean {
 /**
  * The Orchestration client.
  */
-export class OrchestrationClient extends BaseChatModel<
-  OrchestrationCallOptions,
-  OrchestrationMessageChunk
-> {
+export class OrchestrationClient extends BaseChatModel<OrchestrationCallOptions> {
   streaming: boolean = false;
   orchestrationConfig:
     | LangChainOrchestrationModuleConfig
@@ -135,7 +131,7 @@ export class OrchestrationClient extends BaseChatModel<
 
     // Enable streaming only when `streaming` is `true` (default `false`) and `disableStreaming` is not `true` (default `undefined`).
     this.streaming =
-      langchainOptions?.streaming === true && this.disableStreaming !== true;
+      langchainOptions?.streaming === true && !this.disableStreaming;
   }
 
   _llmType(): string {
@@ -149,7 +145,7 @@ export class OrchestrationClient extends BaseChatModel<
    * @returns A new runnable sequence.
    */
   override pipe<NewRunOutput>(
-    coerceable: RunnableLike<OrchestrationMessageChunk, NewRunOutput>
+    coerceable: RunnableLike<AIMessageChunk, NewRunOutput>
   ): Runnable<
     BaseLanguageModelInput,
     Exclude<NewRunOutput, Error>,
@@ -227,7 +223,7 @@ export class OrchestrationClient extends BaseChatModel<
     kwargs?: Partial<OrchestrationCallOptions>
   ): Runnable<
     BaseLanguageModelInput,
-    OrchestrationMessageChunk,
+    AIMessageChunk,
     OrchestrationCallOptions
   > {
     let strict: boolean | undefined;
@@ -237,14 +233,14 @@ export class OrchestrationClient extends BaseChatModel<
     return this.withConfig({
       tools: tools.map(tool => mapToolToChatCompletionTool(tool, strict)),
       ...kwargs
-    } as Partial<OrchestrationCallOptions>);
+    });
   }
 
   withStructuredOutput<
     RunOutput extends Record<string, any> = Record<string, any>
   >(
     outputSchema: InteropZodType<RunOutput> | Record<string, any>,
-    config?: StructuredOutputMethodOptions<false>
+    config?: StructuredOutputMethodOptions
   ): Runnable<BaseLanguageModelInput, RunOutput>;
 
   withStructuredOutput<

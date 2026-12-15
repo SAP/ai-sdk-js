@@ -4,9 +4,6 @@ type LiteralUnion<T extends U, U = string> = T | (U & Record<never, never>);
  * Azure OpenAI models for chat completion.
  */
 export type AzureOpenAiChatModel = LiteralUnion<
-  | 'gpt-5'
-  | 'gpt-5-mini'
-  | 'gpt-5-nano'
   | 'gpt-5.2'
   | 'gpt-5.4'
   | 'gpt-5.4-nano'
@@ -18,6 +15,7 @@ export type AzureOpenAiChatModel = LiteralUnion<
   | 'gpt-6-astra'
   | 'gpt-6-luna'
   | 'gpt-6.1-sol'
+  | 'gpt-6.1-terra'
 >;
 
 /**
@@ -47,13 +45,35 @@ export type GcpVertexAiChatModel = LiteralUnion<
   | 'gemini-3.5-flash'
   | 'gemini-3.5-flash-lite'
   | 'gemini-3.8-flash'
-  | 'gemini-3.6-flash'
+  | 'gemini-4-argon'
+  | 'gemini-4-carbon'
+  | 'gemini-4-hydrogen'
+  | 'gemini-4-neon'
 >;
 
 /**
  * GCP Vertex AI models for embedding.
  */
-export type GcpVertexAiEmbeddingModel = LiteralUnion<'gemini-embedding'>;
+export type GcpVertexAiEmbeddingModel = LiteralUnion<
+  'gemini-embedding' | 'gemini-embedding-2'
+>;
+
+/**
+ * Alibaba Bailian models for chat completion.
+ */
+export type AlibabaBailianChatModel = LiteralUnion<
+  | 'qwen3.8-max'
+  | 'qwen3.7-max'
+  | 'qwen3.7-plus'
+  | 'qwen3.6-plus'
+  | 'qwen3.6-flash'
+  | 'qwen3.8-flash'
+>;
+
+/**
+ * Alibaba Bailian models for embedding.
+ */
+export type AlibabaBailianEmbeddingModel = LiteralUnion<'text-embedding-v4'>;
 
 /**
  * AWS Bedrock models for chat completion.
@@ -69,6 +89,9 @@ export type AwsBedrockChatModel = LiteralUnion<
   | 'anthropic--claude-4.7-opus'
   | 'anthropic--claude-4.5-opus'
   | 'anthropic--claude-4.8-opus'
+  | 'anthropic--claude-5.5-haiku'
+  | 'anthropic--claude-5.5-opus'
+  | 'anthropic--claude-5.5-sonnet'
 >;
 
 /**
@@ -91,9 +114,8 @@ export type AiCoreOpenSourceChatModel = LiteralUnion<
 /**
  * AI Core sap managed model for embedding.
  */
-export type AiCoreOpenSourceEmbeddingModel = LiteralUnion<
-  'nvidia--llama-3.2-nv-embedqa-1b' | 'nvidia--llama-nemotron-embed-1b'
->;
+export type AiCoreOpenSourceEmbeddingModel =
+  LiteralUnion<'nvidia--llama-nemotron-embed-1b'>;
 
 /**
  * SAP RPT models.
@@ -113,3 +135,8 @@ export type LlmBatchModel = LiteralUnion<
   | 'gpt-5.4'
   | 'gpt-5.4-mini'
 >;
+
+/**
+ * TabPFN foundation models for tabular prediction via in-context learning.
+ */
+export type TabpfnModel = LiteralUnion<'tabpfn-3.5-plus'>;
