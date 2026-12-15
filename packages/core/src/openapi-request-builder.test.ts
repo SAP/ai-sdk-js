@@ -4,6 +4,7 @@ import {
   mockClientCredentialsGrantCall,
   aiCoreDestination
 } from '../../../test-util/mock-http.ts';
+import * as httpClient from './http-client.ts';
 import { OpenApiRequestBuilder } from './openapi-request-builder.ts';
 
 describe('OpenApiRequestBuilder', () => {
@@ -13,6 +14,7 @@ describe('OpenApiRequestBuilder', () => {
 
   afterEach(() => {
     nock.cleanAll();
+    vi.restoreAllMocks();
   });
 
   it('should support custom request config with headers', async () => {
@@ -87,6 +89,82 @@ describe('OpenApiRequestBuilder', () => {
 
     expect(scope.isDone()).toBe(true);
     expect(response).toEqual(mockResponse);
+  });
+
+  it('forwards custom request options and merges headers and params case-insensitively', async () => {
+    const executeRequestSpy = vi.spyOn(httpClient, 'executeRequest');
+    const stdoutSpy = vi.spyOn(process.stdout, 'write');
+    const scope = nock(aiCoreDestination.url)
+      .matchHeader('ai-client-type', 'AI SDK JavaScript, from-execute')
+      .matchHeader('x-custom', 'v4')
+      .matchHeader('x-spec-only', 'spec')
+      .matchHeader('x-builder-only', 'builder')
+      .post('/v2/some/endpoint', { prompt: 'test' })
+      .query({ 'Api-Version': 'v5', extra: '2', 'spec-only': 'spec' })
+      .reply(200, { ok: true });
+
+    const builder = new OpenApiRequestBuilder('post', '/some/endpoint', {
+      headerParameters: {
+        'AI-Client-Type': 'from-spec',
+        'X-Custom': 'v1',
+        'X-Spec-Only': 'spec'
+      },
+      queryParameters: { 'api-version': 'v1', 'spec-only': 'spec' },
+      body: { prompt: 'test' }
+    })
+      .addCustomHeaders({ 'x-custom': 'v2', 'x-builder-only': 'builder' })
+      .addCustomRequestConfiguration({
+        headers: { 'ai-client-type': 'from-builder', 'X-CUSTOM': 'v3' },
+        params: { 'API-Version': 'v3', EXTRA: '1' },
+        timeout: 500
+      })
+      .addCustomRequestConfiguration({
+        params: { 'api-VERSION': 'v4', extra: '2' }
+      });
+
+    const response = await builder.execute(undefined, {
+      headers: { 'Ai-Client-Type': 'from-execute', 'X-CUSTOM': 'v4' },
+      params: { 'Api-Version': 'v5' }
+    });
+
+    expect(response).toEqual({ ok: true });
+    expect(executeRequestSpy).toHaveBeenCalledWith(
+      { url: '/some/endpoint' },
+      { prompt: 'test' },
+      expect.objectContaining({ timeout: 500 }),
+      undefined
+    );
+    expect(stdoutSpy.mock.calls.map(c => String(c[0])).join('')).not.toContain(
+      'will be removed'
+    );
+    expect(scope.isDone()).toBe(true);
+  });
+
+  it('forwards headers and params from repeated builder configuration without execute overrides', async () => {
+    const scope = nock(aiCoreDestination.url)
+      .matchHeader('x-custom', 'v3')
+      .get('/v2/some/endpoint')
+      .query({ 'API-Version': 'v3', extra: '1' })
+      .reply(200, { ok: true });
+
+    const builder = new OpenApiRequestBuilder('get', '/some/endpoint', {
+      headerParameters: { 'X-Custom': 'v1' },
+      queryParameters: { 'api-version': 'v1' }
+    })
+      .addCustomRequestConfiguration({
+        headers: { 'x-custom': 'v2' },
+        params: { 'Api-Version': 'v2', extra: '1' }
+      })
+      .addCustomRequestConfiguration({
+        headers: { 'X-CUSTOM': 'v3' },
+        params: { 'API-Version': 'v3' }
+      });
+
+    const response = await builder.executeRaw();
+
+    expect(response.status).toBe(200);
+    expect(response.data).toEqual({ ok: true });
+    expect(scope.isDone()).toBe(true);
   });
 
   it('resourceGroup() returns the configured AI-Resource-Group header', async () => {

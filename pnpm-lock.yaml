@@ -581,9 +581,6 @@ importers:
       '@sap-cloud-sdk/connectivity':
         specifier: 'catalog:'
         version: 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-cloud-sdk/http-client':
-        specifier: 'catalog:'
-        version: 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     devDependencies:
       vitest:
         specifier: 5.1.2
@@ -598,9 +595,6 @@ importers:
         specifier: workspace:^
         version: link:../core
       '@sap-cloud-sdk/connectivity':
-        specifier: 'catalog:'
-        version: 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-cloud-sdk/http-client':
         specifier: 'catalog:'
         version: 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     devDependencies:

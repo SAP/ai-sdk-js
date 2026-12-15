@@ -45,8 +45,7 @@
   "dependencies": {
     "@sap-ai-sdk/ai-api": "workspace:^",
     "@sap-ai-sdk/core": "workspace:^",
-    "@sap-cloud-sdk/connectivity": "catalog:",
-    "@sap-cloud-sdk/http-client": "catalog:"
+    "@sap-cloud-sdk/connectivity": "catalog:"
   },
   "devDependencies": {
     "vitest": "5.1.2"

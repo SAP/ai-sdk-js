@@ -1,13 +1,12 @@
 import { OpenApiRequestBuilder as CloudSDKOpenApiRequestBuilder } from '@sap-cloud-sdk/openapi';
-import { pickValueIgnoreCase } from '@sap-cloud-sdk/util';
+import { mergeIgnoreCase, pickValueIgnoreCase } from '@sap-cloud-sdk/util';
 
 import { executeRequest } from './http-client.ts';
 
 import type { HttpDestinationOrFetchOptions } from '@sap-cloud-sdk/connectivity';
-import type {
-  HttpResponse,
-  CustomRequestConfig
-} from '@sap-cloud-sdk/http-client';
+import type { HttpResponse } from '@sap-cloud-sdk/http-client';
+
+import type { CustomRequestConfig } from './http-client.ts';
 
 /**
  * Request builder for OpenAPI requests.
@@ -16,6 +15,29 @@ import type {
 export class OpenApiRequestBuilder<
   ResponseT
 > extends CloudSDKOpenApiRequestBuilder<ResponseT> {
+  private customParams?: Record<string, any>;
+
+  /**
+   * Add custom request configuration to the request.
+   * @param customRequestConfiguration - Key-value pairs denoting additional custom request configuration options to be set in the request.
+   * @returns The request builder itself, to facilitate method chaining.
+   */
+  addCustomRequestConfiguration(
+    customRequestConfiguration: CustomRequestConfig
+  ): this {
+    const { headers, params, ...rest } = customRequestConfiguration;
+    if (headers) {
+      this.addCustomHeaders(headers);
+    }
+    if (params) {
+      this.customParams = mergeIgnoreCase(this.customParams, params);
+    }
+    if (Object.keys(rest).length) {
+      super.addCustomRequestConfiguration(rest);
+    }
+    return this;
+  }
+
   /**
    * Execute request and get the response data. Use this to conveniently access the data of a service without technical information about the response.
    * @param destination - The destination to execute the request against.
@@ -27,6 +49,23 @@ export class OpenApiRequestBuilder<
     requestConfig?: CustomRequestConfig
   ): Promise<HttpResponse> {
     const { url, data, ...rest } = await this.requestConfig();
+    const mergedParams = [
+      rest.params?.requestConfig,
+      rest.params?.custom,
+      this.customParams,
+      requestConfig?.params
+    ].reduce<Record<string, any>>(
+      (acc, layer) => mergeIgnoreCase(acc, layer),
+      {}
+    );
+    const mergedHeaders = [
+      rest.headers?.requestConfig,
+      rest.headers?.custom,
+      requestConfig?.headers
+    ].reduce<Record<string, any>>(
+      (acc, layer) => mergeIgnoreCase(acc, layer),
+      {}
+    );
     // TODO: Remove explicit url! once we updated the type in the Cloud SDK, since url is always defined.
     return executeRequest(
       { url: url! },
@@ -34,16 +73,8 @@ export class OpenApiRequestBuilder<
       {
         ...rest,
         ...requestConfig,
-        headers: {
-          ...rest.headers?.requestConfig,
-          ...rest.headers?.custom,
-          ...requestConfig?.headers
-        },
-        params: {
-          ...rest.params?.requestConfig,
-          ...rest.params?.custom,
-          ...requestConfig?.params
-        }
+        headers: mergedHeaders,
+        params: mergedParams
       },
       destination
     );
