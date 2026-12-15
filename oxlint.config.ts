@@ -103,7 +103,7 @@ export default defineConfig({
             paths: ['..', '../..', '.'],
             patterns: [
               {
-                regex: '^\\.{1,2}/.*\\.(?:[cm]?js|jsx)$',
+                regex: String.raw`^\.{1,2}/.*\.(?:[cm]?js|jsx)$`,
                 message:
                   'Use the TypeScript source extension for relative imports in TypeScript files.'
               },
