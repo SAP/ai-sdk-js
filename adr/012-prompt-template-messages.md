@@ -59,49 +59,74 @@ The fix is acknowledged but not yet committed, and there is no workaround.
 
 ## Decision
 
-The client exposes a **fluent builder**.
-An entry method on the client selects the configuration source and returns a builder.
-The entry method determines, **at the type level**, whether a prompt may still be supplied.
+The decision is [Option D](#option-d--openai-call-site-framing-over-option-c), amended in three places that are listed below.
+The client exposes a **fluent builder** reached through an `Orchestration` handle.
+`new Orchestration(connection).completion` is the completion API.
+An optional entry method on it selects the source of the non-prompt configuration and returns a builder.
 A terminal `create()` sends the request, and streaming is requested through its options rather than a separate method.
 
 ```ts
-client.config(configWithoutPrompt).create({ prompt: [message] });
-client.configRef(configRef).create();
-client.configRef([configRef]).create();
-client.configList([configWithPrompt]).create();
-client.raw().config(configInGeneratedFormat).create();
-client.raw().configJson(jsonString).create();
+const { completion } = new Orchestration();
+
+// No modules
+completion.create({ model, messages });
+// Modules shared by one request
+completion.withModules(modules).create({ model, messages });
+// Modules per fallback, aligned by position
+completion.withModules([modulesA, modulesB]).create({ promptConfigs });
+// Stored configuration, optionally overridden
+completion.withConfigRef(ref).withModules(overrides).create({ messages });
+completion.withConfigRef(ref).create();
+// Raw request body as an object or a JSON string
+completion.post(body);
 ```
 
-The design rests on one idea: the prompt travels with whichever source owns it, and the builder type reflects that.
+The design rests on one idea: the prompt is supplied **per call, through `create()`**, and the body type of `create()` decides what is allowed.
 
-- `config(config)` takes a configuration whose type **omits** the prompt, so the builder it returns accepts a `prompt` on `create({ prompt })`.
-  The caller supplies the prompt per call, and it is the only path that does.
-- `configRef(ref)` and `configRef([ref])` take one or more references to a server-side template.
-  The template lives in the registry, so the returned builder's `create()` offers **no** `prompt` — the prompt is already defined remotely.
-- `configList([config])` takes a fallback list where **each** configuration carries its own prompt.
-  A fallback list is tried in order until one configuration succeeds, and a fallback from a premium model to a cheaper one often needs a different prompt per entry.
-  Carrying the prompt inside each configuration is what lets every entry bring its own.
-  The returned builder's `create()` offers no `prompt`, because the prompts already live inside the configurations.
-- `raw().config(config)` and `raw().configJson(json)` are the low-level escape hatch.
-  They accept the generated request format — a typed `OrchestrationConfig` object or its JSON string — which already specifies everything, prompts and fallback list included.
-  Their `create()` takes no `prompt`.
+- `withModules(modules)` takes only the non-prompt modules (`filtering`, `masking`, `grounding`, `translation`).
+  The `promptTemplating` module is omitted from its type, because its pieces arrive per call.
+- `create()` takes `model` plus the prompt as **either** inline `messages` (with optional `defaults`, `response_format`, `tools`) **or** a remote `template_ref`.
+  The two are mutually exclusive (`Xor`), and `template_ref` rejects `messages` at compile time.
+  This replaces the SDK's silent rerouting of `messages` to `messages_history` for a `TemplateRef`.
+- A fallback list carries its prompts under `promptConfigs`, one entry per fallback with its own `model` and prompt.
+  This closes the per-fallback prompt gap, because every entry brings its own prompt.
+  With `withModules([...])` the module configurations pair with the entries by position, and a length mismatch throws.
+  Without it, one shared module configuration is spread across every entry.
+- `withConfigRef(ref)` selects a stored configuration.
+  `withModules(overrides)` merges module overrides on top of it, and calling it with no arguments (or omitting it) sends the stored configuration unchanged.
+  `create()` is then optional, and `model`, `messages` and `template_ref` act as overrides of the stored prompt templating.
+  `messages` replace the stored template instead of landing in `messages_history`, which lifts the single-turn limit that the legacy client had for config references.
+- `post(body)` is the low-level transport beneath every builder.
+  It takes a complete `CompletionPostRequest` or its JSON string, parsed and sent as-is.
+  It replaces the `raw().config()` and `raw().configJson()` escape hatches, and streaming is driven by `config.stream.enabled` in the body.
 
-Because the entry method fixes whether `create()` accepts a `prompt`, no runtime throw is needed to reject a prompt where none is allowed — a misuse does not compile.
-`create()` takes an optional `{ messagesHistory?, placeholderValues?, stream? }` for the per-call inputs that are not the prompt, where `stream` selects a streamed response.
-The exact option shapes, and the builder type names, are left to a proof of concept.
+The amendments to Option D are:
+
+- **Accessor**: `withModules` and `withConfigRef` on `completion` replace the single overloaded `config()`.
+- **Prompt gate**: the prompt moves from the entry method to `create()`, so the body type of `create()` carries the gate instead of the builder returned by the entry method.
+- **Fallbacks and raw requests**: `promptConfigs` carries per-fallback prompts, and `post()` replaces the raw escape hatch.
+
+Per-call inputs besides the prompt are `messagesHistory`, `placeholderValues` and `stream`.
+`stream` is `true` or a stream options object.
+The `create()` overloads type the result: a stream response when `stream` is enabled, a single response otherwise.
+`post()` returns the union of both.
+
+Because the body type of `create()` fixes which prompt shapes compile, no runtime throw is needed to reject a misplaced prompt.
+Only the fallback list length check remains at runtime, since the types cannot express it.
 
 **Impact on existing consumers**: The LangChain integration's `OrchestrationClient` (`packages/langchain/src/orchestration/client.ts`) depends on the `messages` field as its only runtime channel.
 It maps the combined LangChain message list and passes it as `chatCompletion({ messages, ... })`, keeping the template in the constructor config.
-Migrating it means building its request through `config(...).create({ prompt })` instead.
+Migrating it means building its request through `withModules(...).create({ model, messages })` instead.
 
 ### Consequences
 
-Per-fallback prompts become expressible: `configList` carries a prompt inside each configuration.
-The question of whether a prompt is allowed is answered by the type system rather than a runtime check, so invalid combinations fail to compile instead of throwing.
-The generated `OrchestrationConfig` type must be exported publicly to back `raw().config()`, which today is reachable only through the internal entry point.
-The trade-off is a larger API surface: five entry methods and their builders replace a single `chatCompletion()` call, and callers must learn which entry point matches their configuration source.
-Alternative C collapses those five entry methods into one overloaded `config()`.
+Per-fallback prompts become expressible: `promptConfigs` carries a prompt inside each entry.
+The question of whether a prompt shape is allowed is answered by the type system rather than a runtime check, so invalid combinations fail to compile instead of throwing.
+The prompt is supplied the same way for every source, so a call site reads the same whether modules are inline, per fallback, or taken from a stored configuration.
+The generated `CompletionPostRequest` type must be exported publicly to back `post()`.
+The trade-off is that `model` and the prompt are no longer part of a reusable configuration object.
+Callers who want to share a prompt across calls must hold it themselves, because `withModules` carries only the non-prompt modules.
+Stream options are set on the request through `stream`, and per-module and per-fallback stream options are not yet mapped.
 
 ## Alternatives
 
@@ -212,40 +237,53 @@ client.config(configList).create();
 **Tradeoff**: One entry point to learn instead of five, and the call site reads the same regardless of source.
 But the source shapes are no longer visible in the method name, so which overload applies — and therefore whether `create()` accepts a `prompt` — is legible only through the types, not the call itself.
 
-### Option D — OpenAI call-site framing over Option C
+### Option D — OpenAI call-site framing over Option C (chosen, amended)
 
-Option D keeps Option C's accessor and type-level prompt gate unchanged.
+Option D starts from Option C's accessor and type-level prompt gate.
 It adds a framing: the terminal call reads like OpenAI, and a documented root object wraps the standalone client.
+The accessor and the prompt gate were amended when the design was built, as described under "As built" below.
 
-Orchestration configuration has no OpenAI analogue, so it cannot sit inside `create()` the way OpenAI's `messages` do.
+Orchestration configuration has no OpenAI analogue, so the non-prompt modules cannot sit inside `create()` the way OpenAI's `messages` do.
 Matching OpenAI therefore means matching the **call site**: the verb is `create`, and streaming is `create({ stream: true })` with an overloaded return.
 Everything above `create()` is SAP-specific.
 
-The request splits into four axes, each on its own hop: connection, deployment, static pipeline config (`config()`, carrying the prompt gate), and dynamic input (`create()`).
+The request splits into four axes, each on its own hop: connection, deployment, static pipeline config (the non-prompt modules), and dynamic input (`create()`).
 
 ```ts
 new SapAi(connection)
   .orchestration(deploymentConfig)
-  .config(staticConfig)
-  .create({ prompt: [message], stream: true });
+  .completion.withModules(staticModules)
+  .create({ model, messages, stream: true });
 ```
 
 `orchestration(deploymentConfig)` returns the same `Orchestration` handle a caller can construct directly, so the standalone form drops the root and merges connection and deployment into the constructor:
 
 ```ts
 new Orchestration(connectionAndDeployment)
-  .config(staticConfig)
-  .create({ prompt: [message] });
+  .completion.withModules(staticModules)
+  .create({ model, messages });
 
 // identity
 sapAi.orchestration(deploymentConfig)  ≡  new Orchestration(connectionAndDeployment)
 ```
 
 Deployment lives on the per-service hop rather than the root, because the root fans out to several services that each resolve their own deployment — which is what makes the full shape four single-purpose hops.
-The static-versus-dynamic split is the feature: `config()` configures the pipeline once, `create()` sends dynamic input per call.
+The static-versus-dynamic split is the feature: `withModules()` configures the pipeline once, `create()` sends dynamic input per call.
 
 **Scope**: `SapAi` is proposal-only, and whether to build it is a separate decision.
 Option D is designed so the standalone `Orchestration` ships first and a future `SapAi` wraps it without changing the handle, builder, or terminal.
+
+#### As built
+
+The standalone `Orchestration` handle ships with a `completion` property and no `config()` hop.
+Three parts depart from the text above.
+
+- **Accessor**: `withModules(modules)` and `withConfigRef(ref)` on `completion` replace the single overloaded `config()`.
+  Both are optional, and `completion.create()` works without either.
+- **Prompt gate**: the prompt is supplied per call in `create()` for every source.
+  `model` is required, and the prompt is inline `messages` or a `template_ref`, mutually exclusive.
+  The static configuration therefore carries only the non-prompt modules, and the gate sits on the body type of `create()` instead of on the builder returned by the entry method.
+- **Fallbacks and raw requests**: `promptConfigs` carries per-fallback prompts in `create()`, and `post()` takes a request body or JSON string in place of a raw escape hatch.
 
 #### Per-package install model
 
@@ -274,6 +312,7 @@ A proof of concept would need to confirm the key risk: the unlock trigger is imp
 
 **Tradeoff**: The terminal call site matches OpenAI, and the four-axis model carves connection, deployment, pipeline, and dynamic input so no hop does double duty, resolving the objection that connection lived on a thing named `Orchestration`.
 The cost is a four-hop chain at the root altitude and a documented root that does not yet exist, so the shippable and documented surfaces differ until `SapAi` is built.
+The amendment adds one more cost: `model` and the prompt are no longer part of a reusable configuration object, so callers who share a prompt across calls must hold it themselves.
 
 ## How Java and Python handle this
 
