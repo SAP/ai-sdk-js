@@ -26,6 +26,7 @@ import {
   mapOutputToChatResult,
   mapToolToChatCompletionTool,
   mapOrchestrationChunkToLangChainMessageChunk,
+  mapIntermediateResultsToLangChainMessageChunk,
   applyCacheControlToLastMessage
 } from './util.ts';
 
@@ -478,6 +479,27 @@ export class OrchestrationClient extends BaseChatModel<OrchestrationCallOptions>
       );
 
       yield generationChunk;
+    }
+
+    // Orchestration already merges choices by index and deduplicates failures.
+    // Attach its accumulated snapshots once rather than on every token delta.
+    if (
+      response._data.intermediate_results ||
+      response._data.intermediate_failures?.length
+    ) {
+      const metadataChunk = new ChatGenerationChunk({
+        message: mapIntermediateResultsToLangChainMessageChunk(response._data),
+        text: ''
+      });
+      await runManager?.handleLLMNewToken(
+        '',
+        { prompt: options.promptIndex ?? 0, completion: 0 },
+        undefined,
+        undefined,
+        undefined,
+        { chunk: metadataChunk }
+      );
+      yield metadataChunk;
     }
   }
 

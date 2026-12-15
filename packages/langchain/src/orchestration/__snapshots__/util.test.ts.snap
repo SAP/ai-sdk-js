@@ -8,29 +8,7 @@ exports[`mapOrchestrationChunkToLangChainMessageChunk > should map a chunk with 
     "AIMessageChunk",
   ],
   "kwargs": {
-    "additional_kwargs": {
-      "intermediate_results": {
-        "llm": {
-          "choices": [
-            {
-              "delta": {
-                "content": "Test content",
-                "role": "assistant",
-                "tool_calls": undefined,
-              },
-              "finish_reason": "",
-              "index": 0,
-            },
-          ],
-          "created": 1634840000,
-          "id": "test-id",
-          "model": "test-model",
-          "object": "chat.completion.chunk",
-          "system_fingerprint": "fp_123",
-          "usage": undefined,
-        },
-      },
-    },
+    "additional_kwargs": {},
     "content": "Test content",
     "invalid_tool_calls": [],
     "response_metadata": {},
@@ -51,39 +29,7 @@ exports[`mapOrchestrationChunkToLangChainMessageChunk > should map a chunk with 
     "AIMessageChunk",
   ],
   "kwargs": {
-    "additional_kwargs": {
-      "intermediate_results": {
-        "llm": {
-          "choices": [
-            {
-              "delta": {
-                "content": "",
-                "role": "assistant",
-                "tool_calls": [
-                  {
-                    "function": {
-                      "arguments": "",
-                      "name": "test_function",
-                    },
-                    "id": "call-123",
-                    "index": 0,
-                    "type": "function",
-                  },
-                ],
-              },
-              "finish_reason": "",
-              "index": 0,
-            },
-          ],
-          "created": 1634840000,
-          "id": "test-id",
-          "model": "test-model",
-          "object": "chat.completion.chunk",
-          "system_fingerprint": "fp_123",
-          "usage": undefined,
-        },
-      },
-    },
+    "additional_kwargs": {},
     "content": "",
     "invalid_tool_calls": [],
     "response_metadata": {},

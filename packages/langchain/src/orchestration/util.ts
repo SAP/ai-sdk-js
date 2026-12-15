@@ -195,7 +195,10 @@ function extractReasoningBlocks(
 ): ReasoningBlock[] | undefined {
   const rawBlocks = message.additional_kwargs.reasoning_content;
   if (Array.isArray(rawBlocks) && rawBlocks.length) {
-    return rawBlocks as ReasoningBlock[];
+    // Stream indices are only for LangChain's concat(), not service input.
+    return (rawBlocks as (ReasoningBlock & { index?: number })[]).map(
+      ({ index: _index, ...block }) => block
+    );
   }
   return undefined;
 }
@@ -518,16 +521,39 @@ export function mapOrchestrationChunkToLangChainMessageChunk(
   return new AIMessageChunk({
     content,
     additional_kwargs: {
-      // TODO: Fix duplicated intermediate results/failures when using concat() method for streaming chunks.
-      intermediate_results: chunk._data.intermediate_results,
-      ...(chunk._data.intermediate_failures && {
-        intermediate_failures: chunk._data.intermediate_failures
-      }),
-      ...(deltaReasoning?.length && { reasoning_content: deltaReasoning })
+      ...(deltaReasoning?.length && {
+        reasoning_content: deltaReasoning.map((block, index) => ({
+          ...block,
+          index
+        }))
+      })
     },
     ...(toolCallChunks && {
       tool_call_chunks: mapOrchestrationToLangChainToolCallChunk(toolCallChunks)
     }),
     ...(usage && { usage_metadata: buildUsageMetadata(usage) })
+  });
+}
+
+/**
+ * Emits intermediate metadata once, after the orchestration stream has merged it.
+ * This avoids feeding repeated snapshots into LangChain's delta-based concat().
+ * @param response - The accumulated orchestration response.
+ * @returns A metadata-only message chunk.
+ * @internal
+ */
+export function mapIntermediateResultsToLangChainMessageChunk(
+  response: Partial<CompletionPostResponse>
+): AIMessageChunk {
+  return new AIMessageChunk({
+    content: '',
+    additional_kwargs: {
+      ...(response.intermediate_results && {
+        intermediate_results: response.intermediate_results
+      }),
+      ...(response.intermediate_failures?.length && {
+        intermediate_failures: response.intermediate_failures
+      })
+    }
   });
 }
