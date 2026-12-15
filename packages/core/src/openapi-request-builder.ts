@@ -30,7 +30,7 @@ export class OpenApiRequestBuilder<
       this.addCustomHeaders(headers);
     }
     if (params) {
-      this.customParams = mergeIgnoreCase(this.customParams, params);
+      this.customParams = { ...this.customParams, ...params };
     }
     if (Object.keys(rest).length) {
       super.addCustomRequestConfiguration(rest);
@@ -49,15 +49,12 @@ export class OpenApiRequestBuilder<
     requestConfig?: CustomRequestConfig
   ): Promise<HttpResponse> {
     const { url, data, ...rest } = await this.requestConfig();
-    const mergedParams = [
-      rest.params?.requestConfig,
-      rest.params?.custom,
-      this.customParams,
-      requestConfig?.params
-    ].reduce<Record<string, any>>(
-      (acc, layer) => mergeIgnoreCase(acc, layer),
-      {}
-    );
+    const mergedParams = {
+      ...rest.params?.requestConfig,
+      ...rest.params?.custom,
+      ...this.customParams,
+      ...requestConfig?.params
+    };
     const mergedHeaders = [
       rest.headers?.requestConfig,
       rest.headers?.custom,
