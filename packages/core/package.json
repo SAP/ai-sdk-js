@@ -41,7 +41,8 @@
     "@sap-cloud-sdk/connectivity": "catalog:",
     "@sap-cloud-sdk/http-client": "catalog:",
     "@sap-cloud-sdk/openapi": "catalog:",
-    "@sap-cloud-sdk/util": "catalog:"
+    "@sap-cloud-sdk/util": "catalog:",
+    "eventsource-parser": "^4.1.3"
   },
   "devDependencies": {
     "vitest": "5.1.2"

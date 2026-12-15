@@ -1,6 +1,7 @@
 type Bytes = string | ArrayBuffer | Uint8Array | Buffer | null | undefined;
 
 /**
+ * @deprecated Since v2.20.0. No longer used by SDK streaming. Use SDK stream APIs or a standards-compliant SSE parser instead. Will be removed in the next major release.
  * A re-implementation of httpx's `LineDecoder` in Python that handles incrementally
  * reading lines from text.
  *

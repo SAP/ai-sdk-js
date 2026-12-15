@@ -1640,7 +1640,7 @@ describe('orchestration service client', () => {
           }
         },
         {
-          data: mockResponse,
+          data: JSON.parse(mockResponse),
           status: 200
         },
         {
@@ -1655,7 +1655,10 @@ describe('orchestration service client', () => {
         for await (const _ of response.stream) {
           /* empty */
         }
-      }).rejects.toThrowErrorMatchingSnapshot();
+      }).rejects.toMatchObject({
+        message: 'Error while iterating over SSE stream.',
+        cause: { message: 'Expected a text/event-stream response.' }
+      });
     });
   });
 

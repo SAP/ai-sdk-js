@@ -1,11 +1,11 @@
-import { LineDecoder, SSEDecoder } from '@sap-ai-sdk/core';
+import { Readable } from 'node:stream';
+
 import { createLogger } from '@sap-cloud-sdk/util';
 
 import { parseFileToString } from '../../../../test-util/mock-http.ts';
 import { AzureOpenAiChatCompletionStream } from './azure-openai-chat-completion-stream.ts';
 
 describe('OpenAI chat completion stream', () => {
-  let sseChunks: string[];
   let originalChatCompletionStream: AzureOpenAiChatCompletionStream<any>;
 
   beforeEach(async () => {
@@ -13,25 +13,15 @@ describe('OpenAI chat completion stream', () => {
       'foundation-models',
       'azure-openai-chat-completion-stream-chunks.txt'
     );
-    const lineDecoder = new LineDecoder();
-    const sseDecoder = new SSEDecoder();
-    const rawLines: string[] = lineDecoder.decode(
-      Buffer.from(rawChunksString, 'utf-8')
-    );
-
-    sseChunks = rawLines
-      .map(chunk => sseDecoder.decode(chunk))
-      .filter(sse => sse !== null)
-      .filter(sse => !sse.data.startsWith('[DONE]'))
-      .map(sse => JSON.parse(sse.data));
-
-    async function* iterator(): AsyncGenerator<any> {
-      for (const sseChunk of sseChunks) {
-        yield sseChunk;
-      }
-    }
-    originalChatCompletionStream = new AzureOpenAiChatCompletionStream(
-      iterator,
+    originalChatCompletionStream = AzureOpenAiChatCompletionStream._create(
+      {
+        data: Readable.from([Buffer.from(rawChunksString, 'utf-8')]),
+        status: 200,
+        statusText: 'OK',
+        request: {},
+        headers: { 'content-type': 'text/event-stream' },
+        config: {}
+      },
       new AbortController()
     );
   });

@@ -1,13 +1,12 @@
-import { ErrorWithCause } from '@sap-cloud-sdk/util';
+import { ErrorWithCause, pickValueIgnoreCase } from '@sap-cloud-sdk/util';
 
-import { LineDecoder } from './line-decoder.ts';
-import { SSEDecoder } from './sse-decoder.ts';
+import { createParser } from 'eventsource-parser';
 
 import type { HttpResponse } from '@sap-cloud-sdk/http-client';
 
 import type { ServerSentEvent } from './sse-decoder.ts';
 
-type Bytes = string | ArrayBuffer | Uint8Array | Buffer | null | undefined;
+type SseMessage = Pick<ServerSentEvent, 'event' | 'data'>;
 
 /**
  * Stream implemented as an async iterable.
@@ -27,6 +26,17 @@ export class SseStream<Item> implements AsyncIterable<Item> {
       let done = false;
 
       try {
+        const contentType = pickValueIgnoreCase(
+          response.headers,
+          'content-type'
+        );
+        if (
+          typeof contentType === 'string' &&
+          contentType.split(';', 1)[0].trim().toLowerCase() !==
+            'text/event-stream'
+        ) {
+          throw new Error('Expected a text/event-stream response.');
+        }
         for await (const sse of _iterSseMessages(response, controller)) {
           if (done) {
             continue;
@@ -140,117 +150,37 @@ export class SseStream<Item> implements AsyncIterable<Item> {
 export async function* _iterSseMessages(
   response: HttpResponse,
   controller: AbortController
-): AsyncGenerator<ServerSentEvent, void, unknown> {
+): AsyncGenerator<SseMessage, void, unknown> {
   if (!response.data) {
     controller.abort();
     throw new Error('Attempted to iterate over a response with no body');
   }
 
-  const sseDecoder = new SSEDecoder();
-  const lineDecoder = new LineDecoder();
-
-  const iter = response.data;
-  for await (const sseChunk of iterSseChunks(iter)) {
-    for (const line of lineDecoder.decode(sseChunk)) {
-      const sse = sseDecoder.decode(line);
-      if (sse) {
-        yield sse;
-      }
+  const decoder = new TextDecoder();
+  let encoder: InstanceType<typeof TextEncoder> | undefined;
+  const events: SseMessage[] = [];
+  const parser = createParser({
+    onEvent: message => {
+      events.push({ event: message.event || null, data: message.data });
     }
-  }
+  });
 
-  for (const line of lineDecoder.flush()) {
-    const sse = sseDecoder.decode(line);
-    if (sse) {
-      yield sse;
-    }
-  }
-}
-
-/**
- * Given an async iterable iterator, iterates over it and yields full
- * SSE chunks, i.e. yields when a double new-line is encountered.
- * @param iterator - Async iterable iterator.
- * @returns Async generator of Uint8Array.
- * @internal
- */
-async function* iterSseChunks(
-  iterator: AsyncIterableIterator<Bytes>
-): AsyncGenerator<Uint8Array> {
-  let data = new Uint8Array();
-
-  for await (const chunk of iterator) {
+  for await (const chunk of response.data) {
     if (chunk == null) {
       continue;
     }
 
-    const binaryChunk =
-      chunk instanceof ArrayBuffer
-        ? new Uint8Array(chunk)
-        : typeof chunk === 'string'
-          ? new TextEncoder().encode(chunk)
+    const bytes =
+      typeof chunk === 'string'
+        ? (encoder ??= new TextEncoder()).encode(chunk)
+        : chunk instanceof ArrayBuffer
+          ? new Uint8Array(chunk)
           : chunk;
-
-    const newData = new Uint8Array(data.length + binaryChunk.length);
-    newData.set(data);
-    newData.set(binaryChunk, data.length);
-    data = newData;
-
-    let patternIndex;
-    while ((patternIndex = findDoubleNewlineIndex(data)) !== -1) {
-      yield data.slice(0, patternIndex);
-      data = data.slice(patternIndex);
-    }
+    parser.feed(decoder.decode(bytes, { stream: true }));
+    yield* events;
+    events.length = 0;
   }
 
-  if (data.length) {
-    yield data;
-  }
-}
-
-function findDoubleNewlineIndex(buffer: Uint8Array): number {
-  // This function searches the buffer for the end patterns (\r\r, \n\n, \r\n\r\n)
-  // and returns the index right after the first occurrence of any pattern,
-  // or -1 if none of the patterns are found.
-  const newline = 0x0a; // \n
-  const carriage = 0x0d; // \r
-
-  for (let i = 0; i < buffer.length - 2; i++) {
-    if (buffer[i] === newline && buffer[i + 1] === newline) {
-      // \n\n
-      return i + 2;
-    }
-    if (buffer[i] === carriage && buffer[i + 1] === carriage) {
-      // \r\r
-      return i + 2;
-    }
-    if (
-      buffer[i] === carriage &&
-      buffer[i + 1] === newline &&
-      i + 3 < buffer.length &&
-      buffer[i + 2] === carriage &&
-      buffer[i + 3] === newline
-    ) {
-      // \r\n\r\n
-      return i + 4;
-    }
-  }
-
-  return -1;
-}
-
-/**
- * This is an internal helper function that's just used for testing.
- * @param chunks - The chunks to decode.
- * @returns The decoded lines.
- * @internal
- */
-export function _decodeChunks(chunks: string[]): string[] {
-  const decoder = new LineDecoder();
-  const lines: string[] = [];
-  for (const chunk of chunks) {
-    lines.push(...decoder.decode(chunk));
-  }
-
-  return lines;
+  parser.feed(decoder.decode());
+  yield* events;
 }
