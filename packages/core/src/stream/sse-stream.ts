@@ -4,9 +4,7 @@ import { createParser } from 'eventsource-parser';
 
 import type { HttpResponse } from '@sap-cloud-sdk/http-client';
 
-import type { ServerSentEvent } from './sse-decoder.ts';
-
-type SseMessage = Pick<ServerSentEvent, 'event' | 'data'>;
+import type { EventSourceMessage } from 'eventsource-parser';
 
 /**
  * Stream implemented as an async iterable.
@@ -65,7 +63,7 @@ export class SseStream<Item> implements AsyncIterable<Item> {
           }
 
           // Yield also the event if it exists, otherwise just the data
-          yield sse.event === null ? data : ({ event: sse.event, data } as any);
+          yield sse.event ? ({ event: sse.event, data } as any) : data;
         }
         done = true;
       } catch (e: any) {
@@ -150,7 +148,7 @@ export class SseStream<Item> implements AsyncIterable<Item> {
 export async function* _iterSseMessages(
   response: HttpResponse,
   controller: AbortController
-): AsyncGenerator<SseMessage, void, unknown> {
+): AsyncGenerator<EventSourceMessage, void, unknown> {
   if (!response.data) {
     controller.abort();
     throw new Error('Attempted to iterate over a response with no body');
@@ -158,10 +156,10 @@ export async function* _iterSseMessages(
 
   const decoder = new TextDecoder();
   let encoder: InstanceType<typeof TextEncoder> | undefined;
-  const events: SseMessage[] = [];
+  const events: EventSourceMessage[] = [];
   const parser = createParser({
     onEvent: message => {
-      events.push({ event: message.event || null, data: message.data });
+      events.push(message);
     }
   });
 

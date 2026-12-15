@@ -122,7 +122,7 @@ describe('SseStream decoding compatibility', () => {
     ]);
   });
 
-  it('normalizes an empty event name to null', async () => {
+  it('normalizes an empty event name to undefined', async () => {
     async function* body(): AsyncGenerator<string> {
       yield 'event:\ndata: {}\n\n';
     }
@@ -133,7 +133,7 @@ describe('SseStream decoding compatibility', () => {
           new AbortController()
         )
       )
-    ).resolves.toEqual([{ event: null, data: '{}' }]);
+    ).resolves.toEqual([{ event: undefined, data: '{}' }]);
   });
 
   it('parses mixed line endings split across chunks', async () => {
