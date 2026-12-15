@@ -5,6 +5,8 @@ on:
 
 permissions: {}
 
+cache-mode: none
+
 defaults: { run: { shell: bash } }
 
 concurrency:
@@ -32,6 +34,7 @@ jobs:
           ref: 'main'
           token: ${{ steps.app-token.outputs.token }}
           persist-credentials: true
+          package-manager-cache: false
       - name: Bump version
         id: bump
         run: |
@@ -75,6 +78,7 @@ jobs:
         uses: $/.github/actions/setup
         with:
           node-version: ${{ vars.DEFAULT_NODE_VERSION }}
+          package-manager-cache: false
       - name: Fetch full commit history (blobless)
         run: git fetch --filter=blob:none --unshallow
 

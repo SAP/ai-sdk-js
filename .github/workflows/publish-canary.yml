@@ -13,6 +13,8 @@ on:
 
 permissions: {}
 
+cache-mode: none
+
 defaults: { run: { shell: bash } }
 
 concurrency:

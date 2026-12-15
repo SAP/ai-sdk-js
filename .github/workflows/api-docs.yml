@@ -8,6 +8,8 @@ on:
 
 permissions: {}
 
+cache-mode: none
+
 defaults: { run: { shell: bash } }
 
 concurrency:
@@ -23,6 +25,8 @@ jobs:
       contents: read
     steps:
       - uses: $/.github/actions/setup
+        with:
+          package-manager-cache: false
       - name: Generate API documentation
         run: |
           pnpm generate

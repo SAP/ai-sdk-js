@@ -6,6 +6,8 @@ on:
 
 permissions: {}
 
+cache-mode: none
+
 defaults: { run: { shell: bash } }
 
 concurrency:
@@ -21,6 +23,8 @@ jobs:
       contents: write
     steps:
       - uses: $/.github/actions/setup
+        with:
+          package-manager-cache: false
       - name: Get Changelog
         id: get-changelog
         uses: ./.github/actions/get-changelog # zizmor: ignore[self-repository]
