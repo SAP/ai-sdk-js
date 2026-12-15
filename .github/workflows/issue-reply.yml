@@ -56,12 +56,13 @@ jobs:
         env:
           ISSUE_URL: ${{ format('https://github.com/{0}/issues/{1}', github.repository, github.event.inputs.issue_number || github.event.issue.number) }}
         run: |
+          # Escape Slack control characters so the answer can't trigger broadcasts, mentions, or cloaked links.
           jq -n \
             --arg url "$ISSUE_URL" \
             --rawfile answer /tmp/answer.md \
             '{
               "username": "SAP AI SDK Support Bot",
-              "text": ("Support Issue: " + $url + "\n\n" + $answer)
+              "text": ("Support Issue: " + $url + "\n\n" + ($answer | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")))
             }' > /tmp/slack-payload.json
 
       - name: Notify Slack
