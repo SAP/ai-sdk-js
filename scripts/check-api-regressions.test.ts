@@ -4,24 +4,26 @@ import { dirname, join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { checkEntryPoints } from './check-api-regressions.ts';
+import {
+  checkEntryPoints,
+  isInternalSubpath
+} from './check-api-regressions.ts';
+
+import type { RegressionAnnotation } from './check-api-regressions.ts';
 
 let fixtureRoot: string;
 let fixtureCount = 0;
 
-/**
- * Writes the baseline and current declarations to disk and compares them.
- * The files are placed in an `@sap-ai-sdk` directory, so they are treated like SDK declarations.
- * @param baseline - Declarations of the canary release.
- * @param current - Declarations of the workspace.
- * @param extraFiles - Additional files to write, keyed by path relative to the case directory.
- * @returns The error message of the check, or `undefined` if it passed.
- */
-async function compare(
+interface CompareResult {
+  message?: string;
+  annotations: RegressionAnnotation[];
+}
+
+async function compareWithAnnotations(
   baseline: string,
   current: string,
   extraFiles: Record<string, string> = {}
-): Promise<string | undefined> {
+): Promise<CompareResult> {
   const caseDirectory = join(fixtureRoot, `case-${fixtureCount++}`);
   const directory = join(caseDirectory, '@sap-ai-sdk');
   await mkdir(directory, { recursive: true });
@@ -38,14 +40,32 @@ async function compare(
     writeFile(currentFile, current)
   ]);
 
+  const annotations: RegressionAnnotation[] = [];
   try {
-    await checkEntryPoints([
-      { label: 'fixture', current: currentFile, baseline: baselineFile }
-    ]);
+    await checkEntryPoints(
+      [{ label: 'fixture', current: currentFile, baseline: baselineFile }],
+      { annotate: annotation => annotations.push(annotation) }
+    );
   } catch (error) {
-    return (error as Error).message;
+    return { message: (error as Error).message, annotations };
   }
-  return undefined;
+  return { annotations };
+}
+
+/**
+ * Writes the baseline and current declarations to disk and compares them.
+ * The files are placed in an `@sap-ai-sdk` directory, so they are treated like SDK declarations.
+ * @param baseline - Declarations of the canary release.
+ * @param current - Declarations of the workspace.
+ * @param extraFiles - Additional files to write, keyed by path relative to the case directory.
+ * @returns The error message of the check, or `undefined` if it passed.
+ */
+async function compare(
+  baseline: string,
+  current: string,
+  extraFiles: Record<string, string> = {}
+): Promise<string | undefined> {
+  return (await compareWithAnnotations(baseline, current, extraFiles)).message;
 }
 
 describe('check api regressions', () => {
@@ -621,5 +641,136 @@ describe('check api regressions', () => {
     expect(message).toContain('fixture: a (value)');
     expect(message).not.toContain('fixture: b (value)');
     expect(message).toContain('fixture: c (value)');
+  });
+
+  describe('internal subpath filtering', () => {
+    it.each([
+      ['./internal', true],
+      ['./internal.js', true],
+      ['./realtime/internal.js', true],
+      ['./realtime/internal', true],
+      ['.', false],
+      ['./realtime', false],
+      ['./orchestration/prompt-caching-middleware', false],
+      ['./internal-utils', false]
+    ])('classifies %s as internal=%s', (subpath, expected) => {
+      expect(isInternalSubpath(subpath)).toBe(expected);
+    });
+  });
+
+  describe('annotations', () => {
+    it('emits line and column locations for incompatible methods, constructors, and removed exports', async () => {
+      const { annotations } = await compareWithAnnotations(
+        [
+          'export declare const gone: number;',
+          'export declare class Client {',
+          '  constructor(options: string | number);',
+          '  send(text: string | number): void;',
+          '}'
+        ].join('\n'),
+        [
+          'export declare class Client {',
+          '  constructor(options: string);',
+          '  send(text: string): void;',
+          '}'
+        ].join('\n')
+      );
+
+      const removed = annotations.find(a => a.title.includes('gone removed'));
+      expect(removed).toMatchObject({
+        title: 'API regression (fixture): gone removed'
+      });
+      expect(removed?.file).toMatch(/current\.d\.ts$/);
+
+      const ctor = annotations.find(a =>
+        a.title.includes('Client (constructor)')
+      );
+      expect(ctor).toMatchObject({
+        title: 'API regression (fixture): Client (constructor)',
+        startLine: 2,
+        startColumn: 3
+      });
+
+      const method = annotations.find(a =>
+        a.title.includes('Client.send (method)')
+      );
+      expect(method).toMatchObject({
+        title: 'API regression (fixture): Client.send (method)',
+        startLine: 3,
+        startColumn: 3
+      });
+    });
+
+    it('maps declaration locations back to TypeScript sources via .d.ts.map', async () => {
+      const { annotations } = await compareWithAnnotations(
+        [
+          'export declare const gone: number;',
+          'export declare class Client {',
+          '  send(text: string | number): void;',
+          '}'
+        ].join('\n'),
+        [
+          'export declare class Client {',
+          '  send(text: string): void;',
+          '}'
+        ].join('\n'),
+        {
+          '@sap-ai-sdk/current.d.ts.map': JSON.stringify({
+            version: 3,
+            file: 'current.d.ts',
+            sourceRoot: '',
+            sources: ['../src/client.ts'],
+            names: [],
+            mappings: 'AAAA;EAIE'
+          })
+        }
+      );
+
+      const removed = annotations.find(a => a.title.includes('gone removed'));
+      expect(removed?.file).toMatch(/src\/client\.ts$/);
+
+      const method = annotations.find(a =>
+        a.title.includes('Client.send (method)')
+      );
+      expect(method?.file).toMatch(/src\/client\.ts$/);
+      expect(method).toMatchObject({
+        startLine: 5,
+        startColumn: 3
+      });
+    });
+
+    it('points value-removed type-only re-exports to the export specifier', async () => {
+      const { annotations } = await compareWithAnnotations(
+        'declare class Client { send(): void }\nexport { Client };',
+        'declare class Client { send(): void }\nexport type { Client };'
+      );
+
+      expect(annotations).toHaveLength(1);
+      expect(annotations[0]).toMatchObject({
+        title: 'API regression (fixture): Client (value removed)',
+        startLine: 2,
+        startColumn: 15
+      });
+    });
+
+    it('falls back to the local re-export when a symbol originates in node_modules', async () => {
+      const { annotations } = await compareWithAnnotations(
+        "export { Foo } from '../node_modules/ext/index.js';",
+        "export { Foo } from '../node_modules/ext-v2/index.js';",
+        {
+          'node_modules/ext/index.d.ts': 'export interface Foo { id: string }',
+          'node_modules/ext-v2/index.d.ts':
+            'export interface Foo { id: number }'
+        }
+      );
+
+      expect(annotations).toHaveLength(1);
+      expect(annotations[0].file).toMatch(/current\.d\.ts$/);
+      expect(annotations[0]).toMatchObject({
+        title: 'API regression (fixture): Foo (type)',
+        startLine: 1,
+        startColumn: 10
+      });
+    });
   });
 });

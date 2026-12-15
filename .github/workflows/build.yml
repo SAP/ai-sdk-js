@@ -101,5 +101,6 @@ jobs:
           - name: API Doc Check
             run: pnpm doc
           - name: Check for API regressions compared to canary
+            continue-on-error: true # Breaking spec changes could otherwise block CI, but should be reported.
             run: pnpm check:api-regressions
       - wait-all:
