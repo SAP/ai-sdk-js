@@ -7,9 +7,11 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: e2e-tests-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   e2e-tests:

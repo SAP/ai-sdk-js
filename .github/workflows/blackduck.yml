@@ -22,12 +22,14 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
 
 env:
   BLACKDUCK_SKIP_PHONE_HOME: true
+
+concurrency:
+  group: blackduck-${{ inputs.branch || 'main' }}
+  cancel-in-progress: true
 
 jobs:
   blackduck-scan:

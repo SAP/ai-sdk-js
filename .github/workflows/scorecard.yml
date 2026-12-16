@@ -10,8 +10,13 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: scorecard-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   analysis:
+    timeout-minutes: 15
     name: Scorecard analysis
     runs-on: ubuntu-latest
     permissions:
@@ -47,6 +52,7 @@ jobs:
           sarif_file: results.sarif
 
   notify:
+    timeout-minutes: 5
     name: Slack notification
     needs: analysis
     if: ${{ failure() && github.ref == 'refs/heads/main' }}

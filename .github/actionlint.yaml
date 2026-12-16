@@ -1,0 +1,4 @@
+paths:
+  .github/**/*.{yml,yaml}:
+    ignore:
+      - 'shellcheck reported issue in this script: SC2006:.+'

@@ -7,12 +7,15 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: documentation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   grammar-check:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     permissions:
       contents: read

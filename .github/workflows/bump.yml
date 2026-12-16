@@ -5,12 +5,18 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+cache-mode: none
+
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: bump
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   bump:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     environment: release
     outputs:
@@ -28,6 +34,7 @@ jobs:
           ref: 'main'
           token: ${{ steps.app-token.outputs.token }}
           persist-credentials: true
+          package-manager-cache: false
       - name: Bump version
         id: bump
         run: |
@@ -48,6 +55,7 @@ jobs:
           user-name: ${{ vars.SAP_AI_SDK_BOT_NAME }}
 
   release-notes:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     environment: release
     needs: [bump]
@@ -70,6 +78,7 @@ jobs:
         uses: $/.github/actions/setup
         with:
           node-version: ${{ vars.DEFAULT_NODE_VERSION }}
+          package-manager-cache: false
       - name: Fetch full commit history (blobless)
         run: git fetch --filter=blob:none --unshallow
 

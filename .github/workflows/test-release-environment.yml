@@ -5,12 +5,15 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: test-release-environment-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   verify-environment:
+    timeout-minutes: 5
     name: Verify Release Environment Gate
     runs-on: ubuntu-latest
     environment: release
