@@ -555,7 +555,7 @@ app.get('/openai/responses-multi-turn', async (req, res) => {
 app.get('/anthropic/messages', (_req, res) =>
   anthropicMessages()
     .then(message => res.json(message))
-    .catch(error => sendError(res, error))
+    .catch((error: unknown) => sendError(res, error))
 );
 
 app.get('/anthropic/messages-stream', async (_req, res) => {

@@ -32,9 +32,12 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: spec-update-cleanup-${{ inputs.service }}-${{ inputs.ref }}
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   auth:
@@ -42,6 +45,7 @@ jobs:
       contents: read
     uses: $/.github/workflows/auth.yml
   cleanup:
+    timeout-minutes: 10
     name: 'Delete Spec Update Branch'
     needs: [auth]
     runs-on: [ubuntu-latest]

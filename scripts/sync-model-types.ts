@@ -98,8 +98,7 @@ const MODEL_NAME_TO_TYPE: Record<string, string> = {
   'mistralai--mistral-medium': 'AiCoreOpenSourceChatModel',
   'mistralai--mistral-medium-instruct': 'AiCoreOpenSourceChatModel',
   'mistralai--mistral-small': 'AiCoreOpenSourceChatModel',
-  'mistralai--mistral-small-instruct': 'AiCoreOpenSourceChatModel',
-  'gemini-embedding-2': 'GcpVertexAiEmbeddingModel'
+  'mistralai--mistral-small-instruct': 'AiCoreOpenSourceChatModel'
 };
 
 function resolveTypeName(row: ModelRow): string | null {
@@ -554,7 +553,7 @@ async function writeChangeset(releaseNote: string): Promise<void> {
 // Only auto-run when invoked directly (e.g. `node scripts/sync-model-types.ts`),
 // not when imported by tests for the exported helpers.
 if (process.argv[1] === import.meta.filename) {
-  syncModelTypes().catch(err => {
+  syncModelTypes().catch((err: unknown) => {
     console.error('Fatal error:', err);
     process.exit(1);
   });

@@ -6,12 +6,17 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+# Called workflows inherit the caller's workflow name; use a distinct group.
+concurrency:
+  group: auth-${{ github.run_id }}
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   check-permission:
+    timeout-minutes: 5
     name: 'Check if actor has maintain role'
     runs-on: ubuntu-latest
     permissions:

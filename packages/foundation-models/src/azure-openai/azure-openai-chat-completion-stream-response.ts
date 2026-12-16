@@ -1,7 +1,5 @@
 import { createLogger, pickValueIgnoreCase } from '@sap-cloud-sdk/util';
 
-import { type ToolCallAccumulator } from './util/index.ts';
-
 import type { HttpResponse } from '@sap-cloud-sdk/http-client';
 
 import type { AzureOpenAiChatCompletionStream } from './azure-openai-chat-completion-stream.ts';
@@ -10,6 +8,7 @@ import type {
   AzureOpenAiCompletionUsage,
   AzureOpenAiCreateChatCompletionStreamResponse
 } from './client/inference/schema/index.ts';
+import type { ToolCallAccumulator } from './util/index.ts';
 
 const logger = createLogger({
   package: 'foundation-models',

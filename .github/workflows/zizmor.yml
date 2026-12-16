@@ -8,12 +8,15 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: zizmor-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   zizmor:
+    timeout-minutes: 15
     name: Run zizmor 🌈
     runs-on: ubuntu-latest
     permissions:

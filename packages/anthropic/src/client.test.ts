@@ -149,6 +149,7 @@ describe('SapAnthropicBedrockInvoke', () => {
     mockClientCredentialsGrantCall();
     const otherUrl =
       'https://api.ai.example/v2/inference/deployments/deployment-456';
+    // TODO: remove .persist() once deployment URL caching is re-enabled (#2681)
     mockDeploymentsList(
       {
         scenarioId: 'foundation-models',
@@ -161,7 +162,7 @@ describe('SapAnthropicBedrockInvoke', () => {
         model: { name: model, version: '1' },
         deploymentUrl: otherUrl
       }
-    );
+    ).persist();
     const client = createClient();
     await client.messages.create(params);
     await client.messages.create({ ...params, model: `${model}:1` });
@@ -218,6 +219,7 @@ describe('SapAnthropicBedrockInvoke', () => {
     mockClientCredentialsGrantCall();
     const customUrl =
       'https://api.ai.example/v2/inference/deployments/custom-123';
+    // TODO: remove .persist() once deployment URL caching is re-enabled (#2681)
     mockDeploymentsList(
       {
         scenarioId: 'foundation-models',
@@ -230,7 +232,7 @@ describe('SapAnthropicBedrockInvoke', () => {
         model: { name: 'custom-claude' },
         deploymentUrl: customUrl
       }
-    );
+    ).persist();
     const client = createClient();
     await client.messages.create({ ...params, model: 'custom-123' });
     await client.messages.create({ ...params, model: 'custom-123' });
@@ -251,7 +253,7 @@ describe('SapAnthropicBedrockInvoke', () => {
     expect(await request.json()).toEqual({
       max_tokens: 32,
       messages: params.messages,
-      anthropic_version: 'bedrock-2023-05-31'
+      anthropic_version: '2026-10-21'
     });
     expect(request.headers.get('authorization')).toBe(`Bearer ${dummyToken}`);
     expect(request.headers.get('ai-resource-group')).toBe('custom-rg');
@@ -263,6 +265,15 @@ describe('SapAnthropicBedrockInvoke', () => {
   });
 
   it('resolves destination tokens for every request', async () => {
+    // TODO: remove extra mock once deployment URL caching is re-enabled (#2681)
+    mockDeploymentsList(
+      {
+        scenarioId: 'foundation-models',
+        executableId: 'aws-bedrock',
+        resourceGroup: 'custom-rg'
+      },
+      defaultDeployment
+    );
     const destination = getMockedAiCoreDestination();
     const client = createClient(destination);
     await client.messages.create(params);
