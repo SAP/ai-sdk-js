@@ -11,6 +11,8 @@ on:
 
 permissions: {}
 
+cache-mode: read
+
 defaults: { run: { shell: bash } }
 
 concurrency:
