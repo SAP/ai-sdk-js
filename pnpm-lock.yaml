@@ -458,13 +458,13 @@ importers:
     devDependencies:
       '@langchain/core':
         specifier: 'catalog:'
-        version: 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+        version: 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
       '@langchain/langgraph':
         specifier: 'catalog:'
-        version: 1.7.6(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7)
+        version: 1.7.6(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7)
       langchain:
         specifier: 'catalog:'
-        version: 1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+        version: 1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -498,8 +498,8 @@ importers:
         specifier: 8.18.2
         version: 8.18.2
       openai:
-        specifier: 7.73.0
-        version: 7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7)
+        specifier: 7.74.0
+        version: 7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7)
       vitest:
         specifier: 5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -637,19 +637,19 @@ importers:
     dependencies:
       '@langchain/classic':
         specifier: 1.0.66
-        version: 1.0.66(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(undici@8.14.1)(ws@8.23.2)
+        version: 1.0.66(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(undici@8.14.1)(ws@8.23.2)
       '@langchain/core':
         specifier: 'catalog:'
-        version: 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+        version: 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
       '@langchain/langgraph':
         specifier: 'catalog:'
-        version: 1.7.6(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7)
+        version: 1.7.6(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7)
       '@langchain/mcp-adapters':
         specifier: 2.0.3
-        version: 2.0.3(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@langchain/langgraph@1.7.6(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7))
+        version: 2.0.3(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@langchain/langgraph@1.7.6(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7))
       '@langchain/textsplitters':
         specifier: 1.0.2
-        version: 1.0.2(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
+        version: 1.0.2(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7)
@@ -667,10 +667,10 @@ importers:
         version: 5.3.0(supports-color@7.2.0)
       langchain:
         specifier: 'catalog:'
-        version: 1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+        version: 1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
       openai:
-        specifier: 7.73.0
-        version: 7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7)
+        specifier: 7.74.0
+        version: 7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7)
       ws:
         specifier: 8.23.2
         version: 8.23.2
@@ -765,46 +765,46 @@ importers:
     dependencies:
       '@sap-ai-sdk/ai-api':
         specifier: canary
-        version: 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/context-registry':
         specifier: canary
-        version: 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/core':
         specifier: canary
-        version: 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/document-grounding':
         specifier: canary
-        version: 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/foundation-models':
         specifier: canary
-        version: 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/langchain':
         specifier: canary
-        version: 2.19.3-20261215011554.0(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(debug@4.4.3(supports-color@7.2.0))(langchain@1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(supports-color@7.2.0)
+        version: 2.19.3-20261216010931.0(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(debug@4.4.3(supports-color@7.2.0))(langchain@1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(supports-color@7.2.0)
       '@sap-ai-sdk/llm-batch':
         specifier: canary
-        version: 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/openai':
         specifier: canary
-        version: 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(supports-color@7.2.0)(ws@8.23.2)
+        version: 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(supports-color@7.2.0)(ws@8.23.2)
       '@sap-ai-sdk/orchestration':
         specifier: canary
-        version: 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/prompt-registry':
         specifier: canary
-        version: 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/rpt':
         specifier: canary
-        version: 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/sample-code':
         specifier: workspace:^
         version: link:../../sample-code
       '@sap-ai-sdk/tabpfn':
         specifier: canary
-        version: 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-ai-sdk/tabular-orchestration':
         specifier: canary
-        version: 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     devDependencies:
       '@types/node':
         specifier: 22.20.8
@@ -2364,23 +2364,23 @@ packages:
   '@rolldown/pluginutils@1.1.1':
     resolution: {integrity: sha512-glFIJDvLNDtJhT9qrMFWLPbvS+skxgt4L0K8Ei2YtnhPysAJnsI7nyxSJxKj4ADeKX0OLjC4ntRkwpLOoS3rwA==}
 
-  '@sap-ai-sdk/ai-api@2.19.3-20261215011554.0':
-    resolution: {integrity: sha512-o7Eg3v6rxjL6h9XlSlKkAYbZqAWS+4uQLtpI3hBD/vk59/qct7ujMJQf0FcsrjayHqx80sCJiuwi2XI4RJ8gAw==}
+  '@sap-ai-sdk/ai-api@2.19.3-20261216010931.0':
+    resolution: {integrity: sha512-TNtxIIUQ5smjGTG9lsJcSFqnCNicm38PB0FQpKQKr63KvshqEqZFz5AyXT8qs0qFxKOtm5Uwq1eeZ+AqFQU5Iw==}
 
-  '@sap-ai-sdk/context-registry@2.19.3-20261215011554.0':
-    resolution: {integrity: sha512-rB0KO5A3sctFLhhvzLHoZeeWpgti634W8jb6DnnU6XujwBW/n1lnXMlDC7PNo/ubQQybLWqQJ+P5fM1xW3OXDA==}
+  '@sap-ai-sdk/context-registry@2.19.3-20261216010931.0':
+    resolution: {integrity: sha512-qdUNE9OTodXFBzC92G3ieSnxvlf+lNEm0prrDWytq1QRsmSWxyHKiKG23GkqCePWUvDbZL1W4UmFHuHUMd3mEA==}
 
-  '@sap-ai-sdk/core@2.19.3-20261215011554.0':
-    resolution: {integrity: sha512-nfKAKdX9q+F423brd6ltIM0b9InLalQ5f0oKL87s5wxpa7hVmoD4FCfX+EJ9U8otn4ws41IFrUAPzP2n/Imt2A==}
+  '@sap-ai-sdk/core@2.19.3-20261216010931.0':
+    resolution: {integrity: sha512-unGlddixLwLrWeB0b6dTnFhIyTkwhG3Q5vBDju/w5lO77n8JK0utZw5+yQA2d9hJzthcRpC22TonaAtlAYjL4Q==}
 
-  '@sap-ai-sdk/document-grounding@2.19.3-20261215011554.0':
-    resolution: {integrity: sha512-htjLCmUTps9I23UHwqSVYddK/4hLM6yqFNY7/re22KFvmx3I3vi26P/NaTgh2ERIHLotLRxDjXXPMW22W8bpng==}
+  '@sap-ai-sdk/document-grounding@2.19.3-20261216010931.0':
+    resolution: {integrity: sha512-yKpQWKnnndDPGP7pj8UVVh2lvmz2vtKM5+aM2G/slydVZNHbkHOvbLQ5AyGLtBeHrLwfdbACL4sV4QgBpznP3g==}
 
-  '@sap-ai-sdk/foundation-models@2.19.3-20261215011554.0':
-    resolution: {integrity: sha512-j6ZhKks02KlBOOkVWJxciYs11UvKbtYoSUDJ70qroqdrHZ4aSuMSoOIcb9SOYFocUzzQjv/6gGkPmescT8ogNw==}
+  '@sap-ai-sdk/foundation-models@2.19.3-20261216010931.0':
+    resolution: {integrity: sha512-goKa5M2SLcAB7+eAAOcsLzxZyv2jIlqpxk+MrpSmVRpV3X0xG8MUrJGhKLob4q2cNEVma4wv5yOCuVfgaQL+dQ==}
 
-  '@sap-ai-sdk/langchain@2.19.3-20261215011554.0':
-    resolution: {integrity: sha512-NDzlu/0/nirrQKf2F0lJWOSqQGTMQiisD2BLZLVuujChg7WdbEiLjEkingZ0UNmaYv28oZecuWWmK/+CRcqrog==}
+  '@sap-ai-sdk/langchain@2.19.3-20261216010931.0':
+    resolution: {integrity: sha512-+s8qxgopWR8n/165upUTt0sgthW4EVn6Fj76BH+4qzLcGCYXeyKMxFk0BO7ed7lN/yBDNqZsga39ObIJDL7Knw==}
     peerDependencies:
       '@langchain/core': ^1.2.13
       langchain: ^1.5.14
@@ -2388,11 +2388,11 @@ packages:
       langchain:
         optional: true
 
-  '@sap-ai-sdk/llm-batch@2.19.3-20261215011554.0':
-    resolution: {integrity: sha512-FA0GMRUzbOePWeKwBXNdArSyIiSV9DWANsUZbMYsZGWv2aKp2kJkH4aLL2FEpt3sKarVWY8RSZ+r5mgd3oWlIg==}
+  '@sap-ai-sdk/llm-batch@2.19.3-20261216010931.0':
+    resolution: {integrity: sha512-aIR8C28DwYRYxxyENJ0A/Xhb3eDxMXBYy/aA987raIK7uhZIHxPa2PaOczE32zc2uq73XuqopiLjFY3Qi+ZUmw==}
 
-  '@sap-ai-sdk/openai@2.19.3-20261215011554.0':
-    resolution: {integrity: sha512-+BrQYm0r819JwW5snAXBvNgsBq1CgPkL/14PYlIiDZbsjzXZRWFkKuKYaCWq/HO1pr4CWMO1xWdE3ACJ6tSgXA==}
+  '@sap-ai-sdk/openai@2.19.3-20261216010931.0':
+    resolution: {integrity: sha512-wvHG4iQmSgo505lcs/0ff6HBaUEcENaPtI/JssHadjxN9Y+8tbZuX07bIICKridPRhr68WkyrezeS2sjDopgLA==}
     peerDependencies:
       openai: ^7.5.0
       ws: ^8.20.0
@@ -2400,20 +2400,20 @@ packages:
       ws:
         optional: true
 
-  '@sap-ai-sdk/orchestration@2.19.3-20261215011554.0':
-    resolution: {integrity: sha512-BXfTsEUCtSOOta8W3dL9ksfE5XNdXCft5BqY5qdrHFRofrdxpAi6LEXNCG3sR06HExbV693om6hTck32yJ5VUA==}
+  '@sap-ai-sdk/orchestration@2.19.3-20261216010931.0':
+    resolution: {integrity: sha512-sgDTIcgD77cfldN+65CUiGZ9MRs1B+0fNuXbRCM89qPs9dY6y33HS7t8fBQtsbV6eT0CfrEt/YxaUCMtdK0pFQ==}
 
-  '@sap-ai-sdk/prompt-registry@2.19.3-20261215011554.0':
-    resolution: {integrity: sha512-hVuXY5by/1xEIcgyXjDWXg427hIy4COecEcUdh/s0E9uTLnFe6u6M3AWxHV8xAEDrj2ZG0oL5FTOQjwX9VP4kg==}
+  '@sap-ai-sdk/prompt-registry@2.19.3-20261216010931.0':
+    resolution: {integrity: sha512-7HxKmgnI+FbHchLMBfIKdOpCoVxJZdJ5c1RO8DsoeQE/vLz0YGuW5oGaUOLgN4DBQRLMLk7JxyQsDYpRhgV1rA==}
 
-  '@sap-ai-sdk/rpt@2.19.3-20261215011554.0':
-    resolution: {integrity: sha512-YZlrkIGlMMq8NKScAbJNfL96OdE7VNw0ez5E3igQaJlywJOky5VWk0n3wtvPN1ixtZ6vZ+YfCb7N7t8eqh1TaQ==}
+  '@sap-ai-sdk/rpt@2.19.3-20261216010931.0':
+    resolution: {integrity: sha512-ES8w42C7yXQy93BQoXYdbvWOz8snX5eboBZ2wxmAy86mWn+tF9beJT+JAco8pareEnZGfME5lavWTiXHjN00qg==}
 
-  '@sap-ai-sdk/tabpfn@2.19.3-20261215011554.0':
-    resolution: {integrity: sha512-j/oo9yiUbo//3b0lg5UECOCLQv3mSkqWTxKCrpW3cYTtvEWualPndOvHA/Uj4G4KSAAUmRuHMsGYMW86AbyxZA==}
+  '@sap-ai-sdk/tabpfn@2.19.3-20261216010931.0':
+    resolution: {integrity: sha512-DPv2KlRkBwh8L3piS+C1b2RAV0pbe4vzVN3CkQfZoRU0yNA2eW4DsaFAw4qXB4DrqMvJrhIyk/oGE/H4D7ZecA==}
 
-  '@sap-ai-sdk/tabular-orchestration@2.19.3-20261215011554.0':
-    resolution: {integrity: sha512-qDttEaSfnX/Cz0H6vE8+Gxb31Io5yswUyrpzl2ajdIGFO2hRH/ASx87UgWunLLrbKDEiYf1CEGHxAkN5O3vjgA==}
+  '@sap-ai-sdk/tabular-orchestration@2.19.3-20261216010931.0':
+    resolution: {integrity: sha512-ilpohcPsqCRl7cudzbcraqG1CYT0yKxa2NHlLjFsrktgJuygV0RhXxXnw/ywpGlJd5pimmNqPndRvtrVj6fWsQ==}
 
   '@sap-cloud-sdk/connectivity@4.10.0':
     resolution: {integrity: sha512-VRVHVVlOtd8Br4D+eVjIat+z4V4FRN3m3AGSvoIObcKGViknlyGHRCxqHrfg/Gl6uT+2WDifrVTf9/rZgvbtBA==}
@@ -4082,8 +4082,8 @@ packages:
   one-time@1.0.0:
     resolution: {integrity: sha512-5DXOiRKwuSEcQ/l0kGCF6Q3jcADFv5tSmRaJck/OqkVFcOzutB134KRSfF0xDrL39MNnqxbHBbUUcjZIhTgb2g==}
 
-  openai@7.73.0:
-    resolution: {integrity: sha512-Tf1CCqiqCPKcBH+jImoXRZZWvBDX1g2Y6+V1+MFlI604IYbV7U5qHc2Aad7Vew/FXBsVNbRdF8Uk/c9DmjF1tA==}
+  openai@7.74.0:
+    resolution: {integrity: sha512-oXCaHYpjeG8YjWS6IwO885iX3895x+b7Dfbo2McTyuhMVjPJVvhy8ptjk3jlVYjRE8Pw6Z19UoDhtLfimzrQww==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@aws-sdk/credential-provider-node': '>=3.972.0 <4'
@@ -5311,11 +5311,11 @@ snapshots:
       '@jsonjoy.com/codegen': 17.67.0(tslib@2.9.1)
       tslib: 2.9.1
 
-  '@langchain/classic@1.0.66(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(undici@8.14.1)(ws@8.23.2)':
+  '@langchain/classic@1.0.66(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(undici@8.14.1)(ws@8.23.2)':
     dependencies:
-      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
-      '@langchain/openai': 1.8.8(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(undici@8.14.1)(ws@8.23.2)
-      '@langchain/textsplitters': 1.0.2(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
+      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/openai': 1.8.8(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(undici@8.14.1)(ws@8.23.2)
+      '@langchain/textsplitters': 1.0.2(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
       handlebars: 4.7.10
       js-yaml: 5.5.0
       jsonpointer: 5.0.1
@@ -5323,7 +5323,7 @@ snapshots:
       yaml: 2.9.1
       zod: 4.6.7
     optionalDependencies:
-      langsmith: 0.14.3(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      langsmith: 0.14.3(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
       - '@modelcontextprotocol/sdk'
@@ -5337,12 +5337,12 @@ snapshots:
       - undici
       - ws
 
-  '@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)':
+  '@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)':
     dependencies:
       '@cfworker/json-schema': 4.1.7
       '@standard-schema/spec': 1.1.0
       js-tiktoken: 1.0.21
-      langsmith: 0.14.3(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      langsmith: 0.14.3(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
       mustache: 4.2.0
       p-queue: 6.6.2
       zod: 4.6.7
@@ -5354,23 +5354,23 @@ snapshots:
       - openai
       - ws
 
-  '@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))':
+  '@langchain/langgraph-checkpoint@1.2.3(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))':
     dependencies:
-      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
 
-  '@langchain/langgraph-sdk@1.17.0(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))':
+  '@langchain/langgraph-sdk@1.17.0(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))':
     dependencies:
-      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
       '@langchain/protocol': 0.0.21
       '@types/json-schema': 7.0.15
       p-queue: 9.3.5
       p-retry: 7.1.1
 
-  '@langchain/langgraph@1.7.6(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7)':
+  '@langchain/langgraph@1.7.6(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7)':
     dependencies:
-      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
-      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
-      '@langchain/langgraph-sdk': 1.17.0(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
+      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
+      '@langchain/langgraph-sdk': 1.17.0(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
       '@langchain/protocol': 0.0.21
       '@standard-schema/spec': 1.1.0
       zod: 4.6.7
@@ -5378,19 +5378,19 @@ snapshots:
       - react
       - react-dom
 
-  '@langchain/mcp-adapters@2.0.3(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@langchain/langgraph@1.7.6(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7))':
+  '@langchain/mcp-adapters@2.0.3(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@langchain/langgraph@1.7.6(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7))':
     dependencies:
-      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
-      '@langchain/langgraph': 1.7.6(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7)
+      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/langgraph': 1.7.6(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7)
       '@modelcontextprotocol/client': 2.4.0
       '@modelcontextprotocol/core': 2.4.0
       zod: 4.6.7
 
-  '@langchain/openai@1.8.8(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(undici@8.14.1)(ws@8.23.2)':
+  '@langchain/openai@1.8.8(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(undici@8.14.1)(ws@8.23.2)':
     dependencies:
-      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
       js-tiktoken: 1.0.21
-      openai: 7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7)
+      openai: 7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7)
       zod: 4.6.7
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
@@ -5402,9 +5402,9 @@ snapshots:
 
   '@langchain/protocol@0.0.21': {}
 
-  '@langchain/textsplitters@1.0.2(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))':
+  '@langchain/textsplitters@1.0.2(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))':
     dependencies:
-      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
       js-tiktoken: 1.0.21
 
   '@manypkg/find-root@3.1.0':
@@ -6102,23 +6102,23 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.1': {}
 
-  '@sap-ai-sdk/ai-api@2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/ai-api@2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/core': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/util': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/context-registry@2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/context-registry@2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/core': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/core@2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/core@2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/http-client': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
@@ -6128,17 +6128,17 @@ snapshots:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/document-grounding@2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/document-grounding@2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/core': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/foundation-models@2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/foundation-models@2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/ai-api': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/core': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/ai-api': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/http-client': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/util': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
@@ -6146,64 +6146,64 @@ snapshots:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/langchain@2.19.3-20261215011554.0(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(debug@4.4.3(supports-color@7.2.0))(langchain@1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(supports-color@7.2.0)':
+  '@sap-ai-sdk/langchain@2.19.3-20261216010931.0(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(debug@4.4.3(supports-color@7.2.0))(langchain@1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(supports-color@7.2.0)':
     dependencies:
-      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
-      '@sap-ai-sdk/ai-api': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/core': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/foundation-models': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/orchestration': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@sap-ai-sdk/ai-api': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/foundation-models': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/orchestration': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/util': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     optionalDependencies:
-      langchain: 1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      langchain: 1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/llm-batch@2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/llm-batch@2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/core': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/openai@2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(supports-color@7.2.0)(ws@8.23.2)':
+  '@sap-ai-sdk/openai@2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(supports-color@7.2.0)(ws@8.23.2)':
     dependencies:
-      '@sap-ai-sdk/ai-api': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/core': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/ai-api': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/util': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      openai: 7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7)
+      openai: 7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7)
     optionalDependencies:
       ws: 8.23.2
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/orchestration@2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/orchestration@2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/ai-api': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/core': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/prompt-registry': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/ai-api': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/prompt-registry': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/util': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       yaml: 2.9.1
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/prompt-registry@2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/prompt-registry@2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/core': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       zod: 4.6.7
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/rpt@2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/rpt@2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/ai-api': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/core': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/ai-api': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/http-client': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/util': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
@@ -6211,20 +6211,20 @@ snapshots:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/tabpfn@2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/tabpfn@2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/ai-api': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/core': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/ai-api': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/http-client': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@sap-ai-sdk/tabular-orchestration@2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@sap-ai-sdk/tabular-orchestration@2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
-      '@sap-ai-sdk/ai-api': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@sap-ai-sdk/core': 2.19.3-20261215011554.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/ai-api': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@sap-ai-sdk/core': 2.19.3-20261216010931.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/connectivity': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@sap-cloud-sdk/http-client': 4.10.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
@@ -7439,12 +7439,12 @@ snapshots:
 
   kuler@2.0.0: {}
 
-  langchain@1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2):
+  langchain@1.6.9(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2):
     dependencies:
-      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
-      '@langchain/langgraph': 1.7.6(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7)
-      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
-      langsmith: 0.14.3(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/core': 1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
+      '@langchain/langgraph': 1.7.6(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))(zod@4.6.7)
+      '@langchain/langgraph-checkpoint': 1.2.3(@langchain/core@1.5.1(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2))
+      langsmith: 0.14.3(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2)
       zod: 4.6.7
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
@@ -7456,13 +7456,13 @@ snapshots:
       - react-dom
       - ws
 
-  langsmith@0.14.3(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2):
+  langsmith@0.14.3(@modelcontextprotocol/sdk@1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7))(@opentelemetry/api@1.10.0)(openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7))(ws@8.23.2):
     dependencies:
       p-queue: 6.6.2
     optionalDependencies:
       '@modelcontextprotocol/sdk': 1.32.2(@cfworker/json-schema@4.1.7)(supports-color@7.2.0)(zod@4.6.7)
       '@opentelemetry/api': 1.10.0
-      openai: 7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7)
+      openai: 7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7)
       ws: 8.23.2
 
   lightningcss-android-arm64@1.33.0:
@@ -7775,7 +7775,7 @@ snapshots:
     dependencies:
       fn.name: 1.1.0
 
-  openai@7.73.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7):
+  openai@7.74.0(undici@8.14.1)(ws@8.23.2)(zod@4.6.7):
     optionalDependencies:
       undici: 8.14.1
       ws: 8.23.2
