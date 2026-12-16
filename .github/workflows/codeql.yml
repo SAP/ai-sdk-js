@@ -39,13 +39,13 @@ jobs:
     timeout-minutes: ${{ (matrix.language == 'swift' && 120) || 360 }}
     permissions:
       # required for all workflows
-      security-events: write
+      security-events: write # Required to upload CodeQL analysis results.
 
       # required to fetch internal or private CodeQL packs
-      packages: read
+      packages: read # Required to fetch internal or private CodeQL packs.
 
       # only required for workflows in private repositories
-      actions: read
+      actions: read # Required to inspect workflow runs in private repositories.
       contents: read
 
     strategy:

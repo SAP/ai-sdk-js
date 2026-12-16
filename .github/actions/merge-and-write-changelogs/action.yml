@@ -5,4 +5,6 @@ runs:
   steps:
     - name: Run merge-and-write-changelogs
       shell: bash
-      run: node ${{ github.action_path }}/index.ts
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: node "$ACTION_PATH/index.ts"

@@ -1,4 +1,7 @@
 rules:
+  # TODO: Enable once workflow secrets have been moved to GitHub environments.
+  secrets-outside-env:
+    disable: true
   # already following SAP policies
   dependabot-cooldown:
     config:

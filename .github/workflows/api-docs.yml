@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   docs:
+    name: Generate API documentation
     timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:

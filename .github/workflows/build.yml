@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   test:
+    name: Test
     timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
@@ -64,6 +65,7 @@ jobs:
         wait: test-type
 
   checks:
+    name: Checks
     timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:

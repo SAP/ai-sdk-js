@@ -19,11 +19,12 @@ concurrency:
 
 jobs:
   check-pr:
+    name: Check PR
     timeout-minutes: 10
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read
+      pull-requests: read # Required to collect the PR's changed files.
     steps:
       - uses: $/.github/actions/setup
         with:

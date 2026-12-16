@@ -28,7 +28,7 @@ runs:
         repository: SAP/ai-sdk
         path: ai-sdk
         token: ${{ inputs.token }}
-        persist-credentials: true
+        persist-credentials: true # zizmor: ignore[artipacked] Required to push API docs; checkout removes credentials during post-job cleanup.
 
     - name: Copy API docs
       shell: bash
@@ -52,14 +52,11 @@ runs:
       if: steps.check-changes.outputs.docs == 'true'
       shell: bash
       env:
-        GH_TOKEN: ${{ inputs.token }}
         BOT_EMAIL: ${{ inputs.bot-email }}
         BOT_NAME: ${{ inputs.bot-name }}
         MAJOR_VERSION: ${{ steps.version.outputs.major-version }}
         BRANCH_NAME: docs/api-update-v${{ steps.version.outputs.major-version }}-${{ github.run_id }}
       run: |
-        gh auth setup-git
-
         cd ai-sdk
         git config user.email "$BOT_EMAIL"
         git config user.name "$BOT_NAME"
