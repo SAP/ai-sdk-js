@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@sap-ai-sdk/ai-api": "canary",
+    "@sap-ai-sdk/anthropic": "workspace:^",
     "@sap-ai-sdk/context-registry": "canary",
     "@sap-ai-sdk/core": "canary",
     "@sap-ai-sdk/document-grounding": "canary",

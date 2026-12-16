@@ -134,6 +134,16 @@ export {
 } from './openai.ts';
 
 export {
+  createMessage as anthropicMessages,
+  streamMessage as anthropicMessagesStream,
+  createHaikuMessageWithThinking as anthropicHaikuThinking,
+  createHaikuStructuredMessage as anthropicHaikuStructuredOutput,
+  createHaikuToolUseMessages as anthropicHaikuToolUse,
+  runHaikuToolRunner as anthropicHaikuToolRunner,
+  createHaikuCachedMessages as anthropicHaikuPromptCaching
+} from './anthropic.ts';
+
+export {
   listDataDestinations,
   createTabularArtifact,
   deleteTabularArtifact,
