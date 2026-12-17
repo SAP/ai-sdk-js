@@ -81,8 +81,6 @@ jobs:
     if: needs.verify-release.outputs.version != ''
     runs-on: ubuntu-latest
     needs: [verify-release]
-    outputs:
-      pr-number: ${{ steps.docs-pr.outputs.pr-number || steps.open-pr.outputs.result }}
     permissions:
       contents: read
     steps:
@@ -166,7 +164,6 @@ jobs:
           git commit -m "Update JS release notes for $VERSION"
           git push --force -u origin "$BRANCH_NAME"
       - name: Open release notes PR
-        id: open-pr
         if: steps.docs-pr.outputs.pr-number == ''
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
@@ -183,14 +180,13 @@ jobs:
               body: 'Auto-created by draft-release workflow.'
             });
             core.info(`Release notes PR: ${pr.html_url}`);
-            return pr.number;
 
   draft-github-release:
     timeout-minutes: 30
     name: Create Draft GitHub Release
     if: needs.verify-release.outputs.version != ''
     runs-on: ubuntu-latest
-    needs: [verify-release, release-notes]
+    needs: [verify-release]
     permissions:
       contents: read
     steps:
@@ -215,23 +211,11 @@ jobs:
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
           VERSION: ${{ needs.verify-release.outputs.version }}
           RELEASE_COMMIT: ${{ needs.verify-release.outputs.commit }}
-          RELEASE_PR_NUMBER: ${{ github.event.pull_request.number }}
-          DOCS_PR_NUMBER: ${{ needs.release-notes.outputs.pr-number }}
           CHANGELOG: ${{ steps.get-changelog.outputs.changelog }}
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
-            const { APP_SLUG, VERSION, RELEASE_COMMIT, RELEASE_PR_NUMBER, DOCS_PR_NUMBER, CHANGELOG } = process.env;
-            const releasePrNumber = Number(RELEASE_PR_NUMBER);
-            const docsPrNumber = Number(DOCS_PR_NUMBER);
-            if (![releasePrNumber, docsPrNumber].every(number => Number.isSafeInteger(number) && number > 0)) {
-              throw new Error('Release and docs PR numbers are required before creating a draft.');
-            }
-            const metadata = `<!-- sap-ai-sdk-DO_NOT_REMOVE: release-pr=${releasePrNumber} docs-pr=${docsPrNumber} -->`;
-            const metadataPattern = new RegExp(
-              `<!--\\s*sap-ai-sdk-DO_NOT_REMOVE:\\s*release-pr=${releasePrNumber}\\s+docs-pr=${docsPrNumber}\\s*-->`,
-              'g'
-            );
+            const { APP_SLUG, VERSION, RELEASE_COMMIT, CHANGELOG } = process.env;
             const tag = `v${VERSION}`;
             const releases = await github.paginate(github.rest.repos.listReleases, {
               ...context.repo, per_page: 100
@@ -239,7 +223,7 @@ jobs:
             const existing = releases.filter(release => release.tag_name === tag);
             if (existing.length) {
               const release = existing[0];
-              if (existing.length !== 1 || release.author.type !== 'Bot' || release.author.login !== `${APP_SLUG}[bot]` || release.target_commitish !== RELEASE_COMMIT || [...(release.body ?? '').matchAll(metadataPattern)].length !== 1) {
+              if (existing.length !== 1 || release.author.type !== 'Bot' || release.author.login !== `${APP_SLUG}[bot]` || release.target_commitish !== RELEASE_COMMIT) {
                 throw new Error('Existing release is ambiguous or does not match the configured App and release commit.');
               }
               core.info(`Release ${tag} already exists; leaving it unchanged.`);
@@ -247,5 +231,5 @@ jobs:
             }
             await github.rest.repos.createRelease({
               ...context.repo, tag_name: tag, target_commitish: RELEASE_COMMIT,
-              name: tag, body: `${CHANGELOG}\n\n${metadata}`, draft: true
+              name: tag, body: CHANGELOG, draft: true
             });
