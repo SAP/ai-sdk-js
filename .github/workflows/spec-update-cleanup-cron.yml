@@ -7,12 +7,16 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: spec-update-cleanup-cron
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   find-stale-branches:
+    timeout-minutes: 15
     name: 'Find stale spec-update branches'
     runs-on: ubuntu-latest
     outputs:

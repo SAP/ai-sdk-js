@@ -10,6 +10,7 @@ packages:
   - packages/orchestration
   - packages/prompt-registry
   - packages/rpt
+  - packages/tabpfn
   - packages/tabular-orchestration
   - sample-cap
   - sample-code
@@ -36,6 +37,7 @@ versioning:
       - '@sap-ai-sdk/orchestration'
       - '@sap-ai-sdk/prompt-registry'
       - '@sap-ai-sdk/rpt'
+      - '@sap-ai-sdk/tabpfn'
       - '@sap-ai-sdk/tabular-orchestration'
   ignore:
     - '@sap-ai-sdk/sample-code'
@@ -55,10 +57,6 @@ allowBuilds:
   better-sqlite3: false
   esbuild: false
   unrs-resolver: false
-
-permissions:
-  dotenv:
-    skills: false
 
 # Fix/investigate: does not work as expected because checkout action uses detached HEAD
 # gitBranchLockfile: true
@@ -83,15 +81,7 @@ blockExoticSubdeps: true
 minimumReleaseAge: 5760
 minimumReleaseAgeExclude:
   - '@sap-ai-sdk/*'
-  - '@tsrs/darwin-arm64@7.1.0-beta.tsrs5'
-  - '@tsrs/darwin-x64@7.1.0-beta.tsrs5'
-  - '@tsrs/linux-arm64-gnu@7.1.0-beta.tsrs5'
-  - '@tsrs/linux-arm64-musl@7.1.0-beta.tsrs5'
-  - '@tsrs/linux-x64-gnu@7.1.0-beta.tsrs5'
-  - '@tsrs/linux-x64-musl@7.1.0-beta.tsrs5'
-  - '@tsrs/win32-arm64@7.1.0-beta.tsrs5'
-  - '@tsrs/win32-x64@7.1.0-beta.tsrs5'
-  - tsrs@7.1.0-beta.tsrs5
+  - cross-spawn@7.1.0
   # Add minimum age exceptions for audit issues here
   # - sample-package@0.1.0
 shellEmulator: true
@@ -99,7 +89,6 @@ trustPolicy: no-downgrade
 trustPolicyExclude:
   - 'picomatch@4.0.5'
   - 'undici-types@6.21.0'
-  - tsrs # https://github.com/oxc-project/tsrs/issues/945
 trustPolicyIgnoreAfter: 131400 # 3 months
 
 # deuplicate dep resolution where possible
@@ -108,3 +97,7 @@ dedupeInjectedDeps: true
 dedupePeerDependents: true
 lockfile:
   includeResolutionSettings: true
+patchedDependencies:
+  # Multiple request body media types: https://github.com/SAP/cloud-sdk-js/pull/7040
+  # Remove once the upstream generator release includes this change.
+  '@sap-cloud-sdk/openapi-generator@4.10.0': patches/@sap-cloud-sdk__openapi-generator@4.10.0.patch

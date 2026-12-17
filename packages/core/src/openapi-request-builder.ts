@@ -1,4 +1,5 @@
 import { OpenApiRequestBuilder as CloudSDKOpenApiRequestBuilder } from '@sap-cloud-sdk/openapi';
+import { pickValueIgnoreCase } from '@sap-cloud-sdk/util';
 
 import { executeRequest } from './http-client.ts';
 
@@ -64,6 +65,20 @@ export class OpenApiRequestBuilder<
     }
     throw new Error(
       'Could not access response data. Response was not an axios response.'
+    );
+  }
+
+  /**
+   * The `AI-Resource-Group` header configured on this request, if any. Used by the polling helpers
+   * to inherit the trigger's resource group for automatic `Location` polling.
+   * @returns The resource group, or undefined when none is set.
+   * @internal
+   */
+  async resourceGroup(): Promise<string | undefined> {
+    const { headers } = await this.requestConfig();
+    return (
+      pickValueIgnoreCase(headers?.custom, 'ai-resource-group') ??
+      pickValueIgnoreCase(headers?.requestConfig, 'ai-resource-group')
     );
   }
 }

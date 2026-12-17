@@ -1,6 +1,6 @@
 {
   "name": "@sap-ai-sdk/langchain",
-  "version": "2.18.0",
+  "version": "2.19.2",
   "description": "",
   "keywords": [
     "langchain",
@@ -57,13 +57,13 @@
   "devDependencies": {
     "@langchain/core": "catalog:",
     "@langchain/langgraph": "catalog:",
-    "@langchain/openai": "1.8.4",
+    "@langchain/openai": "1.8.8",
     "langchain": "catalog:",
     "zod": "catalog:"
   },
   "peerDependencies": {
     "@langchain/core": "^1.2.13",
-    "@langchain/openai": "^1.8.4",
+    "@langchain/openai": "^1.8.8",
     "langchain": "^1.5.14"
   },
   "peerDependenciesMeta": {

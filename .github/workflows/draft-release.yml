@@ -6,17 +6,25 @@ on:
 
 permissions: {}
 
-defaults:
-  run:
-    shell: bash
+cache-mode: none
+
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: draft-release
+  cancel-in-progress: false
+  queue: max
 
 jobs:
   draft-github-release:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: $/.github/actions/setup
+        with:
+          package-manager-cache: false
       - name: Get Changelog
         id: get-changelog
         uses: ./.github/actions/get-changelog # zizmor: ignore[self-repository]

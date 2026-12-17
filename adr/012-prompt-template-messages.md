@@ -54,7 +54,7 @@ And by default each orchestration module treats the `messages_history` field the
 Tool calling introduces a third constraint.
 The Orchestration Service expects Tool Results to be supplied through the `prompt.template` array.
 The templating engine processes `role: tool` message content as template text, which causes a server-side error when a Tool Result's output contains `{{?placeholder}}`-style patterns.
-This is tracked in [llm-orchestration#3612](https://github.tools.sap/AI/llm-orchestration/issues/3612).
+This is tracked in an internal issue of the llm-orchestration service (#3612).
 The fix is acknowledged but not yet committed, and there is no workaround.
 
 ## Decision

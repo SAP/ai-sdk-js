@@ -2,6 +2,7 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { API } from 'tsrs/async';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 import { checkApiOfPackage } from './index.ts';
@@ -10,9 +11,6 @@ let packageDirectory: string;
 
 beforeEach(async () => {
   packageDirectory = await mkdtemp(join(tmpdir(), 'public-api-test-'));
-  vi.spyOn(process, 'exit').mockImplementation(() => {
-    throw new Error('Public API check failed.');
-  });
   vi.stubEnv('INPUT_FORCE_INTERNAL_EXPORTS', 'false');
   vi.stubEnv('INPUT_IGNORED_PATH_PATTERN', '');
 });
@@ -57,5 +55,6 @@ it('checks a subpath using its source directory without excluding sibling root e
     )
   );
 
-  await expect(checkApiOfPackage(packageDirectory)).resolves.toBeUndefined();
+  await using api = new API({ cwd: packageDirectory });
+  await expect(checkApiOfPackage(api, packageDirectory)).resolves.toBe(true);
 });

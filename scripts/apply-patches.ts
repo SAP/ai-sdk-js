@@ -24,6 +24,7 @@ if (!rootDir) {
 
 const baseDir = (await realpath(join(import.meta.dirname, '..'))) + sep;
 const canonicalPatchDir = await realpath(join(rootDir, 'patches')).catch(
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- explicit undefined is the "missing patches dir -> treat as absent" fallback consumed by the guard below
   () => undefined
 );
 if (!canonicalPatchDir || !canonicalPatchDir.startsWith(baseDir)) {

@@ -51,18 +51,18 @@ runs:
         PR_MERGEABLE=$(jq -r '.mergeable' <<< "$PR_JSON")
         PR_DECISION=$(jq -r '.reviewDecision' <<< "$PR_JSON")
 
-        echo "PR_NUMBER=$PR_NUMBER" >> $GITHUB_OUTPUT
+        echo "PR_NUMBER=$PR_NUMBER" >> "$GITHUB_OUTPUT"
         echo "[DEBUG] PR #$PR_NUMBER (in ${INPUTS_REPO}) is mergeable: $PR_MERGEABLE with decision $PR_DECISION"
 
         if [[ "$PR_DECISION" != "APPROVED" ]]; then
           echo "PR #$PR_NUMBER (in ${INPUTS_REPO}) has not been approved."
-          echo "RESULT=false" >> $GITHUB_OUTPUT
+          echo "RESULT=false" >> "$GITHUB_OUTPUT"
           exit 0
         fi
 
         if [[ "$PR_MERGEABLE" != "MERGEABLE" ]]; then
           echo "PR #$PR_NUMBER (in ${INPUTS_REPO}) is not mergeable (i.e. there are conflicts)."
-          echo "RESULT=false" >> $GITHUB_OUTPUT
+          echo "RESULT=false" >> "$GITHUB_OUTPUT"
           exit 0
         fi
 
@@ -98,7 +98,7 @@ runs:
         if [[ -n "$FAILED_CHECK_RUNS" ]]; then
           echo "PR #$PR_NUMBER (in ${INPUTS_REPO}) contains failed check runs: "
           echo "$FAILED_CHECK_RUNS"
-          echo "RESULT=false" >> $GITHUB_OUTPUT
+          echo "RESULT=false" >> "$GITHUB_OUTPUT"
           exit 0
         fi
 
@@ -107,11 +107,11 @@ runs:
         if [[ -n "$FAILED_CONTEXT_CHECKS" ]]; then
           echo "PR #$PR_NUMBER (in ${INPUTS_REPO}) contains failed context checks: "
           echo "$FAILED_CONTEXT_CHECKS"
-          echo "RESULT=false" >> $GITHUB_OUTPUT
+          echo "RESULT=false" >> "$GITHUB_OUTPUT"
           exit 0
         fi
 
-        echo "RESULT=true" >> $GITHUB_OUTPUT
+        echo "RESULT=true" >> "$GITHUB_OUTPUT"
       shell: bash
 
     - name: 'Fail If PR Is Not Mergeable'

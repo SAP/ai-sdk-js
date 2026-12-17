@@ -86,6 +86,13 @@ export {
 } from './document-grounding.ts';
 
 export {
+  createCollectionAndWait,
+  runPipelineAndWait,
+  createDataDestinationAndWait,
+  deleteDataDestinationAndWait
+} from './polling.ts';
+
+export {
   createPromptTemplate,
   deletePromptTemplate
 } from './prompt-registry.ts';
@@ -99,6 +106,16 @@ export {
   predictWithSchemaResilient,
   predictWithTopK
 } from './rpt.ts';
+
+export {
+  predictClassification,
+  predictRegression,
+  predictRegressionQuantiles,
+  predictFiles,
+  predictResilient,
+  predictWithStringFeatures,
+  stringFeaturesData
+} from './tabpfn.ts';
 
 export {
   listBatches,

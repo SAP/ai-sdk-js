@@ -4,6 +4,8 @@ import { AIMessage, AIMessageChunk } from '@langchain/core/messages';
 import { toJsonSchema } from '@langchain/core/utils/json_schema';
 import { isInteropZodSchema } from '@langchain/core/utils/types';
 
+import { isMessageOfType } from '../message.ts';
+
 import type {
   AzureOpenAiChatCompletionParameters,
   AzureOpenAiChatCompletionStreamChunkResponse
@@ -271,24 +273,22 @@ function mapSystemMessageToAzureOpenAiSystemMessage(
 function mapBaseMessageToAzureOpenAiChatMessage(
   message: BaseMessage
 ): AzureOpenAiChatCompletionRequestMessage {
-  switch (message.type) {
-    case 'ai':
-      return mapAiMessageToAzureOpenAiAssistantMessage(message as AIMessage);
-    case 'human':
-      return mapHumanMessageToAzureOpenAiUserMessage(message as HumanMessage);
-    case 'system':
-      return mapSystemMessageToAzureOpenAiSystemMessage(
-        message as SystemMessage
-      );
-    case 'function':
-      return mapFunctionMessageToAzureOpenAiFunctionMessage(
-        message as FunctionMessage
-      );
-    case 'tool':
-      return mapToolMessageToAzureOpenAiToolMessage(message as ToolMessage);
-    default:
-      throw new Error(`Unsupported message type: ${message.type}`);
+  if (isMessageOfType(message, 'ai')) {
+    return mapAiMessageToAzureOpenAiAssistantMessage(message);
   }
+  if (isMessageOfType(message, 'human')) {
+    return mapHumanMessageToAzureOpenAiUserMessage(message);
+  }
+  if (isMessageOfType(message, 'system')) {
+    return mapSystemMessageToAzureOpenAiSystemMessage(message);
+  }
+  if (isMessageOfType(message, 'function')) {
+    return mapFunctionMessageToAzureOpenAiFunctionMessage(message);
+  }
+  if (isMessageOfType(message, 'tool')) {
+    return mapToolMessageToAzureOpenAiToolMessage(message);
+  }
+  throw new Error(`Unsupported message type: ${message.type}`);
 }
 
 /**
