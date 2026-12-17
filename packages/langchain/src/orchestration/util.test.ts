@@ -1,4 +1,5 @@
 import { OrchestrationStreamChunkResponse } from '@sap-ai-sdk/orchestration';
+import { createLogger } from '@sap-cloud-sdk/util';
 
 import {
   AIMessage,
@@ -7,6 +8,8 @@ import {
   HumanMessage,
   SystemMessage,
   ToolMessage,
+  mapChatMessagesToStoredMessages,
+  mapStoredMessagesToChatMessages,
   type ToolMessageFields
 } from '@langchain/core/messages';
 
@@ -29,11 +32,12 @@ import type {
   MessageToolCall,
   ToolCallChunk as OrchestrationToolCallChunk,
   CompletionPostResponseStreaming,
+  ErrorStreaming,
   FunctionObject,
+  ReasoningBlock,
   TokenUsage
 } from '@sap-ai-sdk/orchestration/internal.js';
 
-import type { OrchestrationMessage } from './orchestration-message.ts';
 import type { ToolCallChunk } from '@langchain/core/messages/tool';
 
 describe('mapLangChainMessagesToOrchestrationMessages', () => {
@@ -156,6 +160,85 @@ describe('mapBaseMessageToChatMessage', () => {
     });
   });
 
+  it('should round-trip reasoning_content from additional_kwargs into AssistantChatMessage', () => {
+    const rawBlocks = [{ content: 'Let me think.', signature: 'sig123' }];
+    const aiMessage = new AIMessage({
+      content: [
+        { type: 'reasoning', reasoning: 'Let me think.' },
+        { type: 'text', text: 'The answer is 42.' }
+      ],
+      additional_kwargs: { reasoning_content: rawBlocks }
+    });
+
+    const result = mapLangChainMessagesToOrchestrationMessages([aiMessage]);
+
+    expect(result[0]).toEqual({
+      role: 'assistant',
+      content: 'The answer is 42.',
+      reasoning_content: rawBlocks
+    });
+  });
+
+  it('does not forward reasoning from content and warns when additional_kwargs has none', () => {
+    const logger = createLogger({
+      package: 'langchain',
+      messageContext: 'orchestration-util'
+    });
+    const warnSpy = vi.spyOn(logger, 'warn');
+
+    const aiMessage = new AIMessage({
+      content: [
+        { type: 'reasoning', reasoning: 'Thinking hard.' },
+        { type: 'text', text: 'Result.' }
+      ]
+    });
+
+    const result = mapLangChainMessagesToOrchestrationMessages([aiMessage]);
+
+    expect(result[0]).toEqual({
+      role: 'assistant',
+      content: 'Result.'
+    });
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Reasoning blocks found in message content')
+    );
+    warnSpy.mockRestore();
+  });
+
+  it('does not warn when reasoning is provided via additional_kwargs', () => {
+    const logger = createLogger({
+      package: 'langchain',
+      messageContext: 'orchestration-util'
+    });
+    const warnSpy = vi.spyOn(logger, 'warn');
+
+    const aiMessage = new AIMessage({
+      content: [
+        { type: 'reasoning', reasoning: 'Let me think.' },
+        { type: 'text', text: 'The answer is 42.' }
+      ],
+      additional_kwargs: {
+        reasoning_content: [{ content: 'Let me think.', signature: 'sig123' }]
+      }
+    });
+
+    mapLangChainMessagesToOrchestrationMessages([aiMessage]);
+
+    expect(warnSpy).not.toHaveBeenCalled();
+    warnSpy.mockRestore();
+  });
+
+  it('should not include reasoning_content when AIMessage has no reasoning', () => {
+    const aiMessage = new AIMessage('Plain answer.');
+
+    const result = mapLangChainMessagesToOrchestrationMessages([aiMessage]);
+
+    expect(result[0]).toEqual({
+      role: 'assistant',
+      content: 'Plain answer.'
+    });
+  });
+
   it('should map ToolMessage to ChatMessage with tool role', () => {
     const toolMessage = new ToolMessage('Tool message content', 'tool_call_id');
     const result = mapLangChainMessagesToOrchestrationMessages([toolMessage]);
@@ -196,7 +279,7 @@ describe('mapBaseMessageToChatMessage', () => {
     const toolMessage = new ToolMessage({
       content: undefined,
       tool_call_id: 'tool_call_id'
-    } as ToolMessageFields);
+    });
     const result = mapLangChainMessagesToOrchestrationMessages([toolMessage]);
     expect(result[0]).toEqual({
       role: 'tool',
@@ -209,7 +292,7 @@ describe('mapBaseMessageToChatMessage', () => {
     const toolMessage = new ToolMessage({
       content: {} as unknown as ToolMessageFields['content'],
       tool_call_id: 'tool_call_id'
-    } as ToolMessageFields);
+    });
     const result = mapLangChainMessagesToOrchestrationMessages([toolMessage]);
     expect(result[0]).toEqual({
       role: 'tool',
@@ -246,7 +329,7 @@ describe('mapBaseMessageToChatMessage', () => {
         }
       ],
       tool_call_id: 'tool_call_id'
-    } as any);
+    });
 
     expect(() =>
       mapLangChainMessagesToOrchestrationMessages([toolMessage])
@@ -347,9 +430,9 @@ describe('mapOutputToChatResult', () => {
 
     const result = mapOutputToChatResult(completionResponse);
 
-    expect(
-      (result.generations[0].message as OrchestrationMessage).tool_calls
-    ).toEqual([
+    const message = result.generations[0].message;
+    expect.assert(AIMessage.isInstance(message));
+    expect(message.tool_calls).toEqual([
       {
         id: 'call-123',
         name: 'test_function',
@@ -391,7 +474,8 @@ describe('mapOutputToChatResult', () => {
     };
 
     const result = mapOutputToChatResult(completionResponse);
-    const message = result.generations[0].message as AIMessage;
+    const message = result.generations[0].message;
+    expect.assert(AIMessage.isInstance(message));
 
     expect(message.response_metadata).toEqual({
       tokenUsage: {
@@ -443,7 +527,8 @@ describe('mapOutputToChatResult', () => {
     };
 
     const result = mapOutputToChatResult(completionResponse);
-    const message = result.generations[0].message as AIMessage;
+    const message = result.generations[0].message;
+    expect.assert(AIMessage.isInstance(message));
 
     expect(message.usage_metadata).toEqual({
       input_tokens: 20,
@@ -490,7 +575,8 @@ describe('mapOutputToChatResult', () => {
     };
 
     const result = mapOutputToChatResult(completionResponse);
-    const message = result.generations[0].message as AIMessage;
+    const message = result.generations[0].message;
+    expect.assert(AIMessage.isInstance(message));
 
     expect(message.usage_metadata).toEqual({
       input_tokens: 20,
@@ -535,9 +621,193 @@ describe('mapOutputToChatResult', () => {
     };
 
     const result = mapOutputToChatResult(completionResponse);
-    const message = result.generations[0].message as AIMessage;
+    const message = result.generations[0].message;
+    expect.assert(AIMessage.isInstance(message));
 
     expect(message.usage_metadata?.output_token_details).toBeUndefined();
+  });
+
+  it('surfaces reasoning_content in additional_kwargs, content stays plain answer text', () => {
+    const completionResponse: CompletionPostResponse = {
+      final_result: {
+        id: 'test-id',
+        object: 'chat.completion',
+        created: 1634840000,
+        model: 'test-model',
+        choices: [
+          {
+            message: {
+              content: 'The answer is 42.',
+              role: 'assistant',
+              reasoning_content: [
+                { content: 'Let me think step by step.' },
+                { content: 'I concluded it is 42.' }
+              ]
+            },
+            finish_reason: 'stop',
+            index: 0
+          }
+        ],
+        usage: { completion_tokens: 10, prompt_tokens: 5, total_tokens: 15 }
+      },
+      request_id: 'req-123',
+      intermediate_results: {}
+    };
+
+    const result = mapOutputToChatResult(completionResponse);
+    const message = result.generations[0].message;
+
+    expect(message.content).toBe('The answer is 42.');
+    expect(message.additional_kwargs.reasoning_content).toEqual([
+      { content: 'Let me think step by step.' },
+      { content: 'I concluded it is 42.' }
+    ]);
+  });
+
+  it('keeps content-less reasoning blocks (encrypted/redacted thinking) in additional_kwargs', () => {
+    const completionResponse: CompletionPostResponse = {
+      final_result: {
+        id: 'test-id',
+        object: 'chat.completion',
+        created: 1634840000,
+        model: 'test-model',
+        choices: [
+          {
+            message: {
+              content: 'The answer is 42.',
+              role: 'assistant',
+              reasoning_content: [
+                { content: 'Visible thinking.' },
+                { signature: 'encrypted-sig' }
+              ]
+            },
+            finish_reason: 'stop',
+            index: 0
+          }
+        ],
+        usage: { completion_tokens: 10, prompt_tokens: 5, total_tokens: 15 }
+      },
+      request_id: 'req-123',
+      intermediate_results: {}
+    };
+
+    const result = mapOutputToChatResult(completionResponse);
+    const message = result.generations[0].message;
+
+    expect(message.content).toBe('The answer is 42.');
+    expect(message.additional_kwargs.reasoning_content).toEqual([
+      { content: 'Visible thinking.' },
+      { signature: 'encrypted-sig' }
+    ]);
+  });
+
+  it('falls back to plain string content when reasoning_content is absent', () => {
+    const completionResponse: CompletionPostResponse = {
+      final_result: {
+        id: 'test-id',
+        object: 'chat.completion',
+        created: 1634840000,
+        model: 'test-model',
+        choices: [
+          {
+            message: { content: 'Hello world', role: 'assistant' },
+            finish_reason: 'stop',
+            index: 0
+          }
+        ],
+        usage: { completion_tokens: 5, prompt_tokens: 3, total_tokens: 8 }
+      },
+      request_id: 'req-123',
+      intermediate_results: {}
+    };
+
+    const result = mapOutputToChatResult(completionResponse);
+    const message = result.generations[0].message;
+
+    expect(message.content).toBe('Hello world');
+    expect(message.additional_kwargs.reasoning_content).toBeUndefined();
+  });
+
+  it('surfaces intermediate_failures in additional_kwargs for module fallback responses', () => {
+    const completionResponse: CompletionPostResponse = {
+      final_result: {
+        id: 'test-id',
+        object: 'chat.completion',
+        created: 1634840000,
+        model: 'test-model',
+        choices: [
+          {
+            message: { content: 'Recovered content', role: 'assistant' },
+            finish_reason: 'stop',
+            index: 0
+          }
+        ],
+        usage: { completion_tokens: 10, prompt_tokens: 20, total_tokens: 30 }
+      },
+      request_id: 'req-123',
+      intermediate_results: {},
+      intermediate_failures: [
+        {
+          request_id: 'req-122',
+          code: 400,
+          message: 'Model name must be one of [...]',
+          location: 'LLM Module'
+        }
+      ]
+    };
+
+    const result = mapOutputToChatResult(completionResponse);
+    const message = result.generations[0].message;
+
+    expect(message.additional_kwargs.intermediate_failures).toEqual([
+      {
+        request_id: 'req-122',
+        code: 400,
+        message: 'Model name must be one of [...]',
+        location: 'LLM Module'
+      }
+    ]);
+  });
+
+  it('preserves intermediate_failures through JSON serialization', () => {
+    const failures = [
+      {
+        request_id: 'req-122',
+        code: 400,
+        message: 'Model name must be one of [...]',
+        location: 'LLM Module'
+      }
+    ];
+    const completionResponse: CompletionPostResponse = {
+      final_result: {
+        id: 'test-id',
+        object: 'chat.completion',
+        created: 1634840000,
+        model: 'test-model',
+        choices: [
+          {
+            message: { content: 'Recovered content', role: 'assistant' },
+            finish_reason: 'stop',
+            index: 0
+          }
+        ],
+        usage: { completion_tokens: 10, prompt_tokens: 20, total_tokens: 30 }
+      },
+      request_id: 'req-123',
+      intermediate_results: {},
+      intermediate_failures: failures
+    };
+
+    const message =
+      mapOutputToChatResult(completionResponse).generations[0].message;
+
+    // Round-trip through LangChain's canonical message (de)serialization — not just
+    // the already-plain kwargs object — to prove the metadata survives real persistence.
+    const [restored] = mapStoredMessagesToChatMessages(
+      mapChatMessagesToStoredMessages([message])
+    );
+
+    expect(restored.additional_kwargs.intermediate_failures).toEqual(failures);
   });
 });
 
@@ -596,12 +866,25 @@ describe('mapToolToOrchestrationFunction', () => {
 });
 
 describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- Keep this chunk factory beside its focused mapping tests.
   function createMockChunk(
-    content?: string,
-    toolCallChunks?: OrchestrationToolCallChunk[],
-    finishReason?: string,
-    tokenUsage?: TokenUsage
+    config: {
+      content?: string;
+      toolCallChunks?: OrchestrationToolCallChunk[];
+      finishReason?: string;
+      tokenUsage?: TokenUsage;
+      reasoningBlocks?: ReasoningBlock[];
+      intermediateFailures?: ErrorStreaming[];
+    } = {}
   ): OrchestrationStreamChunkResponse {
+    const {
+      content,
+      toolCallChunks,
+      finishReason,
+      tokenUsage,
+      reasoningBlocks,
+      intermediateFailures
+    } = config;
     const mockData: CompletionPostResponseStreaming = {
       request_id: 'req-123',
       intermediate_results: {
@@ -617,7 +900,8 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
               delta: {
                 role: 'assistant',
                 content: content || '',
-                tool_calls: toolCallChunks
+                tool_calls: toolCallChunks,
+                ...(reasoningBlocks && { reasoning_content: reasoningBlocks })
               },
               finish_reason: finishReason || ''
             }
@@ -625,6 +909,9 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
           usage: tokenUsage
         }
       },
+      ...(intermediateFailures && {
+        intermediate_failures: intermediateFailures
+      }),
       final_result: {
         id: 'test-id',
         object: 'chat.completion.chunk',
@@ -637,7 +924,8 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
             delta: {
               role: 'assistant',
               content: content || '',
-              tool_calls: toolCallChunks
+              tool_calls: toolCallChunks,
+              ...(reasoningBlocks && { reasoning_content: reasoningBlocks })
             },
             finish_reason: finishReason || ''
           }
@@ -654,7 +942,7 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
   }
 
   it('should map a chunk with content to AIMessageChunk', () => {
-    const mockChunk = createMockChunk('Test content');
+    const mockChunk = createMockChunk({ content: 'Test content' });
     const result = mapOrchestrationChunkToLangChainMessageChunk(mockChunk);
 
     expect(result).toBeInstanceOf(AIMessageChunk);
@@ -676,7 +964,10 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
         arguments: ''
       }
     };
-    const mockChunk = createMockChunk('', [toolCallChunk]);
+    const mockChunk = createMockChunk({
+      content: '',
+      toolCallChunks: [toolCallChunk]
+    });
     const result = mapOrchestrationChunkToLangChainMessageChunk(mockChunk);
 
     expect(result).toBeInstanceOf(AIMessageChunk);
@@ -695,7 +986,7 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
 
   it('omits usage_metadata when the chunk carries no token usage', () => {
     const result = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk('partial')
+      createMockChunk({ content: 'partial' })
     );
 
     expect(result.usage_metadata).toBeUndefined();
@@ -703,10 +994,13 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
 
   it('maps token usage on the chunk to usage_metadata', () => {
     const result = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk(undefined, undefined, 'stop', {
-        completion_tokens: 271,
-        prompt_tokens: 17,
-        total_tokens: 288
+      createMockChunk({
+        finishReason: 'stop',
+        tokenUsage: {
+          completion_tokens: 271,
+          prompt_tokens: 17,
+          total_tokens: 288
+        }
       })
     );
 
@@ -719,13 +1013,16 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
 
   it('maps prompt cache token details to input_token_details on the chunk', () => {
     const result = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk(undefined, undefined, 'stop', {
-        completion_tokens: 10,
-        prompt_tokens: 20,
-        total_tokens: 30,
-        prompt_tokens_details: {
-          cached_tokens: 15,
-          cache_creation_tokens: 5
+      createMockChunk({
+        finishReason: 'stop',
+        tokenUsage: {
+          completion_tokens: 10,
+          prompt_tokens: 20,
+          total_tokens: 30,
+          prompt_tokens_details: {
+            cached_tokens: 15,
+            cache_creation_tokens: 5
+          }
         }
       })
     );
@@ -743,12 +1040,15 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
 
   it('maps reasoning tokens to output_token_details on the chunk', () => {
     const result = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk(undefined, undefined, 'stop', {
-        completion_tokens: 42,
-        prompt_tokens: 20,
-        total_tokens: 62,
-        completion_tokens_details: {
-          reasoning_tokens: 7
+      createMockChunk({
+        finishReason: 'stop',
+        tokenUsage: {
+          completion_tokens: 42,
+          prompt_tokens: 20,
+          total_tokens: 62,
+          completion_tokens_details: {
+            reasoning_tokens: 7
+          }
         }
       })
     );
@@ -761,6 +1061,159 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
         reasoning: 7
       }
     });
+  });
+
+  it('surfaces delta reasoning blocks (with signatures) in additional_kwargs, content stays plain string', () => {
+    const mockChunk = createMockChunk({
+      content: 'The answer.',
+      reasoningBlocks: [{ content: 'Let me think.', signature: 'sig-abc' }]
+    });
+
+    const result = mapOrchestrationChunkToLangChainMessageChunk(mockChunk);
+
+    expect(result.content).toBe('The answer.');
+    expect(result.additional_kwargs.reasoning_content).toEqual([
+      { content: 'Let me think.', signature: 'sig-abc' }
+    ]);
+  });
+
+  it('preserves a signature-only reasoning block (encrypted thinking) in additional_kwargs', () => {
+    const mockChunk = createMockChunk({
+      content: '',
+      finishReason: 'stop',
+      reasoningBlocks: [{ content: '', signature: 'encrypted-sig' }]
+    });
+
+    const result = mapOrchestrationChunkToLangChainMessageChunk(mockChunk);
+
+    expect(result.content).toBe('');
+    expect(result.additional_kwargs.reasoning_content).toEqual([
+      { content: '', signature: 'encrypted-sig' }
+    ]);
+  });
+
+  it('omits reasoning_content from additional_kwargs when the delta has none', () => {
+    const mockChunk = createMockChunk({ content: 'Hello' });
+
+    const result = mapOrchestrationChunkToLangChainMessageChunk(mockChunk);
+
+    expect(result.content).toBe('Hello');
+    expect(result.additional_kwargs.reasoning_content).toBeUndefined();
+  });
+
+  it('accumulates reasoning_content across chunks via concat (does not overwrite)', () => {
+    const chunk1 = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk({
+        content: 'The ',
+        reasoningBlocks: [{ content: 'Let me ' }]
+      })
+    );
+    const chunk2 = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk({
+        content: 'answer.',
+        reasoningBlocks: [{ content: 'think.', signature: 'sig' }]
+      })
+    );
+
+    const merged = chunk1.concat(chunk2);
+
+    expect(merged.content).toBe('The answer.');
+    // Reasoning deltas accumulate as the stream progresses; later chunks must not
+    // overwrite earlier ones.
+    expect(merged.additional_kwargs.reasoning_content).toEqual([
+      { content: 'Let me ' },
+      { content: 'think.', signature: 'sig' }
+    ]);
+  });
+
+  it('surfaces intermediate_failures in additional_kwargs for a streaming chunk', () => {
+    const failure: ErrorStreaming = {
+      request_id: 'req-122',
+      code: 500,
+      message: 'Model name must be one of [...]',
+      location: 'LLM Module'
+    };
+    const result = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk({ content: 'x', intermediateFailures: [failure] })
+    );
+
+    expect(result.additional_kwargs.intermediate_failures).toEqual([failure]);
+  });
+
+  it('accumulates intermediate_failures across chunks via concat', () => {
+    const failure1: ErrorStreaming = {
+      request_id: 'req-1',
+      code: 500,
+      message: 'First config failed',
+      location: 'LLM Module'
+    };
+    const failure2: ErrorStreaming = {
+      request_id: 'req-2',
+      code: 429,
+      message: 'Second config rate limited',
+      location: 'LLM Module'
+    };
+    const chunk1 = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk({ content: 'A', intermediateFailures: [failure1] })
+    );
+    const chunk2 = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk({ content: 'B', intermediateFailures: [failure2] })
+    );
+
+    const merged = chunk1.concat(chunk2);
+
+    // concat() merges `additional_kwargs` array fields by concatenation, so
+    // failures from every fallback attempt in the stream are preserved.
+    expect(merged.additional_kwargs.intermediate_failures).toEqual([
+      failure1,
+      failure2
+    ]);
+  });
+
+  it('preserves failures through concat when only one chunk carries them', () => {
+    const failure: ErrorStreaming = {
+      request_id: 'req-1',
+      code: 500,
+      message: 'First config failed',
+      location: 'LLM Module'
+    };
+    const withFailure = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk({ content: 'A', intermediateFailures: [failure] })
+    );
+    const withoutFailure = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk({ content: 'B' })
+    );
+
+    // Correctness relies on the conditional spread omitting the key (not setting
+    // `undefined`): a missing key merges cleanly from either side.
+    expect(
+      withFailure.concat(withoutFailure).additional_kwargs.intermediate_failures
+    ).toEqual([failure]);
+    expect(
+      withoutFailure.concat(withFailure).additional_kwargs.intermediate_failures
+    ).toEqual([failure]);
+  });
+
+  it('preserves intermediate_failures and intermediate_results through JSON serialization', () => {
+    const failure: ErrorStreaming = {
+      request_id: 'req-122',
+      code: 500,
+      message: 'Model name must be one of [...]',
+      location: 'LLM Module'
+    };
+    const result = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk({ content: 'x', intermediateFailures: [failure] })
+    );
+
+    // Round-trip the whole chunk through LangChain's canonical (de)serialization.
+    const [restored] = mapStoredMessagesToChatMessages(
+      mapChatMessagesToStoredMessages([result])
+    );
+
+    expect(restored.additional_kwargs.intermediate_failures).toEqual([failure]);
+    expect(restored.additional_kwargs.intermediate_results).toEqual(
+      result.additional_kwargs.intermediate_results
+    );
   });
 });
 

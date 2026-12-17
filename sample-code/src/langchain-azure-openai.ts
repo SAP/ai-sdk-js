@@ -4,6 +4,7 @@ import {
   AzureOpenAiChatClient,
   AzureOpenAiEmbeddingClient
 } from '@sap-ai-sdk/langchain';
+import { resilience } from '@sap-cloud-sdk/resilience';
 
 import { TextLoader } from '@langchain/classic/document_loaders/fs/text';
 import { MemoryVectorStore } from '@langchain/classic/vectorstores/memory';
@@ -33,7 +34,9 @@ export async function invoke(): Promise<string> {
   });
 
   // invoke a prompt
-  const response = await client.invoke('What is the capital of France?');
+  const response = await client.invoke('What is the capital of France?', {
+    requestConfig: { middleware: resilience() }
+  });
 
   // create an output parser
   const parser = new StringOutputParser();
@@ -171,8 +174,8 @@ export async function invokeRagChain(): Promise<string> {
 
   const agentInputs = { messages: [{ role: 'user', content: inputMessage }] };
   const result = await agent.invoke(agentInputs);
-  const lastMessage = [...result.messages]
-    .reverse()
+  const lastMessage = result.messages
+    .toReversed()
     .find(msg => typeof msg.content === 'string' && msg.content.length);
   return (lastMessage?.content as string) ?? '';
 }

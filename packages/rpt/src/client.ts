@@ -100,7 +100,7 @@ export class RptClient {
         : new File([payload.file], 'blob.parquet', { type: payload.file.type });
 
     const { resourceGroup, deploymentId } =
-      await this.getResourceGroupAndDeploymentId();
+      await this.getResourceGroupAndDeploymentId(requestConfig);
 
     return RptApi.predictParquet({ ...payload, file })
       .setBasePath(`/inference/deployments/${deploymentId}`)
@@ -123,12 +123,12 @@ export class RptClient {
     dataSchema?: T,
     requestConfig: RptRequestOptions = {}
   ): Promise<PredictResponsePayload> {
+    const { compress, ...customRequestConfig } = requestConfig;
+
     const { resourceGroup, deploymentId } =
-      await this.getResourceGroupAndDeploymentId();
+      await this.getResourceGroupAndDeploymentId(customRequestConfig);
 
     const body = this.buildBody(predictionData, dataSchema);
-
-    const { compress, ...customRequestConfig } = requestConfig;
 
     if (compress?.mode !== 'never') {
       customRequestConfig.middleware = [
@@ -165,15 +165,15 @@ export class RptClient {
       ...restData
     };
 
-    const serializeBooleans = (v: any) =>
-      typeof v === 'boolean' ? String(v) : v;
-
     if (rows) {
       return {
         ...base,
         rows: rows.map(row =>
           Object.fromEntries<string | number | null>(
-            Object.entries(row).map(([k, v]) => [k, serializeBooleans(v)])
+            Object.entries(row).map(([k, v]) => [
+              k,
+              typeof v === 'boolean' ? String(v) : v
+            ])
           )
         )
       };
@@ -185,7 +185,9 @@ export class RptClient {
         columns: Object.fromEntries<(string | number | null)[]>(
           Object.entries(columns).map(([k, vals]) => [
             k,
-            vals.map(serializeBooleans)
+            vals.map((v: string | number | boolean | null) =>
+              typeof v === 'boolean' ? String(v) : v
+            )
           ])
         )
       };
@@ -202,13 +204,13 @@ export class RptClient {
    * @returns Object containing resource group and deployment ID.
    */
   private async getResourceGroupAndDeploymentId(
-    requestConfig?: RptRequestOptions
+    requestConfig?: Omit<RptRequestOptions, 'compress'>
   ) {
     const deploymentId = await getFoundationModelDeploymentId(
       this.modelDeployment,
       'aicore-sap',
-      // May contain `compress` option, but `getFoundationModelDeploymentId` does not use it, so it's safe to pass the whole requestConfig.
-      { destination: this.destination, requestConfig }
+      this.destination,
+      requestConfig
     );
 
     const resourceGroup = getResourceGroup(this.modelDeployment);

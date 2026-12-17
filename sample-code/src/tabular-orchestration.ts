@@ -3,16 +3,18 @@
 import {
   TabularArtifactsApi,
   DataDestinationsApi,
-  ScenarioConfigurationManagerApi
+  ScenarioConfigurationManagerApi,
+  contextRegistryStatus
 } from '@sap-ai-sdk/context-registry';
-
-import { pollAsyncResource } from './utils.ts';
+import { waitUntilDone } from '@sap-ai-sdk/core';
+import { TabularOrchestrationClient } from '@sap-ai-sdk/tabular-orchestration';
 
 import type {
   GetDataDestinations,
   TabularArtifactDetails,
   ScenarioConfigurationObject
 } from '@sap-ai-sdk/context-registry';
+import type { PredictResponse } from '@sap-ai-sdk/tabular-orchestration';
 
 const resourceGroup = 'default';
 const headers = { 'AI-Resource-Group': resourceGroup };
@@ -38,43 +40,27 @@ export async function listDataDestinations(): Promise<GetDataDestinations> {
 export async function createTabularArtifact(
   name: string
 ): Promise<TabularArtifactDetails> {
-  const response = await TabularArtifactsApi.createTabularArtifact(
-    name,
+  return waitUntilDone<TabularArtifactDetails>(
+    TabularArtifactsApi.createTabularArtifact(
+      name,
+      {
+        dataDestinationName,
+        type: 'PARQUET',
+        path: artifactPath,
+        csnMetadata: { definition: { definitionType: 'AUTO' } }
+      },
+      headers
+    ),
     {
-      dataDestinationName,
-      type: 'PARQUET',
-      path: artifactPath,
-      csnMetadata: { definition: { definitionType: 'AUTO' } }
-    },
-    headers
-  ).executeRaw();
-
-  if (response.status !== 202) {
-    throw new Error(`Expected 202 Accepted, got ${response.status}`);
-  }
-
-  const location = response.headers.location;
-  if (typeof location !== 'string') {
-    throw new Error('Creation response did not include a Location header');
-  }
-  const pollingName = getNameFromLocation(location, 'tabularArtifacts');
-
-  return pollAsyncResource<TabularArtifactDetails>({
-    read: () =>
-      TabularArtifactsApi.getTabularArtifactByName(
-        pollingName,
-        headers
-      ).execute(),
-    isComplete: resource => resource.status === 'ACTIVE',
-    getFailure: resource =>
-      resource.status === 'ERROR'
-        ? (resource.errorMessage ?? 'Tabular artifact creation failed')
-        : undefined,
-    onPoll: (attempt, resource) =>
-      console.log(`[${attempt}] Tabular artifact status: ${resource.status}`),
-    intervalMs: 2_000,
-    maxAttempts: 60
-  });
+      // statusRequest omitted → the engine polls the 202 Location automatically and inherits the
+      // trigger's AI-Resource-Group.
+      checkStatus: contextRegistryStatus,
+      onPoll: resource =>
+        console.log(`Tabular artifact status: ${resource.status}`),
+      backoff: { baseIntervalMs: 2_000, randomize: false },
+      timeoutMs: 2 * 60_000
+    }
+  );
 }
 
 /**
@@ -82,30 +68,25 @@ export async function createTabularArtifact(
  * @param name - The name of the artifact to delete, as returned by {@link createTabularArtifact}.
  */
 export async function deleteTabularArtifact(name: string): Promise<void> {
-  await TabularArtifactsApi.deleteTabularArtifact(name, headers).execute();
-
-  await pollAsyncResource<TabularArtifactDetails | null>({
-    read: async () => {
-      try {
-        return await TabularArtifactsApi.getTabularArtifactByName(
-          name,
-          headers
-        ).execute();
-      } catch (error) {
-        if (getHttpStatus(error) === 404) {
-          return null;
-        }
-        throw error;
-      }
-    },
-    isComplete: resource => resource === null || resource.status === 'DELETING',
-    onPoll: (attempt, resource) =>
-      console.log(
-        `[${attempt}] Tabular artifact status: ${resource?.status ?? 'gone'}`
+  await waitUntilDone<TabularArtifactDetails>(
+    TabularArtifactsApi.deleteTabularArtifact(name, headers),
+    {
+      statusRequest: TabularArtifactsApi.getTabularArtifactByName(
+        name,
+        headers
       ),
-    intervalMs: 2_000,
-    maxAttempts: 60
-  });
+      // DELETING is reported as transient ("awaiting async cleanup"), but this sample treats it
+      // as terminal to keep the e2e within its timeout. In production prefer waiting for the 404
+      // (notFound: 'resolve' already completes on it) rather than returning on DELETING.
+      checkStatus: resource =>
+        resource.status === 'DELETING' ? 'done' : 'pending',
+      notFound: 'resolve',
+      onPoll: resource =>
+        console.log(`Tabular artifact status: ${resource.status}`),
+      backoff: { baseIntervalMs: 2_000, randomize: false },
+      timeoutMs: 2 * 60_000
+    }
+  );
 }
 
 /**
@@ -124,8 +105,8 @@ export async function getOrCreateScenarioConfiguration(): Promise<ScenarioConfig
     return existing;
   }
 
-  const response =
-    await ScenarioConfigurationManagerApi.createScenarioConfiguration(
+  return waitUntilDone<ScenarioConfigurationObject>(
+    ScenarioConfigurationManagerApi.createScenarioConfiguration(
       scenarioConfigName,
       {
         description: 'Sample scenario configuration',
@@ -133,53 +114,106 @@ export async function getOrCreateScenarioConfiguration(): Promise<ScenarioConfig
         tabularArtifacts: [{ name: artifactName }]
       },
       headers
-    ).executeRaw();
+    ),
+    {
+      // statusRequest omitted → polls the 202 Location automatically (inherits the trigger's group).
+      checkStatus: contextRegistryStatus,
+      onPoll: resource =>
+        console.log(`Scenario configuration status: ${resource.status}`),
+      backoff: { baseIntervalMs: 2_000, randomize: false },
+      timeoutMs: 2 * 60_000
+    }
+  );
+}
 
-  if (response.status !== 202) {
-    throw new Error(`Expected 202 Accepted, got ${response.status}`);
-  }
+/**
+ * Predict sales groups with context rows selected from the tabular artifacts of a scenario configuration.
+ * @returns The prediction response.
+ */
+export async function predictWithScenarioContext(): Promise<PredictResponse> {
+  const client = new TabularOrchestrationClient({ resourceGroup });
 
-  const location = response.headers.location;
-  if (typeof location !== 'string') {
-    throw new Error('Creation response did not include a Location header');
-  }
-  const pollingName = getNameFromLocation(location, 'scenarioConfigurations');
-
-  return pollAsyncResource<ScenarioConfigurationObject>({
-    read: () =>
-      ScenarioConfigurationManagerApi.getScenarioConfigurationByName(
-        pollingName,
-        headers
-      ).execute(),
-    isComplete: resource => resource.status === 'ACTIVE',
-    getFailure: resource =>
-      resource.status === 'ERROR'
-        ? (resource.errorMessage ?? 'Scenario configuration creation failed')
-        : undefined,
-    onPoll: (attempt, resource) =>
-      console.log(
-        `[${attempt}] Scenario configuration status: ${resource.status}`
-      ),
-    intervalMs: 2_000,
-    maxAttempts: 60
+  return client.predict({
+    modelName: 'sap-rpt-1.6',
+    scenarioConfigName,
+    contextSelectionConfig: {
+      strategy: 'random',
+      numRows: 3,
+      indexColumn: 'id',
+      strategyConfig: { deterministic: true }
+    },
+    predictionConfig: {
+      targetColumns: [{ name: 'salesgroup', task_type: 'classification' }]
+    },
+    modelConfig: { index_column: 'id' },
+    rows: [
+      {
+        id: '1001',
+        product: 'Laptop',
+        price: 999.99,
+        date: '2025-01-15',
+        salesgroup: '[PREDICT]'
+      },
+      {
+        id: '1002',
+        product: 'Office Chair',
+        price: 142.99,
+        date: '2025-07-13',
+        salesgroup: '[PREDICT]'
+      }
+    ]
   });
 }
 
-function getNameFromLocation(location: string, segment: string): string {
-  const { pathname } = new URL(location, 'https://context-registry.invalid');
-  const re = new RegExp(`/${segment}/([^/]+)$`);
-  const match = re.exec(pathname);
-  if (!match) {
-    throw new Error(`Unexpected polling location: ${location}`);
-  }
-  return decodeURIComponent(match[1]!);
+/**
+ * Predict sales groups with context rows provided in the request, without a scenario configuration.
+ * @returns The prediction response.
+ */
+export async function predictWithInlineContext(): Promise<PredictResponse> {
+  const client = new TabularOrchestrationClient({ resourceGroup });
+
+  return client.predict({
+    modelName: 'sap-rpt-1.6',
+    predictionConfig: {
+      targetColumns: [{ name: 'salesgroup', task_type: 'classification' }]
+    },
+    modelConfig: { index_column: 'id' },
+    rows: [
+      { id: '35', product: 'Laptop', price: 999.99, salesgroup: '[PREDICT]' },
+      {
+        id: '571',
+        product: 'Office Chair',
+        price: 142.99,
+        salesgroup: '[PREDICT]'
+      }
+    ],
+    contextRows: [
+      {
+        id: '42',
+        product: 'Desktop Computer',
+        price: 921.5,
+        salesgroup: 'Electronics'
+      },
+      {
+        id: '99',
+        product: 'Macbook',
+        price: 1220.99,
+        salesgroup: 'Electronics'
+      },
+      {
+        id: '689',
+        product: 'Office Desk',
+        price: 750.5,
+        salesgroup: 'Furniture'
+      }
+    ]
+  });
 }
 
 function ignoreNotFound(error: unknown): undefined {
   if (getHttpStatus(error) !== 404) {
     throw error;
   }
-  return undefined;
 }
 
 function getHttpStatus(error: unknown): number | undefined {

@@ -88,4 +88,15 @@ describe('OpenApiRequestBuilder', () => {
     expect(scope.isDone()).toBe(true);
     expect(response).toEqual(mockResponse);
   });
+
+  it('resourceGroup() returns the configured AI-Resource-Group header', async () => {
+    const builder = new OpenApiRequestBuilder('post', '/some/endpoint', {});
+    builder.addCustomHeaders({ 'AI-Resource-Group': 'my-group' });
+    expect(await builder.resourceGroup()).toBe('my-group');
+  });
+
+  it('resourceGroup() returns undefined when no resource group is set', async () => {
+    const builder = new OpenApiRequestBuilder('post', '/some/endpoint', {});
+    expect(await builder.resourceGroup()).toBeUndefined();
+  });
 });

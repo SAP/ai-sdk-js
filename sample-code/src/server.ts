@@ -4,7 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import {
-  resolveDeploymentUrl,
+  getFoundationModelDeploymentId,
+  filterFoundationModelsNonDeprecated,
+  getFoundationModelLatestVersions,
   type AiDeploymentStatus
 } from '@sap-ai-sdk/ai-api';
 import { OrchestrationClient } from '@sap-ai-sdk/orchestration';
@@ -18,7 +20,11 @@ import {
   stopDeployments,
   deleteDeployments
 } from './ai-api/deployment-api.ts';
-import { getScenarios, getModelsInScenario } from './ai-api/scenario-api.ts';
+import {
+  getScenarios,
+  getModelsInScenario,
+  getAllAvailableModels
+} from './ai-api/scenario-api.ts';
 import {
   createCollection,
   createDocumentsWithTimestamp,
@@ -52,7 +58,10 @@ import {
   invokeMcpToolChain as invokeMcpToolChainOrchestration,
   invokeWithStructuredOutput as orchestrationInvokeWithStructuredOutput,
   invokeDynamicModelAgent,
-  invokePromptCachingAgent
+  invokePromptCachingAgent,
+  invokeReasoningMultiTurn as invokeReasoningMultiTurnOrchestration,
+  invokeReasoningStreamMultiTurn as invokeReasoningStreamMultiTurnOrchestration,
+  streamReasoningOrchestration
 } from './langchain-orchestration.ts';
 import {
   listBatches,
@@ -118,20 +127,34 @@ import {
   predictRegressionWithConfidenceIntervals,
   predictWithTopK
 } from './rpt.ts';
+import {
+  predictClassification,
+  predictWithStringFeatures,
+  stringFeaturesData
+} from './tabpfn.ts';
+import {
+  predictWithScenarioContext,
+  predictWithInlineContext
+} from './tabular-orchestration.ts';
 
 import type { RetrievalPerFilterSearchResult } from '@sap-ai-sdk/document-grounding';
 import type {
   OrchestrationEmbeddingResponse,
-  OrchestrationResponse
+  OrchestrationResponse,
+  ChatModel,
+  ReasoningBlock
 } from '@sap-ai-sdk/orchestration';
 
 import type { AIMessageChunk } from '@langchain/core/messages';
 
 const app = express();
-const port = 8080;
+const port = Number(process.env.PORT ?? 8080);
 
 const server = app.listen(port, () => {
-  console.log(`Server running at http://localhost:${port}`);
+  const address = server.address();
+  if (address && typeof address !== 'string') {
+    console.log(`Server running at http://localhost:${address.port}`);
+  }
 });
 
 server.on('error', (error: Error) => {
@@ -272,14 +295,34 @@ app.get('/ai-api/models', async (req, res) => {
   }
 });
 
-app.get('/ai-api/deployment-url', async (req, res) => {
+app.get('/ai-api/models/discovery', async (req, res) => {
   try {
-    res.send(
-      await resolveDeploymentUrl({
-        scenarioId: 'foundation-models',
-        model: { name: 'gpt-5.4' }
-      })
-    );
+    let models = await getAllAvailableModels();
+    const { capability, latestOnly, activeOnly } = req.query;
+
+    if (typeof capability === 'string') {
+      models = models.filter(model =>
+        model.versions.some(
+          v => !v.deprecated && v.capabilities?.includes(capability)
+        )
+      );
+    }
+    if (activeOnly === 'true') {
+      models = filterFoundationModelsNonDeprecated(models);
+    }
+    if (latestOnly === 'true') {
+      res.send(getFoundationModelLatestVersions(models));
+      return;
+    }
+    res.send(models);
+  } catch (error: any) {
+    sendError(res, error);
+  }
+});
+
+app.get('/ai-api/deployment-id', async (req, res) => {
+  try {
+    res.send(await getFoundationModelDeploymentId('gpt-5.4', 'azure-openai'));
   } catch (error: any) {
     sendError(res, error);
   }
@@ -873,11 +916,12 @@ app.get(
       ] as const;
       const method = (req.query.method as string | undefined) ?? 'jsonSchema';
       if (!validMethods.includes(method as (typeof validMethods)[number])) {
-        return res.status(400).json({
+        res.status(400).json({
           error: `Invalid method '${method}'. Valid methods are: ${validMethods.join(
             ', '
           )}.`
         });
+        return;
       }
 
       const includeRaw =
@@ -1099,6 +1143,98 @@ app.get('/langchain/stream-orchestration', async (req, res) => {
       );
       res.write(
         `  - Total tokens: ${finalResult.usage_metadata?.total_tokens}\n`
+      );
+    }
+  } catch (error: any) {
+    sendError(res, error, false);
+  } finally {
+    res.end();
+  }
+});
+
+app.get(
+  '/langchain/invoke-reasoning-multi-turn-orchestration',
+  async (req, res) => {
+    try {
+      const result = await invokeReasoningMultiTurnOrchestration();
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.send(result);
+    } catch (error: any) {
+      sendError(res, error);
+    }
+  }
+);
+
+app.get(
+  '/langchain/invoke-reasoning-stream-multi-turn-orchestration',
+  async (req, res) => {
+    try {
+      const model = req.query.model as ChatModel | undefined;
+      const result = await invokeReasoningStreamMultiTurnOrchestration(model);
+      res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      res.send(result);
+    } catch (error: any) {
+      sendError(res, error);
+    }
+  }
+);
+
+app.get('/langchain/stream-reasoning-orchestration', async (req, res) => {
+  const controller = new AbortController();
+  try {
+    const stream = await streamReasoningOrchestration(controller);
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders();
+
+    let connectionAlive = true;
+    let inReasoning = false;
+    res.on('close', () => {
+      controller.abort();
+      connectionAlive = false;
+      res.end();
+    });
+
+    let finalResult: AIMessageChunk | undefined;
+    for await (const chunk of stream) {
+      if (!connectionAlive) {
+        break;
+      }
+      const deltaReasoning = chunk.additional_kwargs.reasoning_content as
+        | ReasoningBlock[]
+        | undefined;
+      if (deltaReasoning?.length) {
+        if (!inReasoning) {
+          res.write('[reasoning]\n');
+          inReasoning = true;
+        }
+        deltaReasoning.forEach(block => res.write(block.content ?? ''));
+      }
+      const deltaText = typeof chunk.content === 'string' ? chunk.content : '';
+      if (deltaText) {
+        if (inReasoning) {
+          res.write('\n\n[answer]\n');
+          inReasoning = false;
+        }
+        res.write(deltaText);
+      }
+      finalResult = finalResult ? finalResult.concat(chunk) : chunk;
+    }
+    if (connectionAlive) {
+      const mergedReasoning = finalResult?.additional_kwargs
+        .reasoning_content as ReasoningBlock[] | undefined;
+      res.write('\n\n--- Merged via concat() ---\n');
+      res.write(
+        `Signature preserved: ${!!mergedReasoning?.some(b => b.signature)}\n`
+      );
+      res.write(
+        `Content blocks (raw): ${JSON.stringify(finalResult?.content)}\n`
+      );
+      res.write(
+        `Reasoning tokens: ${finalResult?.usage_metadata?.output_token_details?.reasoning ?? 0}\n`
+      );
+      res.write(
+        `Output tokens:    ${finalResult?.usage_metadata?.output_tokens ?? 0}\n`
       );
     }
   } catch (error: any) {
@@ -1399,6 +1535,78 @@ app.get('/rpt/predict-top-k', async (req, res) => {
     res.write(`Prediction: ${JSON.stringify(data.predictions, null, 2)}\n`);
 
     res.end();
+  } catch (error: any) {
+    sendError(res, error);
+  }
+});
+
+/* Tabular Orchestration */
+app.get('/tabular-orchestration/predict-scenario-context', async (req, res) => {
+  try {
+    const data = await predictWithScenarioContext();
+    res.send(data);
+  } catch (error: any) {
+    sendError(res, error);
+  }
+});
+
+app.get('/tabular-orchestration/predict-inline-context', async (req, res) => {
+  try {
+    const data = await predictWithInlineContext();
+    res.send(data);
+  } catch (error: any) {
+    sendError(res, error);
+  }
+});
+
+app.get('/tabpfn/predict', async (req, res) => {
+  try {
+    const data = await predictClassification();
+    res.send(JSON.stringify(data, null, 2));
+  } catch (error: any) {
+    sendError(res, error);
+  }
+});
+
+app.get('/tabpfn/predict-string-features', async (req, res) => {
+  try {
+    const data = await predictWithStringFeatures();
+    const classLabels: string[] =
+      'classes' in data.metadata
+        ? (data.metadata.classes ?? []).map(String)
+        : [];
+    const predictions = data.prediction as number[][];
+
+    const trainLines = [
+      'Training data:',
+      'product                price    label',
+      '─'.repeat(50),
+      ...stringFeaturesData.xTrain.map(
+        (row, i) =>
+          `${row.product.padEnd(22)} $${row.price.toFixed(2).padStart(7)}   ${stringFeaturesData.yTrain[i]}`
+      )
+    ];
+
+    const probHeader = classLabels.map(l => l.padStart(10)).join('  ');
+    const testLines = [
+      '',
+      'Predictions:',
+      `${'product'.padEnd(22)} ${'price'.padStart(8)}   ${'predicted'.padEnd(10)}   ${probHeader}`,
+      '─'.repeat(70),
+      ...predictions.map((probs, i) => {
+        const row = stringFeaturesData.xTest[i];
+        const bestIdx = probs.indexOf(Math.max(...probs));
+        const bestLabel = classLabels[bestIdx] ?? `class_${bestIdx}`;
+        const probStr = probs
+          .map(p => `${(p * 100).toFixed(1)}%`.padStart(10))
+          .join('  ');
+        return `${row.product.padEnd(22)} $${row.price.toFixed(2).padStart(7)}   ${bestLabel.padEnd(10)}   ${probStr}`;
+      })
+    ];
+
+    res
+      .header('Content-Type', 'text/plain')
+      .send([...trainLines, ...testLines].join('\n'));
   } catch (error: any) {
     sendError(res, error);
   }

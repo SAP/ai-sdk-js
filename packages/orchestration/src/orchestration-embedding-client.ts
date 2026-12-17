@@ -65,7 +65,8 @@ export class OrchestrationEmbeddingClient {
 
     const deploymentId = await getOrchestrationDeploymentId(
       this.deploymentConfig || {},
-      { destination: this.destination, requestConfig }
+      this.destination,
+      requestConfig
     );
 
     if (!deploymentId) {

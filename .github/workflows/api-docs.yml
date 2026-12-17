@@ -8,13 +8,25 @@ on:
 
 permissions: {}
 
+cache-mode: none
+
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: api-docs
+  cancel-in-progress: false
+  queue: max
+
 jobs:
   docs:
+    timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
       contents: read
     steps:
       - uses: $/.github/actions/setup
+        with:
+          package-manager-cache: false
       - name: Generate API documentation
         run: |
           pnpm generate
@@ -22,7 +34,7 @@ jobs:
 
       - name: Generate GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ secrets.SAP_AI_SDK_BOT_CLIENT_ID }}
           private-key: ${{ secrets.SAP_AI_SDK_BOT_PRIVATE_KEY }}

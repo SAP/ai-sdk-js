@@ -10,6 +10,8 @@ packages:
   - packages/orchestration
   - packages/prompt-registry
   - packages/rpt
+  - packages/tabpfn
+  - packages/tabular-orchestration
   - sample-cap
   - sample-code
   - tests/e2e-tests
@@ -23,7 +25,22 @@ packages:
 
 versioning:
   fixed:
-    - ['@sap-ai-sdk/*']
+    - - '@sap-ai-sdk/ai-api'
+      - 'sap-ai-sdk'
+      - '@sap-ai-sdk/context-registry'
+      - '@sap-ai-sdk/core'
+      - '@sap-ai-sdk/document-grounding'
+      - '@sap-ai-sdk/foundation-models'
+      - '@sap-ai-sdk/langchain'
+      - '@sap-ai-sdk/llm-batch'
+      - '@sap-ai-sdk/openai'
+      - '@sap-ai-sdk/orchestration'
+      - '@sap-ai-sdk/prompt-registry'
+      - '@sap-ai-sdk/rpt'
+      - '@sap-ai-sdk/tabpfn'
+      - '@sap-ai-sdk/tabular-orchestration'
+  ignore:
+    - '@sap-ai-sdk/sample-code'
   maxBump: minor
   changelog:
     storage: repository
@@ -50,20 +67,21 @@ allowBuilds:
 catalog:
   '@langchain/core': ^1.2.13
   '@langchain/langgraph': ^1.4.18
-  '@sap-cloud-sdk/connectivity': ^4.9.1
-  '@sap-cloud-sdk/http-client': ^4.9.1
-  '@sap-cloud-sdk/openapi': ^4.9.1
-  '@sap-cloud-sdk/resilience': ^4.9.1
-  '@sap-cloud-sdk/util': ^4.9.1
+  '@sap-cloud-sdk/connectivity': ^4.10.0
+  '@sap-cloud-sdk/generator-common': ^4.10.0
+  '@sap-cloud-sdk/http-client': ^4.10.0
+  '@sap-cloud-sdk/openapi': ^4.10.0
+  '@sap-cloud-sdk/openapi-generator': ^4.10.0
+  '@sap-cloud-sdk/resilience': ^4.10.0
+  '@sap-cloud-sdk/util': ^4.10.0
   langchain: ^1.5.14
-  zod: ^4.6.5
+  zod: ^4.6.6
 
 blockExoticSubdeps: true
 minimumReleaseAge: 5760
 minimumReleaseAgeExclude:
   - '@sap-ai-sdk/*'
-  - '@sap-cloud-sdk/*'
-  - 'hono@4.12.34'
+  - cross-spawn@7.1.0
   # Add minimum age exceptions for audit issues here
   # - sample-package@0.1.0
 shellEmulator: true
@@ -72,3 +90,14 @@ trustPolicyExclude:
   - 'picomatch@4.0.5'
   - 'undici-types@6.21.0'
 trustPolicyIgnoreAfter: 131400 # 3 months
+
+# deuplicate dep resolution where possible
+autoDedupe: true
+dedupeInjectedDeps: true
+dedupePeerDependents: true
+lockfile:
+  includeResolutionSettings: true
+patchedDependencies:
+  # Multiple request body media types: https://github.com/SAP/cloud-sdk-js/pull/7040
+  # Remove once the upstream generator release includes this change.
+  '@sap-cloud-sdk/openapi-generator@4.10.0': patches/@sap-cloud-sdk__openapi-generator@4.10.0.patch

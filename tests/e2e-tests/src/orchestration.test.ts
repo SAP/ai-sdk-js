@@ -12,6 +12,7 @@ import {
   orchestrationCompletionPromptRegistryScoped,
   orchestrationInputFiltering,
   orchestrationOutputFiltering,
+  orchestrationGraniteGuardianFiltering,
   orchestrationRequestConfig,
   orchestrationCompletionMasking,
   orchestrationMaskGroundingInput,
@@ -45,6 +46,7 @@ describe('orchestration', () => {
     id: '62e8638a-ae87-4bd5-9027-a0bc67db1609'
   };
 
+  // oxlint-disable-next-line unicorn/consistent-function-scoping -- Keep the shared response assertion within this integration suite.
   const assertContent = (response: OrchestrationResponse) => {
     expect(response.getIntermediateResults()).toBeDefined();
     expect(response.getIntermediateResults().templating).not.toHaveLength(0);
@@ -128,6 +130,16 @@ describe('orchestration', () => {
     const response = await orchestrationOutputFiltering();
 
     expect(response.getIntermediateResults()).toBeDefined();
+    expect(
+      response.getIntermediateResults().output_filtering!.data
+    ).toBeDefined();
+    expect(() => response.getContent()).toThrow(Error);
+    expect(response.getFinishReason()).toEqual('content_filter');
+  });
+
+  it('should run a granite guardian output filter', async () => {
+    const response = await orchestrationGraniteGuardianFiltering();
+
     expect(
       response.getIntermediateResults().output_filtering!.data
     ).toBeDefined();
@@ -320,7 +332,7 @@ describe('orchestration', () => {
     const config: OrchestrationModuleConfig = {
       promptTemplating: {
         model: {
-          name: 'gemini-3.8-flash',
+          name: 'gemini-4-hydrogen',
           params: { reasoning_effort: 'high' }
         }
       }
@@ -346,7 +358,7 @@ describe('orchestration', () => {
     const config: OrchestrationModuleConfig = {
       promptTemplating: {
         model: {
-          name: 'gemini-3.8-flash',
+          name: 'gemini-4-hydrogen',
           params: { reasoning_effort: 'high' }
         }
       }

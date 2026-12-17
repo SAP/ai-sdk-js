@@ -55,13 +55,15 @@ function truncateCodeBlocks(body: string, maxChars = 200): string {
     const langMatch = block.match(/^```(\w*)\n/);
     const lang = langMatch?.[1] ?? '';
     const inner = block.slice(3 + lang.length, -3).trim();
-    return inner.length > maxChars
-      ? '```' +
-          lang +
-          '\n' +
-          inner.slice(0, maxChars) +
-          '\n... (truncated)\n```'
-      : block;
+    if (inner.length <= maxChars) {
+      return block;
+    }
+    // Keep head + tail: error stacks and log tails carry the diagnostic signal
+    const head = inner.slice(0, Math.ceil(maxChars / 2));
+    const tail = inner.slice(-Math.floor(maxChars / 2));
+    return (
+      '```' + lang + '\n' + head + '\n... (truncated) ...\n' + tail + '\n```'
+    );
   });
 }
 
@@ -96,7 +98,8 @@ const enrichedBody = [
 try {
   await initAgent();
   const answer = await askBot(title, enrichedBody || undefined, issueNumber);
-  // Output only the answer — captured by GitHub Action
+  // Output only the answer — captured by GitHub Action and posted to Slack.
+  // Slack-specific escaping happens in the workflow's payload step, not here.
   process.stdout.write(answer);
 } finally {
   await closeAgent();

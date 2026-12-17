@@ -1,18 +1,5 @@
 import { createLogger } from '@sap-cloud-sdk/util';
 
-import {
-  type ChatCompletionRequest,
-  type StreamOptions,
-  type BaseStreamOptions,
-  type ModuleStreamOptions,
-  type OrchestrationConfigRefById,
-  type OrchestrationConfigRefByName,
-  type OrchestrationModuleConfig,
-  type OrchestrationModuleConfigList,
-  type EmbeddingModuleConfig,
-  type EmbeddingRequest
-} from '../orchestration-types.ts';
-
 import type {
   CompletionPostRequest,
   CompletionRequestConfigurationReferenceById,
@@ -29,6 +16,20 @@ import type {
   EmbeddingsOrchestrationConfig,
   EmbeddingsModuleConfigs
 } from '../client/api/schema/index.ts';
+import type {
+  StreamOptions,
+  StreamOptionsWithoutOverrides,
+  ModuleStreamOptions
+} from '../orchestration-streaming-types.ts';
+import type {
+  ChatCompletionRequest,
+  OrchestrationConfigRefById,
+  OrchestrationConfigRefByName,
+  OrchestrationModuleConfig,
+  OrchestrationModuleConfigList,
+  EmbeddingModuleConfig,
+  EmbeddingRequest
+} from '../orchestration-types.ts';
 
 const logger = createLogger({
   package: 'orchestration',
@@ -219,17 +220,12 @@ function warnAboutMissingOutputFiltering(
     : [moduleConfigs];
 
   // Collect indices where output filtering options are set but config lacks output filtering
-  const configsWithoutFilter: number[] = configs
-    .map((cfg, idx) => {
-      const opts = getStreamOptionsForItem(streamOptions, idx);
+  const configsWithoutFilter: number[] = configs.flatMap((cfg, idx) => {
+    const opts = getStreamOptionsForItem(streamOptions, idx);
 
-      // Only flag if stream options request output filtering but config doesn't have it
-      if (opts?.outputFiltering && !cfg.filtering?.output) {
-        return idx;
-      }
-      return undefined;
-    })
-    .filter(idx => idx !== undefined);
+    // Only flag if stream options request output filtering but config doesn't have it
+    return opts?.outputFiltering && !cfg.filtering?.output ? [idx] : [];
+  });
 
   if (configsWithoutFilter.length === 0) {
     return;
@@ -278,7 +274,7 @@ export function addStreamOptions(
 /** @internal */
 export function addStreamOptions(
   moduleConfigs: ModuleConfigs,
-  streamOptions?: BaseStreamOptions
+  streamOptions?: StreamOptionsWithoutOverrides
 ): OrchestrationConfig;
 
 /**
@@ -350,7 +346,7 @@ export function constructCompletionPostRequest(
   config: OrchestrationModuleConfig,
   request?: ChatCompletionRequest,
   stream?: boolean,
-  streamOptions?: BaseStreamOptions
+  streamOptions?: StreamOptionsWithoutOverrides
 ): CompletionPostRequest;
 
 /** @internal */
@@ -400,7 +396,7 @@ export function constructCompletionPostRequest(
       ? addStreamOptions(moduleConfigurations, streamOptions)
       : addStreamOptions(
           moduleConfigurations,
-          streamOptions as BaseStreamOptions | undefined
+          streamOptions as StreamOptionsWithoutOverrides | undefined
         )
     : { modules: moduleConfigurations };
 
@@ -409,6 +405,12 @@ export function constructCompletionPostRequest(
     routeMessagesToHistory && request?.messages?.length
       ? [...(request.messagesHistory || []), ...request.messages]
       : request?.messagesHistory;
+
+  if (routeMessagesToHistory && request?.messages?.length) {
+    logger.debug(
+      'Messages provided with a TemplateRef will be sent as messages_history.'
+    );
+  }
 
   return {
     config: configWithStream,

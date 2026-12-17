@@ -18,17 +18,18 @@ on:
 
 permissions: {}
 
+cache-mode: read
+
+defaults: { run: { shell: bash } }
+
+concurrency:
+  group: issue-reply-${{ github.event.issue.number || inputs.issue_number }}
+  cancel-in-progress: false
+
 jobs:
   reply:
-    # SEC-1: only respond to trusted contributors — blocks quota abuse from anonymous filers
-    # workflow_dispatch is always triggered by an authenticated user (team member)
-    if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["MEMBER","OWNER","COLLABORATOR"]'), github.event.issue.author_association)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # SEC-1: one run per issue at a time — prevents duplicate replies
-    concurrency:
-      group: issue-reply
-      cancel-in-progress: false
     permissions:
       contents: read
       # issues: write
@@ -55,17 +56,18 @@ jobs:
         env:
           ISSUE_URL: ${{ format('https://github.com/{0}/issues/{1}', github.repository, github.event.inputs.issue_number || github.event.issue.number) }}
         run: |
+          # Escape Slack control characters so the answer can't trigger broadcasts, mentions, or cloaked links.
           jq -n \
             --arg url "$ISSUE_URL" \
             --rawfile answer /tmp/answer.md \
             '{
               "username": "SAP AI SDK Support Bot",
-              "text": ("Support Issue: " + $url + "\n\n" + $answer)
+              "text": ("Support Issue: " + $url + "\n\n" + ($answer | gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;")))
             }' > /tmp/slack-payload.json
 
       - name: Notify Slack
         continue-on-error: true
-        uses: slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d # v4.0.0
+        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa # v4.1.0
         with:
           webhook: ${{ secrets.SLACK_WEBHOOK_SUPPORT_BOT }}
           webhook-type: incoming-webhook

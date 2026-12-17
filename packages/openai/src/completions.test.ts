@@ -1,8 +1,7 @@
+import { OpenAI } from 'openai';
 import { Completions } from 'openai/resources/chat/completions/completions';
 
 import { SapCompletions } from './completions.ts';
-
-import type { OpenAI } from 'openai';
 
 const mockCreate = vi.fn<any>().mockResolvedValue({ choices: [] });
 const mockParse = vi.fn<any>().mockResolvedValue({ choices: [] });
@@ -10,8 +9,8 @@ const mockParse = vi.fn<any>().mockResolvedValue({ choices: [] });
 vi.spyOn(Completions.prototype, 'create').mockImplementation(mockCreate as any);
 vi.spyOn(Completions.prototype, 'parse').mockImplementation(mockParse as any);
 
-const fakeClient = {} as OpenAI;
-const completions = new SapCompletions(fakeClient);
+const client = new OpenAI({ apiKey: 'test-api-key' });
+const completions = new SapCompletions(client);
 
 describe('SapCompletions', () => {
   describe('create', () => {
