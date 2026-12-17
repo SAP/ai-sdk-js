@@ -25,7 +25,6 @@ jobs:
     outputs:
       version: ${{ steps.release-source.outputs.version }}
       commit: ${{ steps.release-source.outputs.commit }}
-      docs-pr-number: ${{ steps.provenance.outputs.docs-pr-number }}
     steps:
       - name: Generate GitHub App token
         id: app-token
@@ -36,7 +35,6 @@ jobs:
           permission-contents: read
           permission-pull-requests: read
       - name: Verify release provenance
-        id: provenance
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
@@ -49,26 +47,19 @@ jobs:
             if (release.author.login !== bot || !/^[0-9a-f]{40}$/.test(commit) || !/^v\d+\.\d+\.\d+$/.test(release.tag_name)) {
               throw new Error('Release must be created by the configured GitHub App at a full commit SHA.');
             }
-            const metadata = [...(release.body ?? '').matchAll(/<!--\s*sap-ai-sdk-DO_NOT_REMOVE:\s*release-pr=(\d+)\s+docs-pr=(\d+)\s*-->/g)];
-            if (metadata.length !== 1) {
-              throw new Error('Release must contain the original release and docs PR numbers.');
-            }
-            const releasePrNumber = Number(metadata[0][1]);
-            const docsPrNumber = Number(metadata[0][2]);
-            if (![releasePrNumber, docsPrNumber].every(number => Number.isSafeInteger(number) && number > 0)) {
-              throw new Error('Invalid PR numbers in release metadata.');
-            }
-            const { data: pr } = await github.rest.pulls.get({
-              ...context.repo, pull_number: releasePrNumber
+            const prs = await github.paginate(github.rest.repos.listPullRequestsAssociatedWithCommit, {
+              ...context.repo, commit_sha: commit, per_page: 100
             });
             const fullName = `${context.repo.owner}/${context.repo.repo}`;
-            if (!pr.merged || pr.merge_commit_sha !== commit ||
-                pr.user?.type !== 'Bot' || pr.user.login !== bot ||
-                pr.base.ref !== 'main' || pr.base.repo.full_name !== fullName ||
-                pr.head.ref !== 'changeset-release/main' || pr.head.repo?.full_name !== fullName) {
+            const releasePr = prs.find(pr =>
+              pr.merged_at !== null && pr.merge_commit_sha === commit &&
+              pr.user?.type === 'Bot' && pr.user.login === bot &&
+              pr.base.ref === 'main' && pr.base.repo.full_name === fullName &&
+              pr.head.ref === 'changeset-release/main' && pr.head.repo?.full_name === fullName
+            );
+            if (!releasePr) {
               throw new Error('Release target must be the exact merge commit of the configured App\'s release PR.');
             }
-            core.setOutput('docs-pr-number', docsPrNumber);
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ github.event.release.tag_name }}
@@ -93,9 +84,6 @@ jobs:
     name: Check Release Notes PR Status
     runs-on: ubuntu-latest
     needs: [verify-release]
-    outputs:
-      pr-number: ${{ steps.docs-pr.outputs.pr-number }}
-      is-merged: ${{ steps.docs-pr.outputs.is-merged }}
     steps:
       - name: Generate GitHub App token
         id: app-token
@@ -107,29 +95,35 @@ jobs:
           repositories: ai-sdk
           permission-contents: read
           permission-pull-requests: read
-      - name: Verify release notes PR
+      - name: Find release notes PR
         id: docs-pr
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           APP_SLUG: ${{ steps.app-token.outputs.app-slug }}
           VERSION: ${{ needs.verify-release.outputs.version }}
-          PR_NUMBER: ${{ needs.verify-release.outputs.docs-pr-number }}
         with:
           github-token: ${{ steps.app-token.outputs.token }}
           script: |
             const owner = 'SAP';
             const repo = 'ai-sdk';
             const { data: repository } = await github.rest.repos.get({ owner, repo });
-            const { data: pr } = await github.rest.pulls.get({
-              owner, repo, pull_number: Number(process.env.PR_NUMBER)
+            const base = repository.default_branch;
+            const branch = `update-release-notes-js-${process.env.VERSION}`;
+            const prs = await github.paginate(github.rest.pulls.list, {
+              owner, repo, state: 'all', head: `${owner}:${branch}`, base, per_page: 100
             });
-            if (pr.user?.type !== 'Bot' || pr.user.login !== `${process.env.APP_SLUG}[bot]` ||
-                pr.head.ref !== `update-release-notes-js-${process.env.VERSION}` || pr.head.repo?.full_name !== `${owner}/${repo}` ||
-                pr.base.ref !== repository.default_branch || pr.base.repo.full_name !== `${owner}/${repo}`) {
-              throw new Error('Stored docs PR must match the configured App, SDK version and docs repository.');
+            const matches = prs.filter(pr =>
+              (pr.state === 'open' || pr.merged_at !== null) &&
+              pr.user?.type === 'Bot' && pr.user.login === `${process.env.APP_SLUG}[bot]` &&
+              pr.head.ref === branch && pr.head.repo?.full_name === `${owner}/${repo}` &&
+              pr.base.ref === base && pr.base.repo.full_name === `${owner}/${repo}`
+            );
+            if (matches.length !== 1) {
+              throw new Error(`Expected exactly one open or merged release notes PR for ${process.env.VERSION}, found ${matches.length}.`);
             }
+            const [pr] = matches;
             core.setOutput('pr-number', pr.number);
-            core.setOutput('is-merged', pr.merged);
+            core.setOutput('is-merged', pr.merged_at !== null);
       - name: Check Whether Release Notes PR Can Be Merged
         if: steps.docs-pr.outputs.is-merged == 'false'
         uses: $/.github/actions/pr-is-mergeable
@@ -157,30 +151,7 @@ jobs:
         env:
           GIT_COMMITTER_EMAIL: ${{ vars.SAP_AI_SDK_BOT_EMAIL }}
           GIT_COMMITTER_NAME: ${{ vars.SAP_AI_SDK_BOT_NAME }}
-        run: pnpm changeset publish
-
-  merge-release-notes-pr:
-    timeout-minutes: 10
-    name: Merge Release Notes PR (if needed)
-    runs-on: ubuntu-latest
-    needs: [check-release-notes-pr, publish-npm]
-    if: needs.check-release-notes-pr.outputs.is-merged == 'false'
-    steps:
-      - name: Generate GitHub App token
-        id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ secrets.SAP_AI_SDK_BOT_CLIENT_ID }}
-          private-key: ${{ secrets.SAP_AI_SDK_BOT_PRIVATE_KEY }}
-          owner: SAP
-          repositories: ai-sdk
-          permission-contents: write
-          permission-pull-requests: write
-      - name: Merge Release Notes PR
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          PR_NUMBER: ${{ needs.check-release-notes-pr.outputs.pr-number }}
-        run: gh pr merge --squash "$PR_NUMBER" --delete-branch --auto --repo "SAP/ai-sdk"
+        run: pnpm changeset publish --stage
 
   refresh-context7:
     timeout-minutes: 5
