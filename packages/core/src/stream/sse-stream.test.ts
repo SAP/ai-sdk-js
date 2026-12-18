@@ -1,281 +1,38 @@
 /* oxlint-disable unicorn/consistent-function-scoping -- Test stream bodies and iterators stay local to their scenarios. */
-import assert from 'node:assert';
+import { SseStream, _iterSseMessages } from './sse-stream.ts';
 
-import {
-  SseStream,
-  _iterSseMessages,
-  _decodeChunks as decodeChunks
-} from './sse-stream.ts';
+import type { HttpResponse } from '@sap-cloud-sdk/http-client';
 
 class TestSseStream<Item> extends SseStream<Item> {
-  static create<Item>(response: any): SseStream<Item> {
+  static create<Item>(
+    response: Pick<HttpResponse, 'data'> &
+      Partial<Pick<HttpResponse, 'headers'>>,
+    controller = new AbortController()
+  ): SseStream<Item> {
     return SseStream.transformToSseStream<Item>(
-      response,
-      new AbortController()
+      {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' },
+        request: {},
+        ...response
+      },
+      controller
     );
   }
 }
 
-describe('line decoder', () => {
-  test('basic', () => {
-    // baz is not included because the line hasn't ended yet
-    expect(decodeChunks(['foo', ' bar\nbaz'])).toEqual(['foo bar']);
-  });
-
-  test('basic with \\r', () => {
-    // baz is not included because the line hasn't ended yet
-    expect(decodeChunks(['foo', ' bar\r\nbaz'])).toEqual(['foo bar']);
-  });
-
-  test('trailing new lines', () => {
-    expect(decodeChunks(['foo', ' bar', 'baz\n', 'thing\n'])).toEqual([
-      'foo barbaz',
-      'thing'
-    ]);
-  });
-
-  test('trailing new lines with \\r', () => {
-    expect(decodeChunks(['foo', ' bar', 'baz\r\n', 'thing\r\n'])).toEqual([
-      'foo barbaz',
-      'thing'
-    ]);
-  });
-
-  test('escaped new lines', () => {
-    expect(decodeChunks(['foo', ' bar\\nbaz\n'])).toEqual(['foo bar\\nbaz']);
-  });
-
-  test('escaped new lines with \\r', () => {
-    expect(decodeChunks(['foo', ' bar\\r\\nbaz\n'])).toEqual([
-      'foo bar\\r\\nbaz'
-    ]);
-  });
-});
-
 describe('streaming decoding', () => {
-  test('basic', async () => {
-    async function* body(): AsyncGenerator<Buffer> {
-      yield Buffer.from('event: completion\n');
-      yield Buffer.from('data: {"foo":true}\n');
-      yield Buffer.from('\n');
-    }
-
-    const response = {
-      data: body()
-    } as any;
-
-    const stream = _iterSseMessages(response, new AbortController())[
-      Symbol.asyncIterator
-    ]();
-
-    let event = await stream.next();
-    assert(event.value);
-    expect(JSON.parse(event.value.data)).toEqual({ foo: true });
-
-    event = await stream.next();
-    expect(event.done).toBeTruthy();
-  });
-
-  test('data without event', async () => {
-    async function* body(): AsyncGenerator<Buffer> {
-      yield Buffer.from('data: {"foo":true}\n');
-      yield Buffer.from('\n');
-    }
-
-    const response = {
-      data: body()
-    } as any;
-
-    const stream = _iterSseMessages(response, new AbortController())[
-      Symbol.asyncIterator
-    ]();
-
-    let event = await stream.next();
-    assert(event.value);
-    expect(event.value.event).toBeNull();
-    expect(JSON.parse(event.value.data)).toEqual({ foo: true });
-
-    event = await stream.next();
-    expect(event.done).toBeTruthy();
-  });
-
-  test('event without data', async () => {
+  it('ignores an event without data', async () => {
     async function* body(): AsyncGenerator<Buffer> {
       yield Buffer.from('event: foo\n');
       yield Buffer.from('\n');
     }
-
-    const response = {
-      data: body()
-    } as any;
-
-    const stream = _iterSseMessages(response, new AbortController())[
-      Symbol.asyncIterator
-    ]();
-
-    let event = await stream.next();
-    assert(event.value);
-    expect(event.value.event).toEqual('foo');
-    expect(event.value.data).toEqual('');
-
-    event = await stream.next();
-    expect(event.done).toBeTruthy();
+    await expect(
+      Array.fromAsync(TestSseStream.create({ data: body() }))
+    ).resolves.toEqual([]);
   });
 
-  test('multiple events', async () => {
-    async function* body(): AsyncGenerator<Buffer> {
-      yield Buffer.from('event: foo\n');
-      yield Buffer.from('\n');
-      yield Buffer.from('event: ping\n');
-      yield Buffer.from('\n');
-    }
-
-    const response = {
-      data: body()
-    } as any;
-
-    const stream = _iterSseMessages(response, new AbortController())[
-      Symbol.asyncIterator
-    ]();
-
-    let event = await stream.next();
-    assert(event.value);
-    expect(event.value.event).toEqual('foo');
-    expect(event.value.data).toEqual('');
-
-    event = await stream.next();
-    assert(event.value);
-    expect(event.value.event).toEqual('ping');
-    expect(event.value.data).toEqual('');
-
-    event = await stream.next();
-    expect(event.done).toBeTruthy();
-  });
-
-  test('multiple events with data', async () => {
-    async function* body(): AsyncGenerator<Buffer> {
-      yield Buffer.from('event: foo\n');
-      yield Buffer.from('data: {"foo":true}\n');
-      yield Buffer.from('\n');
-      yield Buffer.from('event: ping\n');
-      yield Buffer.from('data: {"bar":false}\n');
-      yield Buffer.from('\n');
-    }
-
-    const response = {
-      data: body()
-    } as any;
-
-    const stream = _iterSseMessages(response, new AbortController())[
-      Symbol.asyncIterator
-    ]();
-
-    let event = await stream.next();
-    assert(event.value);
-    expect(event.value.event).toEqual('foo');
-    expect(JSON.parse(event.value.data)).toEqual({ foo: true });
-
-    event = await stream.next();
-    assert(event.value);
-    expect(event.value.event).toEqual('ping');
-    expect(JSON.parse(event.value.data)).toEqual({ bar: false });
-
-    event = await stream.next();
-    expect(event.done).toBeTruthy();
-  });
-
-  test('multiple data lines with empty line', async () => {
-    async function* body(): AsyncGenerator<Buffer> {
-      yield Buffer.from('event: ping\n');
-      yield Buffer.from('data: {\n');
-      yield Buffer.from('data: "foo":\n');
-      yield Buffer.from('data: \n');
-      yield Buffer.from('data:\n');
-      yield Buffer.from('data: true}\n');
-      yield Buffer.from('\n\n');
-    }
-
-    const response = {
-      data: body()
-    } as any;
-
-    const stream = _iterSseMessages(response, new AbortController())[
-      Symbol.asyncIterator
-    ]();
-
-    let event = await stream.next();
-    assert(event.value);
-    expect(event.value.event).toEqual('ping');
-    expect(JSON.parse(event.value.data)).toEqual({ foo: true });
-    expect(event.value.data).toEqual('{\n"foo":\n\n\ntrue}');
-
-    event = await stream.next();
-    expect(event.done).toBeTruthy();
-  });
-
-  test('data json escaped double new line', async () => {
-    async function* body(): AsyncGenerator<Buffer> {
-      yield Buffer.from('event: ping\n');
-      yield Buffer.from('data: {"foo": "my long\\n\\ncontent"}');
-      yield Buffer.from('\n\n');
-    }
-
-    const response = {
-      data: body()
-    } as any;
-
-    const stream = _iterSseMessages(response, new AbortController())[
-      Symbol.asyncIterator
-    ]();
-
-    let event = await stream.next();
-    assert(event.value);
-    expect(event.value.event).toEqual('ping');
-    expect(JSON.parse(event.value.data)).toEqual({ foo: 'my long\n\ncontent' });
-
-    event = await stream.next();
-    expect(event.done).toBeTruthy();
-  });
-
-  test('special new line characters', async () => {
-    async function* body(): AsyncGenerator<Buffer> {
-      yield Buffer.from('data: {"content": "culpa "}\n');
-      yield Buffer.from('\n');
-      yield Buffer.from('data: {"content": "');
-      yield Buffer.from([0xe2, 0x80, 0xa8]);
-      yield Buffer.from('"}\n');
-      yield Buffer.from('\n');
-      yield Buffer.from('data: {"content": "foo"}\n');
-      yield Buffer.from('\n');
-    }
-
-    const response = {
-      data: body()
-    } as any;
-
-    const stream = _iterSseMessages(response, new AbortController())[
-      Symbol.asyncIterator
-    ]();
-
-    let event = await stream.next();
-    assert(event.value);
-    expect(JSON.parse(event.value.data)).toEqual({ content: 'culpa ' });
-
-    event = await stream.next();
-    assert(event.value);
-    expect(JSON.parse(event.value.data)).toEqual({
-      content: Buffer.from([0xe2, 0x80, 0xa8]).toString()
-    });
-
-    event = await stream.next();
-    assert(event.value);
-    expect(JSON.parse(event.value.data)).toEqual({ content: 'foo' });
-
-    event = await stream.next();
-    expect(event.done).toBeTruthy();
-  });
-
-  test('multi-byte characters across chunks', async () => {
+  it('decodes multi-byte characters across chunks', async () => {
     async function* body(): AsyncGenerator<Buffer> {
       yield Buffer.from('event: completion\n');
       yield Buffer.from('data: {"content": "');
@@ -290,46 +47,213 @@ describe('streaming decoding', () => {
       yield Buffer.from('\n');
     }
 
-    const response = {
-      data: body()
-    } as any;
+    await expect(
+      Array.fromAsync(TestSseStream.create({ data: body() }))
+    ).resolves.toEqual([
+      { event: 'completion', data: { content: 'известни' } }
+    ]);
+  });
+});
 
-    const stream = _iterSseMessages(response, new AbortController())[
-      Symbol.asyncIterator
-    ]();
-
-    let event = await stream.next();
-    assert(event.value);
-    expect(event.value.event).toEqual('completion');
-    expect(JSON.parse(event.value.data)).toEqual({ content: 'известни' });
-
-    event = await stream.next();
-    expect(event.done).toBeTruthy();
+describe('SseStream response validation', () => {
+  it('accepts mixed-case parameterized SSE content types and a BOM split across three chunks', async () => {
+    async function* body(): AsyncGenerator<Buffer> {
+      yield Buffer.from([0xef]);
+      yield Buffer.from([0xbb]);
+      yield Buffer.from([0xbf]);
+      yield Buffer.from('data: {"content":"hello"}\n\n');
+    }
+    const controller = new AbortController();
+    const stream = TestSseStream.create(
+      {
+        headers: { 'Content-Type': 'Text/Event-Stream; charset=utf-8' },
+        data: body()
+      },
+      controller
+    );
+    await expect(Array.fromAsync(stream)).resolves.toEqual([
+      { content: 'hello' }
+    ]);
+    expect(controller.signal.aborted).toBe(false);
   });
 
-  test('invalid payload', async () => {
+  it.each([
+    {
+      label: 'application/json',
+      headers: { 'content-type': 'application/json' },
+      expectedMessage:
+        'Expected a text/event-stream response, got "application/json".'
+    },
+    {
+      label: 'empty string',
+      headers: { 'content-type': '' },
+      expectedMessage: 'Expected a text/event-stream response, got "".'
+    },
+    {
+      label: 'missing content-type',
+      headers: {},
+      expectedMessage:
+        'Expected a text/event-stream response, but no Content-Type header was present.'
+    }
+  ])(
+    'rejects $label before reading and aborts the controller',
+    async ({ headers, expectedMessage }) => {
+      const read = vi.fn<() => AsyncGenerator<Buffer>>(async function* () {
+        yield Buffer.from('data: {}\n\n');
+      });
+      const controller = new AbortController();
+      const stream = TestSseStream.create(
+        {
+          headers,
+          data: { [Symbol.asyncIterator]: read }
+        },
+        controller
+      );
+      await expect(Array.fromAsync(stream)).rejects.toMatchObject({
+        cause: { message: expectedMessage }
+      });
+      expect(read).not.toHaveBeenCalled();
+      expect(controller.signal.aborted).toBe(true);
+    }
+  );
+
+  it('rejects a missing response body', async () => {
+    const controller = new AbortController();
+    const stream = TestSseStream.create({ data: undefined }, controller);
+    await expect(Array.fromAsync(stream)).rejects.toMatchObject({
+      cause: { message: 'Attempted to iterate over a response with no body' }
+    });
+    expect(controller.signal.aborted).toBe(true);
+  });
+});
+
+describe('SseStream decoding compatibility', () => {
+  it('maps all named and unnamed events from one response chunk to SDK items', async () => {
     async function* body(): AsyncGenerator<Buffer> {
-      yield Buffer.from('data: {"content": "culpa "}\n');
-      yield Buffer.from('\n');
-      yield Buffer.from('{"error":"Something went wrong"}\n');
+      yield Buffer.from(
+        'event: foo\ndata: {"foo":true}\n\n' +
+          'event: ping\ndata: {"bar":false}\n\n' +
+          'data: {"plain":true}\n\n'
+      );
+    }
+    await expect(
+      Array.fromAsync(TestSseStream.create({ data: body() }))
+    ).resolves.toEqual([
+      { event: 'foo', data: { foo: true } },
+      { event: 'ping', data: { bar: false } },
+      { plain: true }
+    ]);
+  });
+
+  it('normalizes an empty event name to undefined', async () => {
+    async function* body(): AsyncGenerator<string> {
+      yield 'event:\ndata: {}\n\n';
+    }
+    await expect(Array.fromAsync(_iterSseMessages(body()))).resolves.toEqual([
+      { event: undefined, data: '{}' }
+    ]);
+  });
+
+  it('parses mixed line endings split across chunks', async () => {
+    async function* body(): AsyncGenerator<Buffer> {
+      yield Buffer.from('data: {"token":"hi"}\r');
+      yield Buffer.from('\n\n');
+    }
+    await expect(
+      Array.fromAsync(TestSseStream.create({ data: body() }))
+    ).resolves.toEqual([{ token: 'hi' }]);
+  });
+
+  it('discards an incomplete event at the end of a response', async () => {
+    async function* body(): AsyncGenerator<string> {
+      yield 'data: {"complete":true}\n\n';
+      yield 'data: {"incomplete":true}\n';
+    }
+    await expect(
+      Array.fromAsync(TestSseStream.create({ data: body() }))
+    ).resolves.toEqual([{ complete: true }]);
+  });
+
+  it('accepts string, ArrayBuffer and Uint8Array chunks and skips absent chunks', async () => {
+    async function* body(): AsyncGenerator<
+      string | ArrayBuffer | Uint8Array | null | undefined
+    > {
+      yield null;
+      yield 'data: {"content":"';
+      yield new TextEncoder().encode('hello').buffer;
+      yield;
+      yield new TextEncoder().encode('"}\n\n');
+    }
+    await expect(
+      Array.fromAsync(TestSseStream.create({ data: body() }))
+    ).resolves.toEqual([{ content: 'hello' }]);
+  });
+
+  it('strips a leading BOM from a string chunk', async () => {
+    async function* body(): AsyncGenerator<string> {
+      yield '\uFEFFdata: {"content":"hello"}\n\n';
+    }
+    await expect(
+      Array.fromAsync(TestSseStream.create({ data: body() }))
+    ).resolves.toEqual([{ content: 'hello' }]);
+  });
+
+  it('strips at most one leading BOM from a binary stream', async () => {
+    async function* body(): AsyncGenerator<Buffer> {
+      yield Buffer.from([0xef, 0xbb, 0xbf, 0xef, 0xbb, 0xbf]);
+      yield Buffer.from('data: {"ignored":true}\n\ndata: {"kept":true}\n\n');
+    }
+    await expect(
+      Array.fromAsync(TestSseStream.create({ data: body() }))
+    ).resolves.toEqual([{ kept: true }]);
+  });
+});
+
+describe('SseStream incremental delivery', () => {
+  it('ignores the DONE marker and subsequent messages without parsing them as JSON', async () => {
+    async function* body(): AsyncGenerator<Buffer> {
+      yield Buffer.from(
+        'data: {"token":"hi"}\n\ndata: [DONE]\n\ndata: not JSON\n\n'
+      );
+    }
+    await expect(
+      Array.fromAsync(TestSseStream.create({ data: body() }))
+    ).resolves.toEqual([{ token: 'hi' }]);
+  });
+
+  it('yields decoded events before requesting more response data', async () => {
+    const nextChunkGate = Promise.withResolvers<boolean>();
+    const nextChunkRequested = Promise.withResolvers<'read ahead'>();
+
+    async function* createLiveBody(): AsyncGenerator<Buffer> {
+      yield Buffer.from('data: {"token":"hi"}\n\n');
+      nextChunkRequested.resolve('read ahead');
+      await nextChunkGate.promise;
+      yield Buffer.from('data: {"token":"bye"}\n\n');
     }
 
-    const response = {
-      data: body()
-    } as any;
+    const stream = TestSseStream.create<{ token: string }>({
+      data: createLiveBody()
+    });
+    const iterator = stream[Symbol.asyncIterator]();
 
-    const stream = _iterSseMessages(response, new AbortController())[
-      Symbol.asyncIterator
-    ]();
-
-    const event = await stream.next();
-    assert(event.value);
-    expect(event.value.event).toBeNull();
-    expect(JSON.parse(event.value.data)).toEqual({ content: 'culpa ' });
-
-    await expect(stream.next()).rejects.toThrow(
-      'Invalid SSE payload: {"error":"Something went wrong"}'
-    );
+    try {
+      await expect(
+        Promise.race([iterator.next(), nextChunkRequested.promise])
+      ).resolves.toEqual({
+        value: { token: 'hi' },
+        done: false
+      });
+      const second = iterator.next();
+      nextChunkGate.resolve(true);
+      await expect(second).resolves.toEqual({
+        value: { token: 'bye' },
+        done: false
+      });
+    } finally {
+      nextChunkGate.resolve(true);
+      await iterator.return?.();
+    }
   });
 });
 

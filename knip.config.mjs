@@ -1,6 +1,12 @@
 /** @type {import('knip').KnipConfig} */
 export default {
   workspaces: {
+    'packages/core': {
+      // TODO: remove when deprecated SSEDecoder and ServerSentEvent are removed in the next major release
+      ignoreIssues: {
+        'src/stream/sse-decoder.ts': ['types']
+      }
+    },
     'sample-code': {
       // files not referenced in package.json scripts/bin and thus not auto-detected as entries
       // Knip usually automatically detects entry files based on package.json scripts/bin, but these are used indirectly.

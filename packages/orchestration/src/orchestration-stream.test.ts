@@ -1,4 +1,5 @@
-import { LineDecoder, SSEDecoder } from '@sap-ai-sdk/core';
+import { Readable } from 'node:stream';
+
 import { createLogger } from '@sap-cloud-sdk/util';
 
 import { parseFileToString } from '../../../test-util/mock-http.ts';
@@ -10,7 +11,6 @@ import type { HttpResponse } from '@sap-cloud-sdk/http-client';
 import type { CompletionPostResponseStreaming } from './client/api/schema/index.ts';
 
 describe('Orchestration chat completion stream', () => {
-  let sseChunks: string[];
   let originalChatCompletionStream: OrchestrationStream<CompletionPostResponseStreaming>;
   const emptyHttpResponse: HttpResponse = {
     data: {},
@@ -26,25 +26,12 @@ describe('Orchestration chat completion stream', () => {
       'orchestration',
       'orchestration-chat-completion-stream-chunks.txt'
     );
-    const lineDecoder = new LineDecoder();
-    const sseDecoder = new SSEDecoder();
-    const rawLines: string[] = lineDecoder.decode(
-      Buffer.from(rawChunksString, 'utf-8')
-    );
-
-    sseChunks = rawLines
-      .map(chunk => sseDecoder.decode(chunk))
-      .filter(sse => sse !== null)
-      .filter(sse => !sse.data.startsWith('[DONE]'))
-      .map(sse => JSON.parse(sse.data));
-
-    async function* iterator(): AsyncGenerator<any> {
-      for (const sseChunk of sseChunks) {
-        yield sseChunk;
-      }
-    }
-    originalChatCompletionStream = new OrchestrationStream(
-      iterator,
+    originalChatCompletionStream = OrchestrationStream._create(
+      {
+        ...emptyHttpResponse,
+        data: Readable.from([Buffer.from(rawChunksString, 'utf-8')]),
+        headers: { 'content-type': 'text/event-stream' }
+      },
       new AbortController()
     );
   });
@@ -132,9 +119,7 @@ describe('Orchestration chat completion stream', () => {
     const mockNext = vi.fn<() => void>();
     async function* mockIterator(): AsyncGenerator<any> {
       mockNext();
-      for (const sseChunk of sseChunks) {
-        yield sseChunk;
-      }
+      yield* originalChatCompletionStream;
     }
 
     const stream = new OrchestrationStream(mockIterator, new AbortController());

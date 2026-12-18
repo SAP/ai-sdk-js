@@ -98,6 +98,7 @@ export function mockInference(
   response: {
     data: any;
     status?: number;
+    headers?: Record<string, string>;
   },
   endpoint: EndpointOptions = mockEndpoint,
   resilienceOptions?: {
@@ -135,7 +136,7 @@ export function mockInference(
     interceptor = interceptor.delay(resilienceOptions.delay);
   }
 
-  return interceptor.reply(response.status, response.data);
+  return interceptor.reply(response.status, response.data, response.headers);
 }
 
 /**

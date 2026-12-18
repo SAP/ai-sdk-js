@@ -97,7 +97,8 @@ describe('orchestration service client', () => {
       },
       {
         data: response,
-        status
+        status,
+        ...(isStream && { headers: { 'content-type': 'text/event-stream' } })
       },
       endpoint,
       resilience
@@ -495,7 +496,8 @@ describe('orchestration service client', () => {
         },
         {
           data: mockResponseStream,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         endpoint
       );
@@ -529,7 +531,8 @@ describe('orchestration service client', () => {
         },
         {
           data: mockResponseStream,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         endpoint
       );
@@ -650,7 +653,8 @@ describe('orchestration service client', () => {
         },
         {
           data: mockResponseStream,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         endpoint
       );
@@ -686,7 +690,8 @@ describe('orchestration service client', () => {
         },
         {
           data: mockResponseStream,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         endpoint
       );
@@ -739,7 +744,8 @@ describe('orchestration service client', () => {
         },
         {
           data: mockResponseStreamToolCalls,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         endpoint
       );
@@ -780,7 +786,8 @@ describe('orchestration service client', () => {
       },
       {
         data: mockResponseStream,
-        status: 200
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' }
       },
       endpoint
     );
@@ -928,7 +935,8 @@ describe('orchestration service client', () => {
         },
         {
           data: mockResponseStream,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         endpoint
       );
@@ -1624,7 +1632,11 @@ describe('orchestration service client', () => {
             ttl: '5m'
           })
         },
-        { data: mockResponseStream, status: 200 },
+        {
+          data: mockResponseStream,
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
+        },
         endpoint
       );
 
