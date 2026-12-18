@@ -1,5 +1,5 @@
 ---
-'@sap-ai-sdk/core': patch
+'@sap-ai-sdk/core': minor
 ---
 
 [compat] Deprecate `SSEDecoder` and `LineDecoder`, which are no longer used by SDK streaming.

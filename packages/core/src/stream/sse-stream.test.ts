@@ -80,13 +80,24 @@ describe('SseStream response validation', () => {
   it.each([
     {
       label: 'application/json',
-      headers: { 'content-type': 'application/json' }
+      headers: { 'content-type': 'application/json' },
+      expectedMessage:
+        'Expected a text/event-stream response, got "application/json".'
     },
-    { label: 'empty string', headers: { 'content-type': '' } },
-    { label: 'missing content-type', headers: {} }
+    {
+      label: 'empty string',
+      headers: { 'content-type': '' },
+      expectedMessage: 'Expected a text/event-stream response, got "".'
+    },
+    {
+      label: 'missing content-type',
+      headers: {},
+      expectedMessage:
+        'Expected a text/event-stream response, but no Content-Type header was present.'
+    }
   ])(
     'rejects $label before reading and aborts the controller',
-    async ({ headers }) => {
+    async ({ headers, expectedMessage }) => {
       const read = vi.fn<() => AsyncGenerator<Buffer>>(async function* () {
         yield Buffer.from('data: {}\n\n');
       });
@@ -99,7 +110,7 @@ describe('SseStream response validation', () => {
         controller
       );
       await expect(Array.fromAsync(stream)).rejects.toMatchObject({
-        cause: { message: 'Expected a text/event-stream response.' }
+        cause: { message: expectedMessage }
       });
       expect(read).not.toHaveBeenCalled();
       expect(controller.signal.aborted).toBe(true);
@@ -138,14 +149,9 @@ describe('SseStream decoding compatibility', () => {
     async function* body(): AsyncGenerator<string> {
       yield 'event:\ndata: {}\n\n';
     }
-    await expect(
-      Array.fromAsync(
-        _iterSseMessages(
-          { data: body(), headers: {}, status: 200, request: {} },
-          new AbortController()
-        )
-      )
-    ).resolves.toEqual([{ event: undefined, data: '{}' }]);
+    await expect(Array.fromAsync(_iterSseMessages(body()))).resolves.toEqual([
+      { event: undefined, data: '{}' }
+    ]);
   });
 
   it('parses mixed line endings split across chunks', async () => {
@@ -190,6 +196,16 @@ describe('SseStream decoding compatibility', () => {
     await expect(
       Array.fromAsync(TestSseStream.create({ data: body() }))
     ).resolves.toEqual([{ content: 'hello' }]);
+  });
+
+  it('strips at most one leading BOM from a binary stream', async () => {
+    async function* body(): AsyncGenerator<Buffer> {
+      yield Buffer.from([0xef, 0xbb, 0xbf, 0xef, 0xbb, 0xbf]);
+      yield Buffer.from('data: {"ignored":true}\n\ndata: {"kept":true}\n\n');
+    }
+    await expect(
+      Array.fromAsync(TestSseStream.create({ data: body() }))
+    ).resolves.toEqual([{ kept: true }]);
   });
 });
 

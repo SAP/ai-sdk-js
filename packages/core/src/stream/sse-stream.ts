@@ -24,8 +24,8 @@ export class SseStream<Item> implements AsyncIterable<Item> {
       let done = false;
 
       try {
-        assertEventStreamContentType(response.headers);
-        for await (const sse of _iterSseMessages(response, controller)) {
+        assertSseResponse(response);
+        for await (const sse of _iterSseMessages(response.data)) {
           if (done) {
             continue;
           }
@@ -132,13 +132,20 @@ export class SseStream<Item> implements AsyncIterable<Item> {
   }
 }
 
-function assertEventStreamContentType(headers: HttpResponse['headers']): void {
-  const contentType = pickValueIgnoreCase(headers, 'content-type');
+function assertSseResponse(response: HttpResponse): void {
+  const contentType = pickValueIgnoreCase(response.headers, 'content-type');
   if (
     typeof contentType !== 'string' ||
     contentType.split(';')[0].trim().toLowerCase() !== 'text/event-stream'
   ) {
-    throw new Error('Expected a text/event-stream response.');
+    throw new Error(
+      contentType == null
+        ? 'Expected a text/event-stream response, but no Content-Type header was present.'
+        : `Expected a text/event-stream response, got "${String(contentType)}".`
+    );
+  }
+  if (!response.data) {
+    throw new Error('Attempted to iterate over a response with no body');
   }
 }
 
@@ -146,15 +153,9 @@ function assertEventStreamContentType(headers: HttpResponse['headers']): void {
  * @internal
  */
 export async function* _iterSseMessages(
-  response: HttpResponse,
-  controller: AbortController
+  body: HttpResponse['data']
 ): AsyncGenerator<EventSourceMessage, void, unknown> {
-  if (!response.data) {
-    controller.abort();
-    throw new Error('Attempted to iterate over a response with no body');
-  }
-
-  const decoder = new TextDecoder();
+  const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
   const events: EventSourceMessage[] = [];
   const parser = createParser({
     onEvent: message => {
@@ -162,7 +163,7 @@ export async function* _iterSseMessages(
     }
   });
 
-  for await (const chunk of response.data) {
+  for await (const chunk of body) {
     if (chunk == null) {
       continue;
     }

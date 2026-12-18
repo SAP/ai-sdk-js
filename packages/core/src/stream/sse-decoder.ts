@@ -3,7 +3,7 @@
  * @internal
  * Server-Sent Event, see {@link https://html.spec.whatwg.org/multipage/server-sent-events.html#server-sent-events}.
  */
-interface ServerSentEvent {
+export interface ServerSentEvent {
   /**
    * Name of the event if field name is `event`.
    */

@@ -1667,7 +1667,10 @@ describe('orchestration service client', () => {
         }
       }).rejects.toMatchObject({
         message: 'Error while iterating over SSE stream.',
-        cause: { message: 'Expected a text/event-stream response.' }
+        cause: {
+          message:
+            'Expected a text/event-stream response, got "application/json".'
+        }
       });
     });
   });
