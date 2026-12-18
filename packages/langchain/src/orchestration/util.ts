@@ -169,9 +169,7 @@ function mapAiMessageToOrchestrationAssistantMessage(
     mapLangChainToolCallToOrchestrationToolCall(message.tool_calls) ??
     message.additional_kwargs.tool_calls;
   const reasoning_content = extractReasoningBlocks(message);
-  const content = cloneMessageContent(
-    stripReasoningFromContent(message.content)
-  );
+  const content = stripReasoningFromContent(message.content);
   // Reasoning is forwarded to the service only from `additional_kwargs.reasoning_content`.
   // Reasoning blocks placed directly in `content` are treated as output-only (matching the
   // OpenAI Chat Completions convention) and are stripped from the request.
@@ -227,29 +225,25 @@ function stripReasoningFromContent(
   return stripped;
 }
 
-function cloneMessageContent<TContent>(content: TContent): TContent {
-  if (!Array.isArray(content)) {
+function normalizeHumanMessageContent(
+  content: Exclude<HumanMessage['content'], string>
+): Exclude<HumanMessage['content'], string> {
+  const needsTransform = content.some(
+    item => item.type === 'image_url' && typeof item.image_url === 'string'
+  );
+  if (!needsTransform) {
     return content;
   }
-
-  // Shallow-clone blocks so cache_control mutations never touch caller-owned messages.
-  return content.map(block =>
-    block && typeof block === 'object' ? { ...block } : block
-  ) as TContent;
+  return content.map(item =>
+    item.type === 'image_url' && typeof item.image_url === 'string'
+      ? { ...item, image_url: { url: item.image_url } }
+      : item
+  );
 }
 
 function mapHumanMessageToChatMessage(message: HumanMessage): UserChatMessage {
   const content = Array.isArray(message.content)
-    ? message.content.map(item => ({
-        ...item,
-        ...(item.type === 'image_url' && typeof item.image_url === 'string'
-          ? {
-              image_url: {
-                url: item.image_url
-              }
-            }
-          : {})
-      }))
+    ? normalizeHumanMessageContent(message.content)
     : message.content;
 
   return {
@@ -271,7 +265,7 @@ function mapSystemMessageToOrchestrationSystemMessage(
   }
   return {
     role: 'system',
-    content: cloneMessageContent(message.content) as ChatMessageContent
+    content: message.content as ChatMessageContent
   };
 }
 
@@ -296,7 +290,7 @@ function mapToolMessageToOrchestrationToolMessage(
 
   return {
     role: 'tool',
-    content: cloneMessageContent(content) as ChatMessageContent,
+    content: content as ChatMessageContent,
     tool_call_id: message.tool_call_id
   };
 }
@@ -322,10 +316,11 @@ function messageSupportsCacheControl(message: ChatMessage): boolean {
 }
 
 /**
- * Applies a cache breakpoint to the last cacheable block of the last applicable message in place.
+ * Applies a cache breakpoint to the last cacheable block of the last applicable message.
+ * Clones only the modified message, content array, and block so caller-owned blocks are never mutated.
  * Skips tool and assistant messages, as cache_control is not supported on these message types
  * across all supported model families.
- * @param messages - The orchestration messages to mutate.
+ * @param messages - The orchestration messages array to update.
  * @param cacheControl - The cache control directive to apply.
  * @internal
  */
@@ -333,31 +328,43 @@ export function applyCacheControlToLastMessage(
   messages: ChatMessage[],
   cacheControl: CacheControl
 ): void {
-  const message = messages.findLast(messageSupportsCacheControl);
-  if (!message) {
+  const messageIndex = messages.findLastIndex(messageSupportsCacheControl);
+  if (messageIndex === -1) {
     return;
   }
 
+  const message = messages[messageIndex];
   if (Array.isArray(message.content)) {
     const isUserMessage = message.role === 'user';
-    const block = message.content.findLast(
+    const blockIndex = message.content.findLastIndex(
       b =>
         b &&
         typeof b === 'object' &&
         (b.type === 'text' ||
           (isUserMessage && (b.type === 'image_url' || b.type === 'file')))
     );
-    if (block) {
-      block.cache_control = cacheControl;
+    if (blockIndex !== -1) {
+      const updatedContent = [...message.content];
+      updatedContent[blockIndex] = {
+        ...message.content[blockIndex],
+        cache_control: cacheControl
+      };
+      messages[messageIndex] = {
+        ...message,
+        content: updatedContent
+      } as ChatMessage;
     }
   } else if (typeof message.content === 'string') {
-    message.content = [
-      {
-        type: 'text',
-        text: message.content,
-        cache_control: cacheControl
-      }
-    ];
+    messages[messageIndex] = {
+      ...message,
+      content: [
+        {
+          type: 'text',
+          text: message.content,
+          cache_control: cacheControl
+        }
+      ]
+    };
   }
 }
 

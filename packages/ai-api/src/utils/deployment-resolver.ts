@@ -105,26 +105,25 @@ export async function resolveDeployment(
   opts: DeploymentResolutionOptions
 ): Promise<AiDeployment> {
   const { model } = opts;
-  let deployments = await getAllDeployments(opts);
+  const deployments = await getAllDeployments(opts);
 
-  if (model) {
-    deployments = deployments.filter(
-      deployment => extractModel(deployment)?.name === model.name
-    );
-    if (model.version) {
-      deployments = deployments.filter(
-        deployment => extractModel(deployment)?.version === model.version
-      );
-    }
-  }
+  const deployment = model
+    ? deployments.find(d => {
+        const extracted = extractModel(d);
+        return (
+          extracted?.name === model.name &&
+          (!model.version || extracted?.version === model.version)
+        );
+      })
+    : deployments[0];
 
-  if (!deployments.length) {
+  if (!deployment) {
     const { destination: _destination, ...loggable } = opts;
     throw new Error(
       `No deployment matched the given criteria: ${JSON.stringify(loggable)}. Make sure the deployment is successful, as it is a prerequisite before consuming orchestration or foundation models.`
     );
   }
-  return deployments[0];
+  return deployment;
 }
 
 /**

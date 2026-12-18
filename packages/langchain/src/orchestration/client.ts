@@ -486,72 +486,59 @@ export class OrchestrationClient extends BaseChatModel<OrchestrationCallOptions>
     options: typeof this.ParsedCallOptions
   ): LangChainOrchestrationModuleConfig {
     const { tools = [], stop = [], responseFormat } = options;
-    const config: LangChainOrchestrationModuleConfig = {
-      ...orchestrationConfig,
-      promptTemplating: {
-        ...orchestrationConfig.promptTemplating,
-        model: {
+    if (!stop.length && !tools.length && !responseFormat) {
+      return orchestrationConfig;
+    }
+
+    const existingPrompt = orchestrationConfig.promptTemplating.prompt;
+    let prompt = existingPrompt;
+
+    if (tools.length || responseFormat) {
+      const basePrompt = existingPrompt ?? {};
+      if (typeof basePrompt === 'object') {
+        if (isTemplateRef(basePrompt)) {
+          if (responseFormat) {
+            throw new Error(
+              'Cannot use withStructuredOutput with TemplateRef. ' +
+                'Structured output requires inline template definition to set responseFormat.'
+            );
+          }
+        } else {
+          const mappedTools = tools.length
+            ? tools.map(t => mapToolToChatCompletionTool(t))
+            : undefined;
+          prompt = {
+            ...basePrompt,
+            ...(mappedTools && {
+              tools: appendToArray(basePrompt.tools, mappedTools)
+            }),
+            ...(responseFormat && { response_format: responseFormat })
+          };
+        }
+      }
+    }
+
+    const model = stop.length
+      ? {
           ...orchestrationConfig.promptTemplating.model,
           params: {
             ...orchestrationConfig.promptTemplating.model.params,
-            ...(stop.length && {
-              stop: [
-                ...(orchestrationConfig.promptTemplating.model.params?.stop ||
-                  []),
-                ...stop
-              ]
-            })
+            stop: appendToArray(
+              orchestrationConfig.promptTemplating.model.params?.stop,
+              stop
+            )
           }
         }
+      : orchestrationConfig.promptTemplating.model;
+
+    return {
+      ...orchestrationConfig,
+      promptTemplating: {
+        ...orchestrationConfig.promptTemplating,
+        model,
+        ...(prompt !== undefined && { prompt })
       }
     };
-
-    if (tools.length) {
-      config.promptTemplating.prompt ??= {};
-      if (
-        typeof config.promptTemplating.prompt === 'object' &&
-        !isTemplateRef(config.promptTemplating.prompt)
-      ) {
-        // Copy before mutating
-        config.promptTemplating.prompt = {
-          ...config.promptTemplating.prompt,
-          tools: [
-            // Preserve existing tools configured in the templating module
-            ...(config.promptTemplating.prompt.tools || []),
-            // Add new tools set with LangChain `bindTools()` or `invoke()` methods
-            ...tools.map(t => mapToolToChatCompletionTool(t))
-          ]
-        };
-      }
-    }
-
-    // Handle responseFormat for structured output
-    if (responseFormat) {
-      // Ensure prompt object exists
-      config.promptTemplating.prompt ??= {};
-
-      // Check if prompt is a TemplateRef
-      if (
-        typeof config.promptTemplating.prompt === 'object' &&
-        isTemplateRef(config.promptTemplating.prompt)
-      ) {
-        throw new Error(
-          'Cannot use withStructuredOutput with TemplateRef. ' +
-            'Structured output requires inline template definition to set responseFormat.'
-        );
-      }
-
-      // Add responseFormat to prompt
-      if (typeof config.promptTemplating.prompt === 'object') {
-        // Copy before mutating
-        config.promptTemplating.prompt = {
-          ...config.promptTemplating.prompt,
-          response_format: responseFormat
-        };
-      }
-    }
-
-    return config;
   }
 
   private mergeOrchestrationConfigs(
@@ -569,8 +556,20 @@ export class OrchestrationClient extends BaseChatModel<OrchestrationCallOptions>
       );
     }
 
+    if (
+      !options.stop?.length &&
+      !options.tools?.length &&
+      !options.responseFormat
+    ) {
+      return this.orchestrationConfig;
+    }
+
     return this.orchestrationConfig.map(config =>
       this.mergeOrchestrationConfig(config, options)
     ) as LangChainOrchestrationModuleConfigList;
   }
+}
+
+function appendToArray<T>(existing: T[] | undefined, added: T[]): T[] {
+  return existing?.length ? [...existing, ...added] : added;
 }

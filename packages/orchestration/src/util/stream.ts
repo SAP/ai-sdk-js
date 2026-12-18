@@ -54,33 +54,43 @@ function mergeIntermediateFailures(
     return existing;
   }
 
-  const transformedIncoming: OrchestrationError[] = incoming.map(error => ({
-    ...error,
-    intermediate_results: error.intermediate_results
-      ? mergeModuleResults(undefined, error.intermediate_results)
-      : undefined
-  }));
-
   if (!existing || existing.length === 0) {
-    return transformedIncoming;
+    return incoming.map(error => ({
+      ...error,
+      intermediate_results: error.intermediate_results
+        ? mergeModuleResults(undefined, error.intermediate_results)
+        : undefined
+    }));
   }
 
   // Deduplicate messages with structural equality checks
   const existingSet = new Set(
     existing.map(f => JSON.stringify([f.request_id, f.code, f.message]))
   );
-  const newFailures = transformedIncoming.filter(
-    f => !existingSet.has(JSON.stringify([f.request_id, f.code, f.message]))
-  );
-  return [...existing, ...newFailures];
+  for (const error of incoming) {
+    const key = JSON.stringify([error.request_id, error.code, error.message]);
+    if (!existingSet.has(key)) {
+      existingSet.add(key);
+      existing.push({
+        ...error,
+        intermediate_results: error.intermediate_results
+          ? mergeModuleResults(undefined, error.intermediate_results)
+          : undefined
+      });
+    }
+  }
+  return existing;
 }
 
 function mergeModuleResults(
   existing: ModuleResults | undefined,
   incoming: ModuleResultsStreaming | undefined
 ): ModuleResults {
-  const mergedModuleResults = { ...existing };
-  for (const [moduleName, moduleResult] of Object.entries(incoming || {})) {
+  const mergedModuleResults = existing ?? {};
+  if (!incoming) {
+    return mergedModuleResults;
+  }
+  for (const [moduleName, moduleResult] of Object.entries(incoming)) {
     switch (moduleName) {
       case 'llm':
         mergedModuleResults[moduleName] = mergeLlmModule(
@@ -108,30 +118,44 @@ function mergeLlmModule(
   if (!incoming) {
     return existing;
   }
-  const mergedModuleResults = {
-    ...incoming,
-    usage: mergeTokenUsage(existing?.usage, incoming.usage),
-    choices: mergeLlmChoices(existing?.choices, incoming?.choices)
-  };
-  return mergedModuleResults;
+  const usage = mergeTokenUsage(existing?.usage, incoming.usage);
+  const choices = mergeLlmChoices(existing?.choices, incoming.choices);
+  if (!existing) {
+    return {
+      ...incoming,
+      usage,
+      choices
+    };
+  }
+  Object.assign(existing, incoming);
+  existing.usage = usage;
+  existing.choices = choices;
+  return existing;
 }
 
 function mergeTokenUsage(
   existing: TokenUsage | undefined,
   incoming: TokenUsage | undefined
 ): TokenUsage {
-  if (incoming) {
-    logger.debug(`Token usage: ${JSON.stringify(incoming)}`);
+  if (!incoming) {
+    return (
+      existing ?? {
+        prompt_tokens: 0,
+        completion_tokens: 0,
+        total_tokens: 0
+      }
+    );
   }
+  logger.debug(`Token usage: ${JSON.stringify(incoming)}`);
   return {
     // Keep every field the service sent, e.g. `prompt_tokens_details` and
     // `completion_tokens_details`, instead of only the three flat counters.
     ...existing,
     ...incoming,
-    prompt_tokens: incoming?.prompt_tokens ?? existing?.prompt_tokens ?? 0,
+    prompt_tokens: incoming.prompt_tokens ?? existing?.prompt_tokens ?? 0,
     completion_tokens:
-      incoming?.completion_tokens ?? existing?.completion_tokens ?? 0,
-    total_tokens: incoming?.total_tokens ?? existing?.total_tokens ?? 0
+      incoming.completion_tokens ?? existing?.completion_tokens ?? 0,
+    total_tokens: incoming.total_tokens ?? existing?.total_tokens ?? 0
   };
 }
 
@@ -139,8 +163,11 @@ function mergeLlmChoices(
   existing: LlmChoice[] | undefined,
   incoming: LlmChoiceStreaming[] | undefined
 ): LlmChoice[] {
-  const mergedChoices = [...(existing ?? [])];
-  for (const choice of incoming ?? []) {
+  const mergedChoices = existing ?? [];
+  if (!incoming?.length) {
+    return mergedChoices;
+  }
+  for (const choice of incoming) {
     const existingChoice = mergedChoices.find(c => c.index === choice.index);
     if (existingChoice) {
       // Merge existing choice with incoming choice
@@ -149,14 +176,11 @@ function mergeLlmChoices(
         choice.finish_reason,
         choice.index
       );
-      existingChoice.logprobs = mergeLogProbs(
-        existingChoice.logprobs,
-        choice.logprobs
-      );
-      existingChoice.message = mergeMessage(
-        existingChoice.message,
-        choice.delta
-      );
+      const logprobs = mergeLogProbs(existingChoice.logprobs, choice.logprobs);
+      if (logprobs !== undefined) {
+        existingChoice.logprobs = logprobs;
+      }
+      mergeMessage(existingChoice.message, choice.delta);
     } else {
       // Add new choice
       mergedChoices.push(transformStreamingChoice(choice));
@@ -172,16 +196,24 @@ function mergeMessage(
   if (!incoming) {
     return existing;
   }
-  return {
-    role: existing.role,
-    content: existing.content + (incoming.content ?? ''),
-    tool_calls: mergeToolCalls(existing.tool_calls, incoming.tool_calls),
-    refusal: incoming.refusal ?? existing.refusal,
-    reasoning_content: mergeReasoningBlocks(
-      existing.reasoning_content,
-      incoming.reasoning_content
-    )
-  };
+  if (incoming.content) {
+    existing.content = (existing.content ?? '') + incoming.content;
+  }
+  const toolCalls = mergeToolCalls(existing.tool_calls, incoming.tool_calls);
+  if (toolCalls !== undefined) {
+    existing.tool_calls = toolCalls;
+  }
+  if (incoming.refusal !== undefined) {
+    existing.refusal = incoming.refusal;
+  }
+  const reasoningContent = mergeReasoningBlocks(
+    existing.reasoning_content,
+    incoming.reasoning_content
+  );
+  if (reasoningContent !== undefined) {
+    existing.reasoning_content = reasoningContent;
+  }
+  return existing;
 }
 
 function mergeToolCalls(
@@ -194,24 +226,21 @@ function mergeToolCalls(
   if (!existing || existing.length === 0) {
     return transformStreamingToolCalls(incoming);
   }
-  const mergedToolCalls = [...existing];
   for (const toolCall of incoming) {
-    const existingToolCall = mergedToolCalls.find(
-      tc => tc.index === toolCall.index
-    );
+    const existingToolCall = existing.find(tc => tc.index === toolCall.index);
     if (existingToolCall) {
       // Merge existing tool call with incoming tool call
       existingToolCall.function.name =
         toolCall.function?.name ?? existingToolCall.function.name;
-      existingToolCall.function.arguments =
-        existingToolCall.function.arguments +
-        (toolCall.function?.arguments ?? '');
+      if (toolCall.function?.arguments) {
+        existingToolCall.function.arguments += toolCall.function.arguments;
+      }
     } else {
       // Add new tool call
-      mergedToolCalls.push(transformStreamingToolCall(toolCall));
+      existing.push(transformStreamingToolCall(toolCall));
     }
   }
-  return mergedToolCalls;
+  return existing;
 }
 
 function mergeReasoningBlocks(
@@ -222,21 +251,33 @@ function mergeReasoningBlocks(
     return existing;
   }
   if (!existing?.length) {
-    return incoming;
+    return incoming.map(block => ({ ...block }));
   }
 
-  const minLength = Math.min(existing.length, incoming.length);
-  const shared = incoming.slice(0, minLength).map((block, i) => ({
-    content: (existing[i].content ?? '') + (block.content ?? ''),
-    signature: block.signature || existing[i].signature
-  }));
-  if (incoming.length > existing.length) {
-    return [...shared, ...incoming.slice(minLength)];
+  for (let i = 0; i < incoming.length; i++) {
+    const block = incoming[i];
+    if (i < existing.length) {
+      existing[i].content = (existing[i].content ?? '') + (block.content ?? '');
+      if (block.signature) {
+        existing[i].signature = block.signature;
+      }
+    } else {
+      existing.push({ ...block });
+    }
   }
-  if (existing.length > incoming.length) {
-    return [...shared, ...existing.slice(minLength)];
+  return existing;
+}
+
+function cloneLogProbs(
+  logprobs: ChoiceLogprobs | undefined
+): ChoiceLogprobs | undefined {
+  if (!logprobs) {
+    return undefined;
   }
-  return shared;
+  return {
+    ...(logprobs.content && { content: [...logprobs.content] }),
+    ...(logprobs.refusal && { refusal: [...logprobs.refusal] })
+  };
 }
 
 function mergeLogProbs(
@@ -247,12 +288,23 @@ function mergeLogProbs(
     return existing;
   }
   if (!existing) {
-    return incoming;
+    return cloneLogProbs(incoming);
   }
-  return {
-    content: [...(existing.content ?? []), ...(incoming.content ?? [])],
-    refusal: [...(existing.refusal ?? []), ...(incoming.refusal ?? [])]
-  };
+  if (incoming.content?.length) {
+    if (existing.content) {
+      existing.content.push(...incoming.content);
+    } else {
+      existing.content = [...incoming.content];
+    }
+  }
+  if (incoming.refusal?.length) {
+    if (existing.refusal) {
+      existing.refusal.push(...incoming.refusal);
+    } else {
+      existing.refusal = [...incoming.refusal];
+    }
+  }
+  return existing;
 }
 
 function handleFinishReason(
@@ -297,10 +349,12 @@ function transformStreamingChoice(choice: LlmChoiceStreaming): LlmChoice {
       content: choice.delta.content,
       tool_calls: transformStreamingToolCalls(choice.delta.tool_calls),
       refusal: choice.delta.refusal,
-      reasoning_content: choice.delta.reasoning_content
+      reasoning_content: choice.delta.reasoning_content?.map(block => ({
+        ...block
+      }))
     },
     finish_reason: choice.finish_reason ?? '',
-    logprobs: choice.logprobs
+    logprobs: cloneLogProbs(choice.logprobs)
   };
 }
 
