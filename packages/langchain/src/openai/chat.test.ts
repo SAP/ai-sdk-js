@@ -335,7 +335,8 @@ describe('Chat client', () => {
         },
         {
           data: mockResponseStream,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         endpoint
       );
@@ -367,7 +368,8 @@ describe('Chat client', () => {
         },
         {
           data: mockResponseStream,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         endpoint
       );
@@ -531,7 +533,8 @@ describe('Chat client', () => {
         },
         {
           data: mockResponseStream,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         endpoint
       );
@@ -567,7 +570,8 @@ describe('Chat client', () => {
         },
         {
           data: mockResponseStreamToolCalls,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         endpoint
       );
@@ -605,7 +609,8 @@ describe('Chat client', () => {
         },
         {
           data: mockResponseStream,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         endpoint
       );

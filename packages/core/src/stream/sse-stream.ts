@@ -24,17 +24,7 @@ export class SseStream<Item> implements AsyncIterable<Item> {
       let done = false;
 
       try {
-        const contentType = pickValueIgnoreCase(
-          response.headers,
-          'content-type'
-        );
-        if (
-          typeof contentType === 'string' &&
-          contentType.split(';', 1)[0].trim().toLowerCase() !==
-            'text/event-stream'
-        ) {
-          throw new Error('Expected a text/event-stream response.');
-        }
+        assertEventStreamContentType(response.headers);
         for await (const sse of _iterSseMessages(response, controller)) {
           if (done) {
             continue;
@@ -142,6 +132,16 @@ export class SseStream<Item> implements AsyncIterable<Item> {
   }
 }
 
+function assertEventStreamContentType(headers: HttpResponse['headers']): void {
+  const contentType = pickValueIgnoreCase(headers, 'content-type');
+  if (
+    typeof contentType !== 'string' ||
+    contentType.split(';')[0].trim().toLowerCase() !== 'text/event-stream'
+  ) {
+    throw new Error('Expected a text/event-stream response.');
+  }
+}
+
 /**
  * @internal
  */
@@ -155,7 +155,6 @@ export async function* _iterSseMessages(
   }
 
   const decoder = new TextDecoder();
-  let encoder: InstanceType<typeof TextEncoder> | undefined;
   const events: EventSourceMessage[] = [];
   const parser = createParser({
     onEvent: message => {
@@ -168,13 +167,11 @@ export async function* _iterSseMessages(
       continue;
     }
 
-    const bytes =
+    parser.feed(
       typeof chunk === 'string'
-        ? (encoder ??= new TextEncoder()).encode(chunk)
-        : chunk instanceof ArrayBuffer
-          ? new Uint8Array(chunk)
-          : chunk;
-    parser.feed(decoder.decode(bytes, { stream: true }));
+        ? chunk
+        : decoder.decode(chunk, { stream: true })
+    );
     yield* events;
     events.length = 0;
   }

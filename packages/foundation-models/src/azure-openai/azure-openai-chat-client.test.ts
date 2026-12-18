@@ -188,7 +188,8 @@ describe('Azure OpenAI chat client', () => {
       },
       {
         data: mockResponse,
-        status: 200
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' }
       },
       chatCompletionEndpoint
     );

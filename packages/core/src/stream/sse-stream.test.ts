@@ -10,7 +10,12 @@ class TestSseStream<Item> extends SseStream<Item> {
     controller = new AbortController()
   ): SseStream<Item> {
     return SseStream.transformToSseStream<Item>(
-      { status: 200, headers: {}, request: {}, ...response },
+      {
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' },
+        request: {},
+        ...response
+      },
       controller
     );
   }
@@ -72,16 +77,23 @@ describe('SseStream response validation', () => {
     expect(controller.signal.aborted).toBe(false);
   });
 
-  it.each(['application/json', ''])(
-    'rejects content type %j before reading and aborts the controller',
-    async contentType => {
+  it.each([
+    {
+      label: 'application/json',
+      headers: { 'content-type': 'application/json' }
+    },
+    { label: 'empty string', headers: { 'content-type': '' } },
+    { label: 'missing content-type', headers: {} }
+  ])(
+    'rejects $label before reading and aborts the controller',
+    async ({ headers }) => {
       const read = vi.fn<() => AsyncGenerator<Buffer>>(async function* () {
         yield Buffer.from('data: {}\n\n');
       });
       const controller = new AbortController();
       const stream = TestSseStream.create(
         {
-          headers: { 'content-type': contentType },
+          headers,
           data: { [Symbol.asyncIterator]: read }
         },
         controller
@@ -165,6 +177,15 @@ describe('SseStream decoding compatibility', () => {
       yield new TextEncoder().encode('hello').buffer;
       yield;
       yield new TextEncoder().encode('"}\n\n');
+    }
+    await expect(
+      Array.fromAsync(TestSseStream.create({ data: body() }))
+    ).resolves.toEqual([{ content: 'hello' }]);
+  });
+
+  it('strips a leading BOM from a string chunk', async () => {
+    async function* body(): AsyncGenerator<string> {
+      yield '\uFEFFdata: {"content":"hello"}\n\n';
     }
     await expect(
       Array.fromAsync(TestSseStream.create({ data: body() }))

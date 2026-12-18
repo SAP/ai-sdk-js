@@ -73,7 +73,8 @@ function mockJsonStreamInference(
     },
     {
       data: response,
-      status: 200
+      status: 200,
+      headers: { 'content-type': 'text/event-stream' }
     },
     {
       url: 'inference/deployments/1234/v2/completion'
@@ -835,7 +836,8 @@ describe('orchestration service client', () => {
       },
       {
         data: mockResponse,
-        status: 200
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' }
       },
       {
         url: 'inference/deployments/1234/v2/completion'
@@ -942,7 +944,8 @@ describe('orchestration service client', () => {
       },
       {
         data: mockResponse,
-        status: 200
+        status: 200,
+        headers: { 'content-type': 'text/event-stream' }
       },
       {
         url: 'inference/deployments/1234/v2/completion'
@@ -1014,7 +1017,8 @@ describe('orchestration service client', () => {
         },
         {
           data: mockResponse,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         {
           url: 'inference/deployments/1234/v2/completion'
@@ -1209,7 +1213,8 @@ describe('orchestration service client', () => {
         },
         {
           data: mockResponse,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         {
           url: 'inference/deployments/1234/v2/completion'
@@ -1255,7 +1260,8 @@ describe('orchestration service client', () => {
         },
         {
           data: mockResponse,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         {
           url: 'inference/deployments/1234/v2/completion'
@@ -1290,7 +1296,8 @@ describe('orchestration service client', () => {
         },
         {
           data: mockResponse,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         {
           url: 'inference/deployments/1234/v2/completion'
@@ -1327,7 +1334,8 @@ describe('orchestration service client', () => {
         },
         {
           data: mockResponse,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         {
           url: 'inference/deployments/1234/v2/completion'
@@ -1458,7 +1466,8 @@ describe('orchestration service client', () => {
         },
         {
           data: mockResponse,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         {
           url: 'inference/deployments/1234/v2/completion'
@@ -1594,7 +1603,8 @@ describe('orchestration service client', () => {
         },
         {
           data: mockResponse,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         {
           url: 'inference/deployments/1234/v2/completion'
@@ -1759,7 +1769,8 @@ describe('orchestration service client', () => {
         },
         {
           data: streamMockResponse,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         {
           url: 'inference/deployments/1234/v2/completion'
@@ -1886,7 +1897,8 @@ describe('orchestration service client', () => {
         },
         {
           data: streamMockResponse,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         {
           url: 'inference/deployments/1234/v2/completion'
@@ -1948,7 +1960,8 @@ describe('orchestration service client', () => {
         },
         {
           data: streamMockResponse,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         {
           url: 'inference/deployments/1234/v2/completion'
@@ -2015,7 +2028,8 @@ describe('orchestration service client', () => {
         },
         {
           data: streamMockResponse,
-          status: 200
+          status: 200,
+          headers: { 'content-type': 'text/event-stream' }
         },
         {
           url: 'inference/deployments/1234/v2/completion'

@@ -1,4 +1,5 @@
 /**
+ * @deprecated Since v2.20.0. No longer used by SDK streaming. Use SDK stream APIs or a standards-compliant SSE parser instead. Will be removed in the next major release.
  * @internal
  * Server-Sent Event, see {@link https://html.spec.whatwg.org/multipage/server-sent-events.html#server-sent-events}.
  */
