@@ -234,20 +234,22 @@ export async function checkApiOfPackage(
   await Promise.all(indexChecks);
 
   const subpathDirectories = subpathExports.map(
-    ({ subpath }) => `${pathToSource}/${subpath}/`
+    ({ sourceFile }) => `${getPathWithPosixSeparator(dirname(sourceFile))}/`
   );
   const isInSubpath = (file: string) =>
     subpathDirectories.some(directory => file.startsWith(directory));
 
-  const subpathChecks = subpathExports.map(async ({ subpath, sourceFile }) => {
-    info(`Check subpath export: ./${subpath}`);
-    const directory = `${pathToSource}/${subpath}/`;
-    return checkEntryPoint(
-      project.checker,
-      sourceFile,
-      sourceFiles.filter(file => file.startsWith(directory))
-    );
-  });
+  const subpathChecks = subpathExports.map(
+    async ({ subpath, sourceFile }, index) => {
+      info(`Check subpath export: ./${subpath}`);
+      const directory = subpathDirectories[index];
+      return checkEntryPoint(
+        project.checker,
+        sourceFile,
+        sourceFiles.filter(file => file.startsWith(directory))
+      );
+    }
+  );
   const subpathResults = await Promise.all(subpathChecks);
   let inSync = subpathResults.every(Boolean);
 
