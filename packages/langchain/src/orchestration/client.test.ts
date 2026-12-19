@@ -1,5 +1,6 @@
 import { constructCompletionPostRequest } from '@sap-ai-sdk/orchestration/internal.js';
 
+import { AIMessageChunk } from '@langchain/core/messages';
 import {
   START,
   END,
@@ -24,7 +25,10 @@ import type { OrchestrationErrorResponse } from '@sap-ai-sdk/orchestration';
 import type { CompletionPostResponse } from '@sap-ai-sdk/orchestration/internal.js';
 
 import type { LangChainOrchestrationModuleConfig } from './types.ts';
-import type { AIMessageChunk } from '@langchain/core/messages';
+import type {
+  HandleLLMNewTokenCallbackFields,
+  NewTokenIndices
+} from '@langchain/core/callbacks/base';
 import type { ToolCall } from '@langchain/core/messages/tool';
 
 describe('orchestration service client', () => {
@@ -510,6 +514,169 @@ describe('orchestration service client', () => {
         finalOutput = finalOutput ? finalOutput.concat(chunk) : chunk;
       }
       expect(finalOutput).toMatchSnapshot();
+    });
+
+    it('uses plain chunks and attaches deduplicated intermediate metadata only once', async () => {
+      const failure = {
+        request_id: 'failed-request',
+        code: 500,
+        message: 'Fallback attempt failed',
+        location: 'LLM Module'
+      };
+      const repeatedFailures = mockResponseStream.replace(
+        /data: (\{[^\n]+\})/g,
+        (_line, data: string) =>
+          `data: ${JSON.stringify({
+            ...JSON.parse(data),
+            intermediate_failures: [failure]
+          })}`
+      );
+      mockInference(
+        {
+          data: constructCompletionPostRequest(
+            {
+              ...config,
+              promptTemplating: {
+                ...config.promptTemplating,
+                prompt: { template: messages }
+              }
+            },
+            { messages: [] },
+            true
+          )
+        },
+        { data: repeatedFailures, status: 200 },
+        endpoint
+      );
+      const handleLLMNewToken =
+        vi.fn<
+          (
+            token: string,
+            idx: NewTokenIndices,
+            runId: string,
+            parentRunId?: string,
+            tags?: string[],
+            fields?: HandleLLMNewTokenCallbackFields
+          ) => void
+        >();
+      const stream = await new OrchestrationClient(config, {
+        // oxlint-disable-next-line typescript/no-unsafe-class-instance-assignment -- LangChain accepts plain callback-method objects and wraps them internally.
+        callbacks: [{ handleLLMNewToken }]
+      }).stream('Hello!');
+      const chunks: AIMessageChunk[] = [];
+      for await (const chunk of stream) {
+        expect(chunk.constructor).toBe(AIMessageChunk);
+        chunks.push(chunk);
+      }
+      const merged = chunks.reduce((previous, chunk) => previous.concat(chunk));
+
+      expect(merged.additional_kwargs.intermediate_failures).toEqual([failure]);
+      expect(merged.additional_kwargs.intermediate_results).toMatchObject({
+        llm: {
+          model: 'gpt-4o-2024-08-06',
+          choices: [{ index: 0, message: { role: 'assistant' } }]
+        }
+      });
+      expect(
+        chunks.filter(chunk => chunk.additional_kwargs.intermediate_results)
+      ).toHaveLength(1);
+      expect(
+        chunks.filter(chunk => chunk.additional_kwargs.intermediate_failures)
+      ).toHaveLength(1);
+      expect(chunks.at(-1)?.content).toBe('');
+      expect(handleLLMNewToken).toHaveBeenCalledTimes(chunks.length);
+      const lastCallbackChunk = handleLLMNewToken.mock.calls.at(-1)?.[5]?.chunk;
+      const lastCallbackMessage =
+        lastCallbackChunk && 'message' in lastCallbackChunk
+          ? lastCallbackChunk.message
+          : undefined;
+      expect(
+        lastCallbackMessage?.additional_kwargs.intermediate_failures
+      ).toEqual([failure]);
+      expect(
+        lastCallbackMessage?.additional_kwargs.intermediate_results
+      ).toMatchObject({
+        llm: { model: 'gpt-4o-2024-08-06' }
+      });
+    });
+
+    it('preserves latest-nonempty reasoning signature across streaming chunks', async () => {
+      const sseChunks = [
+        {
+          request_id: 'req-reasoning',
+          final_result: {
+            id: 'chatcmpl-1',
+            object: 'chat.completion.chunk',
+            created: 1752575616,
+            model: 'gpt-5.4-nano',
+            choices: [
+              {
+                index: 0,
+                delta: {
+                  content: '',
+                  reasoning_content: [
+                    { content: 'Step 1. ', signature: 'firstSig==' }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          request_id: 'req-reasoning',
+          final_result: {
+            id: 'chatcmpl-1',
+            object: 'chat.completion.chunk',
+            created: 1752575616,
+            model: 'gpt-5.4-nano',
+            choices: [
+              {
+                index: 0,
+                delta: {
+                  content: 'Answer',
+                  reasoning_content: [
+                    { content: 'Step 2.', signature: 'completeSig==' }
+                  ]
+                },
+                finish_reason: 'stop'
+              }
+            ]
+          }
+        }
+      ]
+        .map(chunk => `data: ${JSON.stringify(chunk)}\n\n`)
+        .join('')
+        .concat('data: [DONE]\n\n');
+
+      mockInference(
+        {
+          data: constructCompletionPostRequest(
+            {
+              ...config,
+              promptTemplating: {
+                ...config.promptTemplating,
+                prompt: { template: messages }
+              }
+            },
+            { messages: [] },
+            true
+          )
+        },
+        { data: sseChunks, status: 200 },
+        endpoint
+      );
+
+      const stream = await new OrchestrationClient(config).stream('Hello!');
+      const chunks: AIMessageChunk[] = [];
+      for await (const chunk of stream) {
+        chunks.push(chunk);
+      }
+      const merged = chunks.reduce((previous, chunk) => previous.concat(chunk));
+
+      expect(merged.content).toBe('Answer');
+      expect(merged.additional_kwargs.reasoning_content).toEqual([
+        { index: 0, content: 'Step 1. Step 2.', signature: 'completeSig==' }
+      ]);
     });
 
     it('supports auto-streaming responses', async () => {
