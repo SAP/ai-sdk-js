@@ -50,7 +50,7 @@ jobs:
     needs: [auth]
     runs-on: [ubuntu-latest]
     permissions:
-      contents: write
+      contents: write # Required to delete the spec-update branch.
     env:
       SERVICE: ${{ inputs.service }}
       REF: ${{ inputs.ref }}

@@ -17,10 +17,11 @@ concurrency:
 
 jobs:
   draft-github-release:
+    name: Draft GitHub release
     timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write # Required to create the draft release.
     steps:
       - uses: $/.github/actions/setup
         with:

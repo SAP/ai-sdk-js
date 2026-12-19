@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   smoke-tests:
+    name: Smoke tests
     timeout-minutes: 30
     runs-on: ubuntu-latest
     permissions:

@@ -80,7 +80,7 @@ jobs:
     needs: [check-release-notes-pr]
     permissions:
       contents: read
-      id-token: write
+      id-token: write # Required for npm trusted publishing via OIDC.
     steps:
       - uses: $/.github/actions/setup
         with:
@@ -121,8 +121,10 @@ jobs:
     needs: [publish-npm]
     steps:
       - name: Trigger Context7 Refresh
+        env:
+          CONTEXT7_API_KEY: ${{ secrets.CONTEXT7_API_KEY }}
         run: |
           curl -fs -X POST https://context7.com/api/v1/refresh \
             -H "Content-Type: application/json" \
-            -H "Authorization: Bearer ${{ secrets.CONTEXT7_API_KEY }}" \
+            -H "Authorization: Bearer $CONTEXT7_API_KEY" \
             -d '{"libraryName": "/sap/ai-sdk-js"}'

@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      security-events: write
+      security-events: write # Required to upload the scan's SARIF report.
     timeout-minutes: 15
 
     steps:

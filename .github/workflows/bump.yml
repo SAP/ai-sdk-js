@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   bump:
+    name: Bump version
     timeout-minutes: 30
     runs-on: ubuntu-latest
     environment: release
@@ -55,6 +56,7 @@ jobs:
           user-name: ${{ vars.SAP_AI_SDK_BOT_NAME }}
 
   release-notes:
+    name: Create release notes PR
     timeout-minutes: 30
     runs-on: ubuntu-latest
     environment: release
@@ -89,7 +91,7 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
           path: ./ai-sdk-docs
-          persist-credentials: true
+          persist-credentials: true # zizmor: ignore[artipacked] Required to push release notes; checkout removes credentials during post-job cleanup.
       - name: Update release notes file
         id: update-notes
         run: |

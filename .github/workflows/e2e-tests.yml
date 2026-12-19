@@ -36,12 +36,13 @@ jobs:
       - uses: $/.github/actions/setup
       - name: Create .env file
         env:
-          AICORE_SERVICE_KEY: ${{ secrets[matrix.secret-name] }} # zizmor: ignore[overprovisioned-secrets]
+          AICORE_SERVICE_KEY: ${{ secrets[matrix.secret-name] }} # zizmor: ignore[overprovisioned-secrets, obfuscation] The static matrix selects the environment's service key.
+          AICORE_ENVIRONMENT: ${{ matrix.environment }}
         run: |
           echo "AICORE_SERVICE_KEY='$AICORE_SERVICE_KEY'" > sample-code/.env
           echo "AICORE_SERVICE_KEY='$AICORE_SERVICE_KEY'" > tests/e2e-tests/.env
           url=$(echo "$AICORE_SERVICE_KEY" | jq -r '.serviceurls.AI_API_URL' | sed 's|^https://||')
-          echo "Using AI Core ${{ matrix.environment }} instance on $url"
+          echo "Using AI Core $AICORE_ENVIRONMENT instance on $url"
       - name: 'Start Sample App'
         id: sample-app
         working-directory: ./sample-code

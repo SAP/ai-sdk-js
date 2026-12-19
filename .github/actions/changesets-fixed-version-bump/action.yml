@@ -14,5 +14,6 @@ runs:
       id: run
       shell: bash
       env:
+        ACTION_PATH: ${{ github.action_path }}
         INPUT_MAJORVERSION: ${{ inputs.majorVersion }}
-      run: node ${{ github.action_path }}/index.ts
+      run: node "$ACTION_PATH/index.ts"

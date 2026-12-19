@@ -20,8 +20,8 @@ jobs:
     name: Scorecard analysis
     runs-on: ubuntu-latest
     permissions:
-      security-events: write
-      id-token: write
+      security-events: write # Required to upload Scorecard's SARIF results.
+      id-token: write # Required to publish Scorecard results via OIDC.
       contents: read
 
     steps:
