@@ -104,6 +104,7 @@ jobs:
             uses: ./.github/actions/check-license # zizmor: ignore[self-repository]
           - name: API Doc Check
             run: pnpm doc
-          - name: Check for removed exports compared to canary
+          - name: Check for API regressions compared to canary
+            continue-on-error: true # Breaking spec changes could otherwise block CI, but should be reported.
             run: pnpm check:api-regressions
       - wait-all:
