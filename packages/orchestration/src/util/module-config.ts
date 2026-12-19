@@ -52,8 +52,9 @@ export function constructCompletionPostRequestFromJsonModuleConfig(
         enabled: true
       }
     };
-  } else {
-    delete config.stream;
+  } else if ('stream' in config) {
+    const { stream: _stream, ...rest } = config;
+    config = rest;
   }
 
   return {
@@ -61,6 +62,16 @@ export function constructCompletionPostRequestFromJsonModuleConfig(
     placeholder_values: prompt?.placeholderValues || {},
     config
   };
+}
+
+function concatArrays<T>(first?: T[], second?: T[]): T[] | undefined {
+  if (!first?.length) {
+    return second?.length ? second : undefined;
+  }
+  if (!second?.length) {
+    return first;
+  }
+  return [...first, ...second];
 }
 
 /**
@@ -75,10 +86,10 @@ export function constructCompletionPostRequestFromConfigReference(
   | CompletionRequestConfigurationReferenceByNameScenarioVersion {
   // Route request.messages into messages_history since there is no local
   // prompt.template to merge them into for config references.
-  const messagesHistory = [
-    ...(request?.messagesHistory || []),
-    ...(request?.messages || [])
-  ];
+  const messagesHistory = concatArrays(
+    request?.messagesHistory,
+    request?.messages
+  );
 
   const { overrideConfig, ...configReference } = configRef;
   const partialConfig: PartialOrchestrationConfig = {
@@ -95,7 +106,7 @@ export function constructCompletionPostRequestFromConfigReference(
     ...(request?.placeholderValues && {
       placeholder_values: request.placeholderValues
     }),
-    ...(messagesHistory.length && {
+    ...(messagesHistory && {
       messages_history: messagesHistory
     })
   } as
@@ -371,10 +382,9 @@ export function constructCompletionPostRequest(
 
   // When any config uses a TemplateRef, messages cannot be merged into prompt.template
   // (the template lives remotely). Route them to messages_history instead.
-  const configs = Array.isArray(config) ? config : [config];
-  const routeMessagesToHistory = configs.some(c =>
-    isTemplateRef(c?.promptTemplating?.prompt || {})
-  );
+  const routeMessagesToHistory = Array.isArray(config)
+    ? config.some(c => isTemplateRef(c?.promptTemplating?.prompt || {}))
+    : isTemplateRef(config?.promptTemplating?.prompt || {});
 
   const moduleRequest =
     routeMessagesToHistory && request
@@ -403,7 +413,7 @@ export function constructCompletionPostRequest(
   // When routing messages to history, append request.messages after messagesHistory
   const messagesHistory =
     routeMessagesToHistory && request?.messages?.length
-      ? [...(request.messagesHistory || []), ...request.messages]
+      ? concatArrays(request.messagesHistory, request.messages)
       : request?.messagesHistory;
 
   if (routeMessagesToHistory && request?.messages?.length) {
@@ -438,9 +448,12 @@ function resolvePromptTemplate(
     if (!prompt.template?.length && !messages?.length) {
       throw new Error('Either a prompt template or messages must be defined.');
     }
+    if (!messages?.length) {
+      return prompt;
+    }
     return {
       ...prompt,
-      template: [...(prompt.template || []), ...(messages || [])]
+      template: concatArrays(prompt.template, messages) ?? []
     };
   }
 

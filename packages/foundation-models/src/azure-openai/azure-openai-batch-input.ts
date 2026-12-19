@@ -10,14 +10,15 @@ import type { AzureOpenAiCreateChatCompletionRequest } from './client/inference/
 export function createBatchInput(
   requests: AzureOpenAiCreateChatCompletionRequest[]
 ): Blob {
-  const lines = requests.map((body, i) =>
-    JSON.stringify({
-      custom_id: `request-${i + 1}`,
-      method: 'POST',
-      url: '/v1/chat/completions',
-      body
-    })
+  const parts = requests.map(
+    (body, i) =>
+      JSON.stringify({
+        custom_id: `request-${i + 1}`,
+        method: 'POST',
+        url: '/v1/chat/completions',
+        body
+      }) + (i < requests.length - 1 ? '\n' : '')
   );
   // The AI Core file API requires content-type 'text/csv' for batch input files.
-  return new Blob([lines.join('\n')], { type: 'text/csv' });
+  return new Blob(parts, { type: 'text/csv' });
 }

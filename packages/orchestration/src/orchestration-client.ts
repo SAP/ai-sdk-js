@@ -66,6 +66,7 @@ export class OrchestrationClient {
         Xor<OrchestrationConfigRefByName, OrchestrationModuleConfig>
       >
     | OrchestrationModuleConfigList;
+  private parsedJsonConfig?: Record<string, any>;
   private deploymentConfig?: ResourceGroupConfig | DeploymentIdConfig;
   private destination?: HttpDestinationOrFetchOptions;
 
@@ -153,7 +154,7 @@ export class OrchestrationClient {
     this.deploymentConfig = deploymentConfig;
     this.destination = destination;
     if (typeof config === 'string') {
-      this.validateJsonConfig(config);
+      this.parsedJsonConfig = this.parseJsonConfig(config);
     } else if (Array.isArray(config)) {
       assertIsOrchestrationModuleConfigList(config);
       this.config = this.parseModuleConfigList(config);
@@ -254,7 +255,7 @@ export class OrchestrationClient {
     const body =
       typeof this.config === 'string'
         ? constructCompletionPostRequestFromJsonModuleConfig(
-            JSON.parse(this.config),
+            this.parsedJsonConfig!,
             request,
             stream
           )
@@ -340,12 +341,13 @@ export class OrchestrationClient {
   }
 
   /**
-   * Validate if a string is valid JSON.
-   * @param config - The JSON string to validate.
+   * Parse and validate a JSON string configuration.
+   * @param config - The JSON string to parse.
+   * @returns The parsed configuration object.
    */
-  private validateJsonConfig(config: string): void {
+  private parseJsonConfig(config: string): Record<string, any> {
     try {
-      JSON.parse(config);
+      return JSON.parse(config);
     } catch (error) {
       throw new Error(`Could not parse JSON: ${String(error)}`, {
         cause: error
