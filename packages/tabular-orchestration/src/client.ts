@@ -9,8 +9,8 @@ import type {
   DeploymentIdConfig,
   ResourceGroupConfig
 } from '@sap-ai-sdk/ai-api';
+import type { CustomRequestConfig } from '@sap-ai-sdk/core';
 import type { HttpDestinationOrFetchOptions } from '@sap-cloud-sdk/connectivity';
-import type { CustomRequestConfig } from '@sap-cloud-sdk/http-client';
 
 import type { PredictResponse } from './client/tabular-orchestration/index.ts';
 import type {

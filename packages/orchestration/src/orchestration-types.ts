@@ -1,4 +1,4 @@
-import type { CustomRequestConfig } from '@sap-cloud-sdk/http-client';
+import type { CustomRequestConfig } from '@sap-ai-sdk/core';
 import type { Xor } from '@sap-cloud-sdk/util';
 
 import type {
