@@ -11,6 +11,7 @@ import {
   type FoundationModel
 } from './model.ts';
 
+import type { CustomRequestConfig } from '@sap-ai-sdk/core';
 import type { HttpDestinationOrFetchOptions } from '@sap-cloud-sdk/connectivity';
 
 /**
@@ -92,6 +93,10 @@ export interface DeploymentResolutionOptions {
    * The destination to use for the request.
    */
   destination?: HttpDestinationOrFetchOptions;
+  /**
+   * The request configuration.
+   */
+  requestConfig?: CustomRequestConfig;
 }
 
 /**
@@ -119,7 +124,11 @@ export async function resolveDeployment(
   }
 
   if (!deployments.length) {
-    const { destination: _destination, ...loggable } = opts;
+    const {
+      destination: _destination,
+      requestConfig: _requestConfig,
+      ...loggable
+    } = opts;
     throw new Error(
       `No deployment matched the given criteria: ${JSON.stringify(loggable)}. Make sure the deployment is successful, as it is a prerequisite before consuming orchestration or foundation models.`
     );
@@ -181,26 +190,38 @@ async function lookUpDeploymentUrl(
   return (await resolveDeployment(opts)).deploymentUrl;
 }
 
+function sanitizeDeploymentRequestConfig(
+  requestConfig?: CustomRequestConfig
+): CustomRequestConfig | undefined {
+  if (!requestConfig || !('responseType' in requestConfig)) {
+    return requestConfig;
+  }
+  const { responseType: _responseType, ...rest } = requestConfig;
+  return rest;
+}
+
 /**
  * Fetch a deployment by ID and return its URL.
  * Throws if the request fails or the deployment has no URL.
  * @param deploymentId - The ID of the deployment.
  * @param resourceGroup - The resource group of the deployment.
  * @param destination - The destination to use for the request.
+ * @param requestConfig - The request configuration.
  * @returns A promise of the deployment URL.
  * @internal
  */
 export async function resolveDeploymentUrlById(
   deploymentId: string,
   resourceGroup: string,
-  destination?: HttpDestinationOrFetchOptions
+  destination?: HttpDestinationOrFetchOptions,
+  requestConfig?: CustomRequestConfig
 ): Promise<string> {
   const { deploymentUrl } = await DeploymentApi.deploymentGet(
     deploymentId,
     {},
     { 'AI-Resource-Group': resourceGroup }
   )
-    .execute(destination)
+    .execute(destination, sanitizeDeploymentRequestConfig(requestConfig))
     .catch((err: unknown) => {
       throw new ErrorWithCause(
         `Fetching deployment for ID '${deploymentId}' failed.`,
@@ -226,6 +247,7 @@ export async function getAllDeployments(
 ): Promise<AiDeployment[]> {
   const {
     destination,
+    requestConfig,
     scenarioId,
     executableId,
     resourceGroup = 'default'
@@ -238,7 +260,7 @@ export async function getAllDeployments(
         ...(executableId && { executableIds: [executableId] })
       },
       { 'AI-Resource-Group': resourceGroup }
-    ).execute(destination);
+    ).execute(destination, sanitizeDeploymentRequestConfig(requestConfig));
 
     deploymentCache.setAll(opts, resources);
 
@@ -267,7 +289,8 @@ export async function resolveDeploymentUrlForModel(
     return resolveDeploymentUrlById(
       modelDeployment.deploymentId,
       options.resourceGroup,
-      options.destination
+      options.destination,
+      options.requestConfig
     );
   }
   const model = translateToFoundationModel(modelDeployment);
@@ -289,12 +312,14 @@ export async function resolveDeploymentUrlForModel(
  * @param modelDeployment - This configuration is used to retrieve a deployment. Depending on the configuration use either the given deployment ID or the model name to retrieve matching deployments. If model and deployment ID are given, the model is verified against the deployment.
  * @param executableId - The executable ID of the foundation model (e.g. `'azure-openai'`).
  * @param destination - The destination to use for the request.
+ * @param requestConfig - The request configuration.
  * @returns The ID of the deployment, if found.
  */
 export async function getFoundationModelDeploymentId(
   modelDeployment: ModelDeployment,
   executableId: string,
-  destination?: HttpDestinationOrFetchOptions
+  destination?: HttpDestinationOrFetchOptions,
+  requestConfig?: CustomRequestConfig
 ): Promise<string> {
   if (isDeploymentIdConfig(modelDeployment)) {
     return modelDeployment.deploymentId;
@@ -305,7 +330,8 @@ export async function getFoundationModelDeploymentId(
     executableId,
     model: translateToFoundationModel(modelDeployment),
     resourceGroup: getResourceGroup(modelDeployment),
-    destination
+    destination,
+    requestConfig
   });
 }
 
@@ -314,19 +340,22 @@ export async function getFoundationModelDeploymentId(
  * @param modelDeployment - This configuration is used to retrieve a deployment. Depending on the configuration use either the given deployment ID or the model name to retrieve matching deployments.
  * @param executableId - The executable ID of the foundation model (e.g. `'azure-openai'`).
  * @param destination - The destination to use for the request.
+ * @param requestConfig - The request configuration.
  * @returns The URL of the deployment, if found.
  */
 export async function getFoundationModelDeploymentUrl(
   modelDeployment: ModelDeployment,
   executableId: string,
-  destination?: HttpDestinationOrFetchOptions
+  destination?: HttpDestinationOrFetchOptions,
+  requestConfig?: CustomRequestConfig
 ): Promise<string> {
   const resourceGroup = getResourceGroup(modelDeployment) ?? 'default';
   return resolveDeploymentUrlForModel(modelDeployment, {
     scenarioId: 'foundation-models',
     executableId,
     resourceGroup,
-    destination
+    destination,
+    requestConfig
   });
 }
 
@@ -334,20 +363,22 @@ export async function getFoundationModelDeploymentUrl(
  * Get the deployment ID for an orchestration scenario.
  * @param deploymentConfig - The deployment configuration (resource group or deployment ID).
  * @param destination - The destination to use for the request.
+ * @param requestConfig - The request configuration.
  * @returns The ID of the deployment, if found.
  */
 export async function getOrchestrationDeploymentId(
   deploymentConfig: ResourceGroupConfig | DeploymentIdConfig,
-  destination?: HttpDestinationOrFetchOptions
+  destination?: HttpDestinationOrFetchOptions,
+  requestConfig?: CustomRequestConfig
 ): Promise<string> {
   if (isDeploymentIdConfig(deploymentConfig)) {
     return deploymentConfig.deploymentId;
   }
-
   return resolveDeploymentId({
     scenarioId: 'orchestration',
     ...deploymentConfig,
-    destination
+    destination,
+    requestConfig
   });
 }
 
@@ -355,24 +386,28 @@ export async function getOrchestrationDeploymentId(
  * Get the deployment URL for an orchestration scenario.
  * @param deploymentConfig - The deployment configuration (resource group or deployment ID).
  * @param destination - The destination to use for the request.
+ * @param requestConfig - The request configuration.
  * @returns The URL of the deployment, if found.
  */
 export async function getOrchestrationDeploymentUrl(
   deploymentConfig: ResourceGroupConfig | DeploymentIdConfig,
-  destination?: HttpDestinationOrFetchOptions
+  destination?: HttpDestinationOrFetchOptions,
+  requestConfig?: CustomRequestConfig
 ): Promise<string> {
   if (isDeploymentIdConfig(deploymentConfig)) {
     return resolveDeploymentUrlById(
       deploymentConfig.deploymentId,
       (deploymentConfig as ResourceGroupConfig).resourceGroup ?? 'default',
-      destination
+      destination,
+      requestConfig
     );
   }
 
   const url = await lookUpDeploymentUrl({
     scenarioId: 'orchestration',
     ...deploymentConfig,
-    destination
+    destination,
+    requestConfig
   });
   if (!url) {
     throw new Error(

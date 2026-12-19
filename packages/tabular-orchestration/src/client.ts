@@ -58,21 +58,28 @@ export class TabularOrchestrationClient {
     requestConfig?: CustomRequestConfig
   ): Promise<PredictResponse> {
     const resourceGroup = this.deploymentConfig.resourceGroup ?? 'default';
-    const deploymentId = await this.getDeploymentId(resourceGroup);
+    const deploymentId = await this.getDeploymentId(
+      resourceGroup,
+      requestConfig
+    );
 
     return PredictApi.predict(body, { 'ai-resource-group': resourceGroup })
       .setBasePath(`/inference/deployments/${deploymentId}`)
       .execute(this.destination, requestConfig);
   }
 
-  private async getDeploymentId(resourceGroup: string): Promise<string> {
+  private async getDeploymentId(
+    resourceGroup: string,
+    requestConfig?: CustomRequestConfig
+  ): Promise<string> {
     if (isDeploymentIdConfig(this.deploymentConfig)) {
       return this.deploymentConfig.deploymentId;
     }
     return resolveDeploymentId({
       scenarioId: 'tabular-orchestration',
       resourceGroup,
-      destination: this.destination
+      destination: this.destination,
+      requestConfig
     });
   }
 }
