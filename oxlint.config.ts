@@ -235,9 +235,7 @@ export default defineConfig({
     {
       files: ['sample-code/**/*.ts'],
       rules: {
-        'unicorn/consistent-function-scoping': 'off',
-        // The sample Express server (server.ts) wires async route handlers on purpose; this rule targets production endpoint handlers, not demo code.
-        'oxc/no-async-endpoint-handlers': 'off'
+        'unicorn/consistent-function-scoping': 'off'
       }
     }
   ]
