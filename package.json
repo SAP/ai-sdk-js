@@ -58,7 +58,7 @@
     "@sap-cloud-sdk/openapi-generator": "catalog:",
     "@sap-cloud-sdk/util": "catalog:",
     "@types/node": "22.20.8",
-    "@typescript/native": "npm:typescript@7.0.2",
+    "@typescript/native": "npm:typescript@7.1.2",
     "@vitest/coverage-v8": "5.1.2",
     "jose": "6.3.1",
     "knip": "6.56.2",
