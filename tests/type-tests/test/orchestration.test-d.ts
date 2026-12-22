@@ -1,5 +1,6 @@
 import {
   OrchestrationClient,
+  Orchestration,
   buildAzureContentSafetyFilter,
   buildDocumentGroundingConfig,
   buildLlamaGuard38BFilter,
@@ -974,3 +975,228 @@ expectType<OrchestrationError[] | undefined>(
     ]).chatCompletion()
   ).getIntermediateFailures()
 );
+
+/**
+ * Fluent builder API — prompt typing and stream-overload typing.
+ */
+const { completion } = new Orchestration();
+const nonPromptModules = {
+  filtering: { input: { filters: [buildAzureContentSafetyFilter('input')] } }
+};
+const userMessages: ChatMessages = [{ role: 'user', content: 'Hello' }];
+const builderConfigRefById: OrchestrationConfigRef = { id: 'config-id' };
+
+// `completion.create`: non-streaming call returns a response.
+expectType<Promise<OrchestrationResponse>>(
+  completion.create({ model: 'gpt-5.4-nano', messages: userMessages })
+);
+
+// `completion.create`: `stream: true` returns a stream response.
+expectType<
+  Promise<OrchestrationStreamResponse<OrchestrationStreamChunkResponse>>
+>(
+  completion.create({
+    model: 'gpt-5.4-nano',
+    messages: userMessages,
+    stream: true
+  })
+);
+
+// `completion.create`: a stream options object also returns a stream response.
+expectType<
+  Promise<OrchestrationStreamResponse<OrchestrationStreamChunkResponse>>
+>(
+  completion.create({
+    model: 'gpt-5.4-nano',
+    messages: userMessages,
+    stream: { chunk_size: 100 }
+  })
+);
+
+// `completion.create`: `stream: false` returns a response.
+expectType<Promise<OrchestrationResponse>>(
+  completion.create({
+    model: 'gpt-5.4-nano',
+    messages: userMessages,
+    stream: false
+  })
+);
+
+// `completion.create`: model details and inline template options are accepted.
+expectType<Promise<OrchestrationResponse>>(
+  completion.create({
+    model: { name: 'gpt-5.4-nano', params: { max_tokens: 50 } },
+    messages: userMessages,
+    response_format: { type: 'text' },
+    tools: []
+  })
+);
+
+// `completion.create`: a remote template reference replaces the messages.
+expectType<Promise<OrchestrationResponse>>(
+  completion.create({
+    model: 'gpt-5.4-nano',
+    template_ref: { id: 'template-id' }
+  })
+);
+
+// `completion.create`: `model` is required.
+expectError(completion.create({ messages: userMessages }));
+
+// `completion.create`: `messages` and `template_ref` are mutually exclusive.
+expectError(
+  completion.create({
+    model: 'gpt-5.4-nano',
+    messages: userMessages,
+    template_ref: { id: 'template-id' }
+  })
+);
+
+// `completion.create`: fallback entries, each with its own prompt.
+expectType<Promise<OrchestrationResponse>>(
+  completion.create({
+    promptConfigs: [
+      { model: 'gpt-5.4-nano', messages: userMessages },
+      { model: 'gpt-5.4', template_ref: { id: 'template-id' } }
+    ]
+  })
+);
+
+// `completion.create`: a fallback entry cannot combine `messages` and `template_ref`.
+expectError(
+  completion.create({
+    promptConfigs: [
+      {
+        model: 'gpt-5.4-nano',
+        messages: userMessages,
+        template_ref: { id: 'template-id' }
+      }
+    ]
+  })
+);
+
+// `withModules(config)`: takes only the non-prompt modules and returns a single-request builder.
+expectType<Promise<OrchestrationResponse>>(
+  completion
+    .withModules(nonPromptModules)
+    .create({ model: 'gpt-5.4-nano', messages: userMessages })
+);
+
+expectType<
+  Promise<OrchestrationStreamResponse<OrchestrationStreamChunkResponse>>
+>(
+  completion
+    .withModules(nonPromptModules)
+    .create({ model: 'gpt-5.4-nano', messages: userMessages, stream: true })
+);
+
+// `withModules(config)`: `promptTemplating` belongs to `create`, not to the modules.
+expectError(
+  completion.withModules({
+    promptTemplating: { model: { name: 'gpt-5.4-nano' } }
+  })
+);
+
+// `withModules(config)`: a single-request builder does not accept fallback entries.
+expectError(
+  completion.withModules(nonPromptModules).create({
+    promptConfigs: [{ model: 'gpt-5.4-nano', messages: userMessages }]
+  })
+);
+
+// `withModules(list)`: returns a fallbacks builder whose `create` takes `promptConfigs`.
+expectType<Promise<OrchestrationResponse>>(
+  completion.withModules([nonPromptModules, {}]).create({
+    promptConfigs: [
+      { model: 'gpt-5.4-nano', messages: userMessages },
+      { model: 'gpt-5.4', messages: userMessages }
+    ]
+  })
+);
+
+expectType<
+  Promise<OrchestrationStreamResponse<OrchestrationStreamChunkResponse>>
+>(
+  completion.withModules([nonPromptModules, {}]).create({
+    promptConfigs: [
+      { model: 'gpt-5.4-nano', messages: userMessages },
+      { model: 'gpt-5.4', messages: userMessages }
+    ],
+    stream: true
+  })
+);
+
+// `withModules(list)`: a fallbacks builder does not accept a single prompt.
+expectError(
+  completion
+    .withModules([nonPromptModules, {}])
+    .create({ model: 'gpt-5.4-nano', messages: userMessages })
+);
+
+// `withConfigRef`: `create` with no arguments sends the stored configuration.
+expectType<Promise<OrchestrationResponse>>(
+  completion.withConfigRef(builderConfigRefById).create()
+);
+
+// `withConfigRef`: only the global per-call options are accepted without a prompt override.
+expectType<Promise<OrchestrationResponse>>(
+  completion
+    .withConfigRef(builderConfigRefById)
+    .create({ placeholderValues: { country: 'France' } })
+);
+
+expectType<
+  Promise<OrchestrationStreamResponse<OrchestrationStreamChunkResponse>>
+>(completion.withConfigRef(builderConfigRefById).create({ stream: true }));
+
+// `withConfigRef`: `model` and `messages` override the stored prompt templating.
+expectType<Promise<OrchestrationResponse>>(
+  completion
+    .withConfigRef(builderConfigRefById)
+    .create({ model: 'gpt-5.4-nano', messages: userMessages })
+);
+
+// `withConfigRef`: `template_ref` overrides the stored prompt.
+expectType<Promise<OrchestrationResponse>>(
+  completion
+    .withConfigRef(builderConfigRefById)
+    .create({ template_ref: { id: 'template-id' } })
+);
+
+expectType<
+  Promise<OrchestrationStreamResponse<OrchestrationStreamChunkResponse>>
+>(
+  completion
+    .withConfigRef(builderConfigRefById)
+    .create({ template_ref: { id: 'template-id' }, stream: true })
+);
+
+// `withConfigRef`: a config reference can also be addressed by scenario, name and version.
+expectType<Promise<OrchestrationResponse>>(
+  completion
+    .withConfigRef({ scenario: 'scenario', name: 'name', version: '1.0.0' })
+    .create()
+);
+
+// `withConfigRef().withModules()`: module overrides, then `create`.
+expectType<Promise<OrchestrationResponse>>(
+  completion
+    .withConfigRef(builderConfigRefById)
+    .withModules(nonPromptModules)
+    .create({ model: 'gpt-5.4-nano', messages: userMessages })
+);
+
+// `withConfigRef().withModules()`: `prompt_templating` is not an override module.
+expectError(
+  completion.withConfigRef(builderConfigRefById).withModules({
+    prompt_templating: { model: { name: 'gpt-5.4-nano' } }
+  })
+);
+
+// `post`: takes a wire body or a JSON string and returns either response type.
+expectType<
+  Promise<
+    | OrchestrationResponse
+    | OrchestrationStreamResponse<OrchestrationStreamChunkResponse>
+  >
+>(completion.post('{}'));
