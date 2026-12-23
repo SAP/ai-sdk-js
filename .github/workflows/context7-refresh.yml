@@ -14,12 +14,15 @@ concurrency:
 
 jobs:
   refresh:
+    name: Refresh Context7 documentation
     timeout-minutes: 5
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Context7 Refresh
+        env:
+          CONTEXT7_API_KEY: ${{ secrets.CONTEXT7_API_KEY }}
         run: |
           curl -fs -X POST https://context7.com/api/v1/refresh \
             -H "Content-Type: application/json" \
-            -H "Authorization: Bearer ${{ secrets.CONTEXT7_API_KEY }}" \
+            -H "Authorization: Bearer $CONTEXT7_API_KEY" \
             -d '{"libraryName": "/sap/ai-sdk-js"}'

@@ -4,5 +4,7 @@ runs:
   using: composite
   steps:
     - name: Check licenses
-      run: node ${{ github.action_path }}/check-license.ts
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: node "$ACTION_PATH/check-license.ts"
       shell: bash

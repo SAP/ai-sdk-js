@@ -62,7 +62,7 @@ jobs:
     needs: find-stale-branches
     if: ${{ needs.find-stale-branches.outputs.branches != '[]' }}
     permissions:
-      contents: write
+      contents: write # Required by the called workflow to delete stale branches.
     strategy:
       matrix:
         include: ${{ fromJson(needs.find-stale-branches.outputs.branches) }}

@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   grammar-check:
+    name: Check grammar
     timeout-minutes: 15
     runs-on: ubuntu-latest
     permissions:
@@ -29,8 +30,9 @@ jobs:
         id: changed-files
         env:
           GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          ALL_FILES=$(gh pr view ${{ github.event.pull_request.number }} --json files --jq '.files.[] | select(.additions > 0) | .path')
+          ALL_FILES=$(gh pr view "$PR_NUMBER" --json files --jq '.files.[] | select(.additions > 0) | .path')
           CHANGED_FILES="${ALL_FILES//$'\n'/,}"
 
           echo "[DEBUG] Following files have been changed: $CHANGED_FILES"
