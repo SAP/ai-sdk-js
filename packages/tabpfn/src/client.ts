@@ -44,7 +44,7 @@ export class TabpfnClient {
     requestConfig: TabpfnRequestOptions = {}
   ): Promise<PredictResponse> {
     const { resourceGroup, deploymentId } =
-      await this.getResourceGroupAndDeploymentId();
+      await this.getResourceGroupAndDeploymentId(requestConfig);
 
     return TabPfnApi.handlePredictPostWithJson(predictionData)
       .setBasePath(`/inference/deployments/${deploymentId}`)
@@ -65,7 +65,7 @@ export class TabpfnClient {
     requestConfig: TabpfnRequestOptions = {}
   ): Promise<PredictResponse> {
     const { resourceGroup, deploymentId } =
-      await this.getResourceGroupAndDeploymentId();
+      await this.getResourceGroupAndDeploymentId(requestConfig);
 
     return TabPfnApi.handlePredictPostWithMultipartFormData(payload)
       .setBasePath(`/inference/deployments/${deploymentId}`)
@@ -95,14 +95,18 @@ export class TabpfnClient {
 
   /**
    * Gets the resource group and deployment ID for the TabPFN model.
+   * @param requestConfig - Custom request configuration.
    * @returns Object containing resource group and deployment ID.
    */
-  private async getResourceGroupAndDeploymentId() {
+  private async getResourceGroupAndDeploymentId(
+    requestConfig?: TabpfnRequestOptions
+  ) {
     const executableId = 'prior-labs';
     const deploymentId = await getFoundationModelDeploymentId(
       this.modelDeployment,
       executableId,
-      this.destination
+      this.destination,
+      requestConfig
     );
 
     const resourceGroup = getResourceGroup(this.modelDeployment);

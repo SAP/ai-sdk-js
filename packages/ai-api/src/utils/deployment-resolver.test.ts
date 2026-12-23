@@ -8,6 +8,7 @@ import {
 import { deploymentCache } from './deployment-cache.ts';
 import {
   getAllDeployments,
+  getFoundationModelDeploymentId,
   resolveDeploymentId,
   resolveDeploymentUrlById,
   resolveDeploymentUrlForModel,
@@ -110,7 +111,7 @@ describe('deployment resolver', () => {
     ).rejects.toThrow('No deployment matched the given criteria');
   });
 
-  it('should not include destination credentials in the error message', async () => {
+  it('should not include destination credentials or requestConfig in the error message', async () => {
     nock(aiCoreDestination.url, {
       reqheaders: {
         'ai-resource-group': 'default'
@@ -129,13 +130,55 @@ describe('deployment resolver', () => {
         destination: {
           url: 'https://example.com',
           authTokens: [{ type: 'Bearer', value: 'SECRET_TOKEN', error: null }]
-        } as any
+        } as any,
+        requestConfig: {
+          headers: { 'x-api-key': 'SECRET_HEADER' }
+        }
       })
     ).rejects.toThrow(
       expect.objectContaining({
-        message: expect.not.stringContaining('SECRET_TOKEN')
+        message: expect.not.stringMatching(/SECRET_TOKEN|SECRET_HEADER/)
       })
     );
+  });
+
+  it('should forward requestConfig and strip responseType when querying deployments', async () => {
+    const scope = nock(aiCoreDestination.url, {
+      reqheaders: {
+        'ai-resource-group': 'default',
+        'x-custom-header': 'custom-value'
+      }
+    })
+      .get('/v2/lm/deployments')
+      .query({ scenarioId: 'foundation-models', status: 'RUNNING' })
+      .reply(200, {
+        count: 1,
+        resources: [
+          {
+            id: 'dep-cfg',
+            details: {
+              resources: {
+                backendDetails: {
+                  model: { name: 'gpt-5-mini', version: 'latest' }
+                }
+              }
+            }
+          }
+        ]
+      });
+
+    const id = await resolveDeploymentId({
+      scenarioId: 'foundation-models',
+      model: { name: 'gpt-5-mini' },
+      requestConfig: {
+        headers: { 'x-custom-header': 'custom-value' },
+        responseType: 'stream'
+      }
+    });
+
+    expect(id).toEqual('dep-cfg');
+    expect(scope.isDone()).toBe(true);
+    deploymentCache.clear();
   });
 
   it('should consider custom resource group', async () => {
@@ -243,6 +286,33 @@ describe('resolveDeploymentUrlById', () => {
       "Deployment for ID 'no-url-dep' has no deployment URL. Ensure the deployment is running."
     );
   });
+
+  it('forwards requestConfig when fetching deployment by ID', async () => {
+    const scope = nock(aiCoreDestination.url, {
+      reqheaders: {
+        'ai-resource-group': 'default',
+        'x-custom-header': 'custom-value'
+      }
+    })
+      .get('/v2/lm/deployments/dep-123')
+      .reply(200, {
+        id: 'dep-123',
+        deploymentUrl: `${aiCoreDestination.url}/v2/inference/deployments/dep-123`
+      });
+
+    const url = await resolveDeploymentUrlById(
+      'dep-123',
+      'default',
+      undefined,
+      {
+        headers: { 'x-custom-header': 'custom-value' },
+        responseType: 'stream'
+      }
+    );
+
+    expect(url).toContain('dep-123');
+    expect(scope.isDone()).toBe(true);
+  });
 });
 
 describe('resolveDeploymentUrlForModel', () => {
@@ -335,6 +405,29 @@ describe('getOrchestrationDeploymentId', () => {
     });
     expect(id).toBe('explicit-id');
   });
+
+  it('forwards resourceGroup and requestConfig when looking up orchestration deployment', async () => {
+    const scope = nock(aiCoreDestination.url, {
+      reqheaders: {
+        'ai-resource-group': 'custom-rg',
+        'x-custom-header': 'custom-value'
+      }
+    })
+      .get('/v2/lm/deployments')
+      .query({ scenarioId: 'orchestration', status: 'RUNNING' })
+      .reply(200, {
+        count: 1,
+        resources: [{ id: 'orch-rg-dep' }]
+      });
+
+    const id = await getOrchestrationDeploymentId(
+      { resourceGroup: 'custom-rg' },
+      undefined,
+      { headers: { 'x-custom-header': 'custom-value' } }
+    );
+    expect(id).toBe('orch-rg-dep');
+    expect(scope.isDone()).toBe(true);
+  });
 });
 
 describe('getOrchestrationDeploymentUrl', () => {
@@ -380,6 +473,32 @@ describe('getOrchestrationDeploymentUrl', () => {
       deploymentId: 'orch-explicit'
     });
     expect(url).toContain('orch-explicit');
+  });
+
+  it('forwards requestConfig when resolving orchestration deployment URL', async () => {
+    const scope = nock(aiCoreDestination.url, {
+      reqheaders: {
+        'ai-resource-group': 'default',
+        'x-custom-header': 'custom-value'
+      }
+    })
+      .get('/v2/lm/deployments')
+      .query({ scenarioId: 'orchestration', status: 'RUNNING' })
+      .reply(200, {
+        count: 1,
+        resources: [
+          {
+            id: 'orch-dep-cfg',
+            deploymentUrl: `${aiCoreDestination.url}/v2/inference/deployments/orch-dep-cfg`
+          }
+        ]
+      });
+
+    const url = await getOrchestrationDeploymentUrl({}, undefined, {
+      headers: { 'x-custom-header': 'custom-value' }
+    });
+    expect(url).toContain('orch-dep-cfg');
+    expect(scope.isDone()).toBe(true);
   });
 });
 
@@ -433,5 +552,78 @@ describe('getFoundationModelDeploymentUrl', () => {
     ).rejects.toThrow(
       "Deployment for model 'gpt-4o' has no deployment URL. Ensure the deployment is running."
     );
+  });
+
+  it('forwards requestConfig when resolving deployment URL', async () => {
+    const scope = nock(aiCoreDestination.url, {
+      reqheaders: {
+        'ai-resource-group': 'default',
+        'x-custom-header': 'custom-value'
+      }
+    })
+      .get('/v2/lm/deployments/fm-explicit')
+      .reply(200, {
+        id: 'fm-explicit',
+        deploymentUrl: `${aiCoreDestination.url}/v2/inference/deployments/fm-explicit`
+      });
+
+    const url = await getFoundationModelDeploymentUrl(
+      { deploymentId: 'fm-explicit' },
+      'azure-openai',
+      undefined,
+      { headers: { 'x-custom-header': 'custom-value' } }
+    );
+    expect(url).toContain('fm-explicit');
+    expect(scope.isDone()).toBe(true);
+  });
+});
+
+describe('getFoundationModelDeploymentId', () => {
+  beforeEach(() => {
+    mockClientCredentialsGrantCall();
+  });
+
+  afterEach(() => {
+    nock.cleanAll();
+    deploymentCache.clear();
+  });
+
+  it('forwards requestConfig when resolving deployment ID', async () => {
+    const scope = nock(aiCoreDestination.url, {
+      reqheaders: {
+        'ai-resource-group': 'default',
+        'x-custom-header': 'custom-value'
+      }
+    })
+      .get('/v2/lm/deployments')
+      .query({
+        scenarioId: 'foundation-models',
+        status: 'RUNNING',
+        executableIds: 'azure-openai'
+      })
+      .reply(200, {
+        count: 1,
+        resources: [
+          {
+            id: 'fm-dep-cfg',
+            details: {
+              resources: {
+                backendDetails: {
+                  model: { name: 'gpt-4o', version: 'latest' }
+                }
+              }
+            }
+          }
+        ]
+      });
+
+    const id = await getFoundationModelDeploymentId(
+      'gpt-4o',
+      'azure-openai',
+      undefined,
+      { headers: { 'x-custom-header': 'custom-value' } }
+    );
+    expect(id).toBe('fm-dep-cfg');
+    expect(scope.isDone()).toBe(true);
   });
 });

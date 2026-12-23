@@ -100,7 +100,7 @@ export class RptClient {
         : new File([payload.file], 'blob.parquet', { type: payload.file.type });
 
     const { resourceGroup, deploymentId } =
-      await this.getResourceGroupAndDeploymentId();
+      await this.getResourceGroupAndDeploymentId(requestConfig);
 
     return RptApi.predictParquet({ ...payload, file })
       .setBasePath(`/inference/deployments/${deploymentId}`)
@@ -123,12 +123,12 @@ export class RptClient {
     dataSchema?: T,
     requestConfig: RptRequestOptions = {}
   ): Promise<PredictResponsePayload> {
+    const { compress, ...customRequestConfig } = requestConfig;
+
     const { resourceGroup, deploymentId } =
-      await this.getResourceGroupAndDeploymentId();
+      await this.getResourceGroupAndDeploymentId(customRequestConfig);
 
     const body = this.buildBody(predictionData, dataSchema);
-
-    const { compress, ...customRequestConfig } = requestConfig;
 
     if (compress?.mode !== 'never') {
       customRequestConfig.middleware = [
@@ -200,13 +200,17 @@ export class RptClient {
 
   /**
    * Gets the resource group and deployment ID for the RPT model.
+   * @param requestConfig - Request configuration for the RPT request.
    * @returns Object containing resource group and deployment ID.
    */
-  private async getResourceGroupAndDeploymentId() {
+  private async getResourceGroupAndDeploymentId(
+    requestConfig?: Omit<RptRequestOptions, 'compress'>
+  ) {
     const deploymentId = await getFoundationModelDeploymentId(
       this.modelDeployment,
       'aicore-sap',
-      this.destination
+      this.destination,
+      requestConfig
     );
 
     const resourceGroup = getResourceGroup(this.modelDeployment);
