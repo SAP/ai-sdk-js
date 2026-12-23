@@ -195,7 +195,10 @@ function extractReasoningBlocks(
 ): ReasoningBlock[] | undefined {
   const rawBlocks = message.additional_kwargs.reasoning_content;
   if (Array.isArray(rawBlocks) && rawBlocks.length) {
-    return rawBlocks as ReasoningBlock[];
+    // Stream indices are only for LangChain's concat(), not service input.
+    return (rawBlocks as (ReasoningBlock & { index?: number })[]).map(
+      ({ index: _index, ...block }) => block
+    );
   }
   return undefined;
 }
@@ -513,21 +516,64 @@ export function mapOrchestrationChunkToLangChainMessageChunk(
   const choice = chunk._data.final_result?.choices[0];
   const content = chunk.getDeltaContent() ?? '';
   const deltaReasoning = choice?.delta.reasoning_content;
+  // Reasoning signatures have replacement semantics in orchestration, so they are
+  // attached once from the merged response rather than concatenated across deltas.
+  const reasoningContent = deltaReasoning?.some(block => block.content)
+    ? deltaReasoning.map(({ signature: _signature, ...block }, index) => ({
+        ...block,
+        index
+      }))
+    : undefined;
   const toolCallChunks = choice?.delta.tool_calls;
   const usage = chunk.getTokenUsage();
   return new AIMessageChunk({
     content,
     additional_kwargs: {
-      // TODO: Fix duplicated intermediate results/failures when using concat() method for streaming chunks.
-      intermediate_results: chunk._data.intermediate_results,
-      ...(chunk._data.intermediate_failures && {
-        intermediate_failures: chunk._data.intermediate_failures
-      }),
-      ...(deltaReasoning?.length && { reasoning_content: deltaReasoning })
+      ...(reasoningContent && { reasoning_content: reasoningContent })
     },
     ...(toolCallChunks && {
       tool_call_chunks: mapOrchestrationToLangChainToolCallChunk(toolCallChunks)
     }),
     ...(usage && { usage_metadata: buildUsageMetadata(usage) })
+  });
+}
+
+/**
+ * Emits accumulated stream metadata once, after the orchestration stream has merged it.
+ * This avoids feeding repeated or replacement-semantics snapshots (intermediate metadata
+ * and reasoning signatures) into LangChain's additive `concat()`.
+ * @param response - The accumulated orchestration response.
+ * @returns A metadata-only message chunk, or `undefined` if there is no metadata to emit.
+ * @internal
+ */
+export function mapStreamMetadataToLangChainMessageChunk(
+  response: Partial<CompletionPostResponse>
+): AIMessageChunk | undefined {
+  const reasoningSignatures =
+    response.final_result?.choices[0]?.message.reasoning_content
+      ?.map((block, index) =>
+        block.signature ? { index, signature: block.signature } : undefined
+      )
+      .filter(block => block !== undefined);
+
+  const additional_kwargs = {
+    ...(response.intermediate_results && {
+      intermediate_results: response.intermediate_results
+    }),
+    ...(response.intermediate_failures?.length && {
+      intermediate_failures: response.intermediate_failures
+    }),
+    ...(reasoningSignatures?.length && {
+      reasoning_content: reasoningSignatures
+    })
+  };
+
+  if (!Object.keys(additional_kwargs).length) {
+    return undefined;
+  }
+
+  return new AIMessageChunk({
+    content: '',
+    additional_kwargs
   });
 }
