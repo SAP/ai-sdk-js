@@ -165,31 +165,23 @@ export class RptClient {
       ...restData
     };
 
+    const skipBooleanCoercion =
+      dataSchema != null &&
+      !dataSchema.some(field => field.dtype.toLowerCase() === 'boolean');
+
     if (rows) {
       return {
         ...base,
-        rows: rows.map(row =>
-          Object.fromEntries<string | number | null>(
-            Object.entries(row).map(([k, v]) => [
-              k,
-              typeof v === 'boolean' ? String(v) : v
-            ])
-          )
-        )
+        rows: skipBooleanCoercion ? rows : coerceBooleanRows(rows)
       };
     }
 
     if (columns) {
       return {
         ...base,
-        columns: Object.fromEntries<(string | number | null)[]>(
-          Object.entries(columns).map(([k, vals]) => [
-            k,
-            vals.map((v: string | number | boolean | null) =>
-              typeof v === 'boolean' ? String(v) : v
-            )
-          ])
-        )
+        columns: skipBooleanCoercion
+          ? (columns as Record<string, (string | number | null)[]>)
+          : coerceBooleanColumns(columns)
       };
     }
 
@@ -213,4 +205,62 @@ export class RptClient {
 
     return { resourceGroup, deploymentId };
   }
+}
+
+function coerceBooleanRows(
+  rows: Record<string, string | number | boolean | null>[]
+): Record<string, string | number | null>[] {
+  let result: Record<string, string | number | null>[] | undefined;
+
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    let copiedRow: Record<string, string | number | null> | undefined;
+
+    for (const key in row) {
+      if (Object.hasOwn(row, key) && typeof row[key] === 'boolean') {
+        copiedRow ??= { ...row } as Record<string, string | number | null>;
+        copiedRow[key] = String(row[key]);
+      }
+    }
+
+    if (copiedRow) {
+      result ??= rows.slice(0, i) as Record<string, string | number | null>[];
+      result.push(copiedRow);
+    } else if (result) {
+      result.push(row as Record<string, string | number | null>);
+    }
+  }
+
+  return result ?? (rows as Record<string, string | number | null>[]);
+}
+
+function coerceBooleanColumns(
+  columns: Record<string, (string | number | boolean | null)[]>
+): Record<string, (string | number | null)[]> {
+  let result: Record<string, (string | number | null)[]> | undefined;
+
+  for (const key in columns) {
+    if (!Object.hasOwn(columns, key)) {
+      continue;
+    }
+    const values = columns[key];
+    let copiedValues: (string | number | null)[] | undefined;
+
+    for (let i = 0; i < values.length; i++) {
+      const value = values[i];
+      if (typeof value === 'boolean') {
+        copiedValues ??= values.slice(0, i) as (string | number | null)[];
+        copiedValues.push(String(value));
+      } else if (copiedValues) {
+        copiedValues.push(value);
+      }
+    }
+
+    if (copiedValues) {
+      result ??= { ...columns } as Record<string, (string | number | null)[]>;
+      result[key] = copiedValues;
+    }
+  }
+
+  return result ?? (columns as Record<string, (string | number | null)[]>);
 }
