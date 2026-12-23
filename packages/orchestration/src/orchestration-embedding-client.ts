@@ -8,11 +8,9 @@ import type {
   DeploymentIdConfig,
   ResourceGroupConfig
 } from '@sap-ai-sdk/ai-api/internal.js';
+import type { CustomRequestConfig } from '@sap-ai-sdk/core';
 import type { HttpDestinationOrFetchOptions } from '@sap-cloud-sdk/connectivity';
-import type {
-  HttpResponse,
-  CustomRequestConfig
-} from '@sap-cloud-sdk/http-client';
+import type { HttpResponse } from '@sap-cloud-sdk/http-client';
 
 import type {
   EmbeddingModuleConfig,

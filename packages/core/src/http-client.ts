@@ -217,7 +217,7 @@ function mergeWithDefaultRequestConfig(
         'ai-client-type': aiClientType
       })
     },
-    params: mergeIgnoreCase(defaultConfig.params, requestConfig?.params)
+    params: { ...defaultConfig.params, ...requestConfig?.params }
   };
 }
 

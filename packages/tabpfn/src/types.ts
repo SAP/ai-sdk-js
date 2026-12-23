@@ -1,4 +1,4 @@
-import type { CustomRequestConfig } from '@sap-cloud-sdk/http-client';
+import type { CustomRequestConfig } from '@sap-ai-sdk/core';
 
 import type {
   PredictRequest,
