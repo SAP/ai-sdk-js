@@ -37,7 +37,7 @@
     "express": "5.3.0",
     "langchain": "catalog:",
     "openai": "7.77.0",
-    "ws": "8.23.3",
+    "ws": "8.23.4",
     "zod": "catalog:"
   },
   "devDependencies": {
