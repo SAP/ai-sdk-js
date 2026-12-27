@@ -633,8 +633,8 @@ importers:
         version: 5.3.0(supports-color@7.2.0)
     devDependencies:
       '@sap/cds-dk':
-        specifier: 10.2.1
-        version: 10.2.1
+        specifier: 10.2.2
+        version: 10.2.2
 
   sample-code:
     dependencies:
@@ -2445,8 +2445,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@sap/cds-dk@10.2.1':
-    resolution: {integrity: sha512-YFmgbc4N7WqdBJdrO5QPvSEQO3b7pXQI2aqqNhf0VNsynbEXYsniykyozvTo2bAy1+7NbgJmOFlAmzY9vI8H8Q==}
+  '@sap/cds-dk@10.2.2':
+    resolution: {integrity: sha512-JCP+52bvCY5lEm8rWS6kUORvfQOTkI7Tfk7b/T4X99vrPVx+t//jeVjCYQzkpsr7CaAZqisstBI52+1wCwPjJg==}
     hasBin: true
     bundledDependencies:
       - '@cap-js/asyncapi'
@@ -2454,7 +2454,6 @@ packages:
       - '@cap-js/openapi'
       - '@cap-js/sqlite'
       - '@eslint/js'
-      - '@isaacs/fs-minipass'
       - '@sap/cds'
       - '@sap/cds-compiler'
       - '@sap/cds-fiori'
@@ -2470,7 +2469,6 @@ packages:
       - bytes
       - call-bind-apply-helpers
       - call-bound
-      - chownr
       - clone
       - content-disposition
       - content-type
@@ -2517,8 +2515,6 @@ packages:
       - mime-db
       - mime-types
       - minimist
-      - minipass
-      - minizlib
       - ms
       - mustache
       - negotiator
@@ -2548,7 +2544,7 @@ packages:
       - side-channel-weakmap
       - source-map
       - statuses
-      - tar
+      - tar8
       - to-regex-range
       - toidentifier
       - type-is
@@ -2560,7 +2556,6 @@ packages:
       - wrappy
       - ws
       - xml-js
-      - yallist
       - yaml
 
   '@sap/cds-fiori@2.3.0':
@@ -6380,7 +6375,7 @@ snapshots:
 
   '@sap/cds-compiler@7.2.1': {}
 
-  '@sap/cds-dk@10.2.1': {}
+  '@sap/cds-dk@10.2.2': {}
 
   '@sap/cds-fiori@2.3.0(@sap/cds@10.2.2(@eslint/js@10.0.1)(supports-color@7.2.0))':
     dependencies:
