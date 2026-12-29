@@ -21,6 +21,7 @@ import {
   mapLangChainMessagesToOrchestrationMessages,
   mapOutputToChatResult,
   mapOrchestrationChunkToLangChainMessageChunk,
+  mapStreamMetadataToLangChainMessageChunk,
   mapToolToOrchestrationFunction,
   applyCacheControlToLastMessage
 } from './util.ts';
@@ -177,6 +178,57 @@ describe('mapBaseMessageToChatMessage', () => {
       content: 'The answer is 42.',
       reasoning_content: rawBlocks
     });
+  });
+
+  it('strips merge indices and intermediate metadata before sending messages to orchestration', () => {
+    const reasoning = [
+      { index: 0, content: 'Thinking.', signature: 'sig' },
+      { index: 1, signature: 'encrypted-only' }
+    ];
+    const message = new AIMessageChunk({
+      content: 'Answer.',
+      additional_kwargs: {
+        reasoning_content: reasoning,
+        intermediate_results: { llm: { model: 'model' } },
+        intermediate_failures: [{ code: 500 }]
+      },
+      tool_call_chunks: [
+        {
+          index: 0,
+          id: 'call',
+          name: 'test',
+          args: '{"a":1}',
+          type: 'tool_call_chunk'
+        }
+      ]
+    });
+
+    const mapped = mapLangChainMessagesToOrchestrationMessages([message]);
+    expect(mapped).toEqual([
+      {
+        role: 'assistant',
+        content: 'Answer.',
+        reasoning_content: [
+          { content: 'Thinking.', signature: 'sig' },
+          { signature: 'encrypted-only' }
+        ],
+        tool_calls: [
+          {
+            id: 'call',
+            type: 'function',
+            function: { name: 'test', arguments: '{"a":1}' }
+          }
+        ]
+      }
+    ]);
+    expect(
+      Object.hasOwn(
+        (mapped[0] as { reasoning_content: Record<string, unknown>[] })
+          .reasoning_content[1],
+        'content'
+      )
+    ).toBe(false);
+    expect(message.additional_kwargs.reasoning_content).toEqual(reasoning);
   });
 
   it('does not forward reasoning from content and warns when additional_kwargs has none', () => {
@@ -947,9 +999,7 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
 
     expect(result).toBeInstanceOf(AIMessageChunk);
     expect(result.content).toBe('Test content');
-    expect(result.additional_kwargs).toEqual({
-      intermediate_results: mockChunk._data.intermediate_results
-    });
+    expect(result.additional_kwargs).toEqual({});
     expect(result.tool_call_chunks).toEqual([]);
     expect(result).toMatchSnapshot('AIMessageChunk with content');
   });
@@ -1063,7 +1113,7 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
     });
   });
 
-  it('surfaces delta reasoning blocks (with signatures) in additional_kwargs, content stays plain string', () => {
+  it('surfaces delta reasoning content in additional_kwargs and omits signatures from token chunks', () => {
     const mockChunk = createMockChunk({
       content: 'The answer.',
       reasoningBlocks: [{ content: 'Let me think.', signature: 'sig-abc' }]
@@ -1073,22 +1123,51 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
 
     expect(result.content).toBe('The answer.');
     expect(result.additional_kwargs.reasoning_content).toEqual([
-      { content: 'Let me think.', signature: 'sig-abc' }
+      { index: 0, content: 'Let me think.' }
     ]);
   });
 
-  it('preserves a signature-only reasoning block (encrypted thinking) in additional_kwargs', () => {
+  it('omits signature-only reasoning blocks from token chunks and emits them via stream metadata', () => {
     const mockChunk = createMockChunk({
       content: '',
       finishReason: 'stop',
       reasoningBlocks: [{ content: '', signature: 'encrypted-sig' }]
     });
 
-    const result = mapOrchestrationChunkToLangChainMessageChunk(mockChunk);
+    const tokenChunk = mapOrchestrationChunkToLangChainMessageChunk(mockChunk);
+    expect(tokenChunk.content).toBe('');
+    expect(tokenChunk.additional_kwargs.reasoning_content).toBeUndefined();
 
-    expect(result.content).toBe('');
-    expect(result.additional_kwargs.reasoning_content).toEqual([
-      { content: '', signature: 'encrypted-sig' }
+    const metadataChunk = mapStreamMetadataToLangChainMessageChunk({
+      final_result: {
+        id: 'test-id',
+        object: 'chat.completion',
+        created: 1634840000,
+        model: 'test-model',
+        usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+        choices: [
+          {
+            index: 0,
+            message: {
+              role: 'assistant',
+              content: '',
+              reasoning_content: [{ content: '', signature: 'encrypted-sig' }]
+            },
+            finish_reason: 'stop'
+          }
+        ]
+      }
+    });
+    expect(metadataChunk?.additional_kwargs.reasoning_content).toEqual([
+      { index: 0, signature: 'encrypted-sig' }
+    ]);
+    const merged = tokenChunk.concat(metadataChunk!);
+    expect(mapLangChainMessagesToOrchestrationMessages([merged])).toEqual([
+      {
+        role: 'assistant',
+        content: '',
+        reasoning_content: [{ signature: 'encrypted-sig' }]
+      }
     ]);
   });
 
@@ -1101,32 +1180,139 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
     expect(result.additional_kwargs.reasoning_content).toBeUndefined();
   });
 
-  it('accumulates reasoning_content across chunks via concat (does not overwrite)', () => {
+  it('accumulates reasoning_content across chunks and attaches merged signature once via metadata chunk', () => {
     const chunk1 = mapOrchestrationChunkToLangChainMessageChunk(
       createMockChunk({
         content: 'The ',
-        reasoningBlocks: [{ content: 'Let me ' }]
+        reasoningBlocks: [{ content: 'Let me ', signature: 'firstSig==' }]
       })
     );
     const chunk2 = mapOrchestrationChunkToLangChainMessageChunk(
       createMockChunk({
         content: 'answer.',
-        reasoningBlocks: [{ content: 'think.', signature: 'sig' }]
+        reasoningBlocks: [{ content: 'think.', signature: 'completeSig==' }]
       })
     );
+    const metadata = mapStreamMetadataToLangChainMessageChunk({
+      final_result: {
+        id: 'test-id',
+        object: 'chat.completion',
+        created: 1634840000,
+        model: 'test-model',
+        usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+        choices: [
+          {
+            index: 0,
+            message: {
+              role: 'assistant',
+              content: 'The answer.',
+              reasoning_content: [
+                { content: 'Let me think.', signature: 'completeSig==' }
+              ]
+            },
+            finish_reason: 'stop'
+          }
+        ]
+      }
+    })!;
 
-    const merged = chunk1.concat(chunk2);
+    const merged = chunk1.concat(chunk2).concat(metadata);
 
     expect(merged.content).toBe('The answer.');
-    // Reasoning deltas accumulate as the stream progresses; later chunks must not
-    // overwrite earlier ones.
+    // Reasoning content accumulates across deltas while replacement signatures
+    // are attached once from the merged orchestration response.
     expect(merged.additional_kwargs.reasoning_content).toEqual([
-      { content: 'Let me ' },
-      { content: 'think.', signature: 'sig' }
+      { index: 0, content: 'Let me think.', signature: 'completeSig==' }
+    ]);
+    expect(mapLangChainMessagesToOrchestrationMessages([merged])).toEqual([
+      {
+        role: 'assistant',
+        content: 'The answer.',
+        reasoning_content: [
+          { content: 'Let me think.', signature: 'completeSig==' }
+        ]
+      }
     ]);
   });
 
-  it('surfaces intermediate_failures in additional_kwargs for a streaming chunk', () => {
+  it('keeps separate reasoning blocks in order and merges signatures by index', () => {
+    const first = mapOrchestrationChunkToLangChainMessageChunk(
+      createMockChunk({
+        reasoningBlocks: [
+          { content: '', signature: 'sig-1' },
+          { content: 'Second.' }
+        ]
+      })
+    );
+    const metadata = mapStreamMetadataToLangChainMessageChunk({
+      final_result: {
+        id: 'test-id',
+        object: 'chat.completion',
+        created: 1634840000,
+        model: 'test-model',
+        usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+        choices: [
+          {
+            index: 0,
+            message: {
+              role: 'assistant',
+              content: '',
+              reasoning_content: [
+                { content: '', signature: 'sig-1' },
+                { content: 'Second.', signature: 'sig-2' }
+              ]
+            },
+            finish_reason: 'stop'
+          }
+        ]
+      }
+    })!;
+    const merged = first.concat(metadata);
+
+    expect(merged.additional_kwargs.reasoning_content).toEqual([
+      { index: 0, content: '', signature: 'sig-1' },
+      { index: 1, content: 'Second.', signature: 'sig-2' }
+    ]);
+    expect(mapLangChainMessagesToOrchestrationMessages([merged])).toEqual([
+      {
+        role: 'assistant',
+        content: '',
+        reasoning_content: [
+          { content: '', signature: 'sig-1' },
+          { content: 'Second.', signature: 'sig-2' }
+        ]
+      }
+    ]);
+  });
+
+  it('returns undefined from mapStreamMetadataToLangChainMessageChunk when there is no metadata to emit', () => {
+    expect(mapStreamMetadataToLangChainMessageChunk({})).toBeUndefined();
+    expect(
+      mapStreamMetadataToLangChainMessageChunk({
+        intermediate_failures: [],
+        final_result: {
+          id: 'test-id',
+          object: 'chat.completion',
+          created: 1634840000,
+          model: 'test-model',
+          usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+          choices: [
+            {
+              index: 0,
+              message: {
+                role: 'assistant',
+                content: 'Answer',
+                reasoning_content: [{ content: 'Thinking', signature: '' }]
+              },
+              finish_reason: 'stop'
+            }
+          ]
+        }
+      })
+    ).toBeUndefined();
+  });
+
+  it('omits intermediate snapshots from token chunks', () => {
     const failure: ErrorStreaming = {
       request_id: 'req-122',
       code: 500,
@@ -1137,17 +1323,78 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
       createMockChunk({ content: 'x', intermediateFailures: [failure] })
     );
 
-    expect(result.additional_kwargs.intermediate_failures).toEqual([failure]);
+    expect(result.additional_kwargs.intermediate_failures).toBeUndefined();
+    expect(result.additional_kwargs.intermediate_results).toBeUndefined();
   });
 
-  it('accumulates intermediate_failures across chunks via concat', () => {
-    const failure1: ErrorStreaming = {
+  it('does not duplicate failures when token chunks are concatenated with final metadata', () => {
+    const failure = {
       request_id: 'req-1',
       code: 500,
       message: 'First config failed',
       location: 'LLM Module'
     };
-    const failure2: ErrorStreaming = {
+    const chunks = ['A', 'B', 'C'].map(content =>
+      mapOrchestrationChunkToLangChainMessageChunk(
+        createMockChunk({ content, intermediateFailures: [failure] })
+      )
+    );
+
+    const metadata = mapStreamMetadataToLangChainMessageChunk({
+      intermediate_failures: [failure]
+    })!;
+    const merged = chunks[0]
+      .concat(chunks[1])
+      .concat(chunks[2])
+      .concat(metadata);
+
+    expect(merged.content).toBe('ABC');
+    expect(merged.additional_kwargs.intermediate_failures).toEqual([failure]);
+  });
+
+  it('preserves accumulated intermediate results without duplicating metadata', () => {
+    const chunks = ['A', 'B', 'C'].map(content =>
+      mapOrchestrationChunkToLangChainMessageChunk(createMockChunk({ content }))
+    );
+
+    const intermediateResults = {
+      llm: {
+        id: 'test-id',
+        object: 'chat.completion',
+        created: 1634840000,
+        model: 'test-model',
+        system_fingerprint: 'fp_123',
+        choices: [
+          {
+            index: 0,
+            message: { role: 'assistant' as const, content: 'ABC' },
+            finish_reason: ''
+          }
+        ],
+        usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }
+      }
+    };
+    const metadata = mapStreamMetadataToLangChainMessageChunk({
+      intermediate_results: intermediateResults
+    })!;
+    const merged = chunks[0]
+      .concat(chunks[1])
+      .concat(chunks[2])
+      .concat(metadata);
+
+    expect(merged.additional_kwargs.intermediate_results).toEqual(
+      intermediateResults
+    );
+  });
+
+  it('preserves multiple intermediate_failures from the final metadata chunk via concat', () => {
+    const failure1 = {
+      request_id: 'req-1',
+      code: 500,
+      message: 'First config failed',
+      location: 'LLM Module'
+    };
+    const failure2 = {
       request_id: 'req-2',
       code: 429,
       message: 'Second config rate limited',
@@ -1160,10 +1407,12 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
       createMockChunk({ content: 'B', intermediateFailures: [failure2] })
     );
 
-    const merged = chunk1.concat(chunk2);
+    const metadata = mapStreamMetadataToLangChainMessageChunk({
+      intermediate_failures: [failure1, failure2]
+    })!;
+    const merged = chunk1.concat(chunk2).concat(metadata);
 
-    // concat() merges `additional_kwargs` array fields by concatenation, so
-    // failures from every fallback attempt in the stream are preserved.
+    // Token chunks omit snapshots, so only the final metadata chunk's failures appear.
     expect(merged.additional_kwargs.intermediate_failures).toEqual([
       failure1,
       failure2
@@ -1171,15 +1420,15 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
   });
 
   it('preserves failures through concat when only one chunk carries them', () => {
-    const failure: ErrorStreaming = {
+    const failure = {
       request_id: 'req-1',
       code: 500,
       message: 'First config failed',
       location: 'LLM Module'
     };
-    const withFailure = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk({ content: 'A', intermediateFailures: [failure] })
-    );
+    const withFailure = mapStreamMetadataToLangChainMessageChunk({
+      intermediate_failures: [failure]
+    })!;
     const withoutFailure = mapOrchestrationChunkToLangChainMessageChunk(
       createMockChunk({ content: 'B' })
     );
@@ -1195,15 +1444,18 @@ describe('mapOrchestrationChunkToLangChainMessageChunk', () => {
   });
 
   it('preserves intermediate_failures and intermediate_results through JSON serialization', () => {
-    const failure: ErrorStreaming = {
+    const failure = {
       request_id: 'req-122',
       code: 500,
       message: 'Model name must be one of [...]',
       location: 'LLM Module'
     };
-    const result = mapOrchestrationChunkToLangChainMessageChunk(
-      createMockChunk({ content: 'x', intermediateFailures: [failure] })
-    );
+    const result = mapStreamMetadataToLangChainMessageChunk({
+      intermediate_results: {
+        templating: [{ role: 'user', content: 'Prompt' }]
+      },
+      intermediate_failures: [failure]
+    })!;
 
     // Round-trip the whole chunk through LangChain's canonical (de)serialization.
     const [restored] = mapStoredMessagesToChatMessages(
