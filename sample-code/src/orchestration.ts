@@ -2,8 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import {
-  OrchestrationClient,
+  Orchestration,
   OrchestrationEmbeddingClient,
+  OrchestrationResponse,
+  OrchestrationStreamResponse,
   buildDocumentGroundingConfig,
   buildAzureContentSafetyFilter,
   buildLlamaGuard38BFilter,
@@ -19,12 +21,11 @@ import * as z from 'zod/v4';
 
 import type {
   OrchestrationStreamChunkResponse,
-  OrchestrationStreamResponse,
-  OrchestrationResponse,
   OrchestrationEmbeddingResponse,
   StreamOptions,
   OrchestrationErrorResponse,
   ChatCompletionTool,
+  ChatMessages,
   ToolChatMessage,
   PromptTemplatingModule
 } from '@sap-ai-sdk/orchestration';
@@ -42,18 +43,13 @@ const logger = createLogger({
 export async function orchestrationChatCompletion(
   signal?: AbortSignal
 ): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    }
-  });
+  const { completion } = new Orchestration();
 
   // execute the request
-  const result = await orchestrationClient.chatCompletion(
+  const result = await completion.create(
     {
+      // define the language model to be used
+      model: 'anthropic--claude-4.5-haiku',
       messages: [{ role: 'user', content: 'What is the capital of France?' }]
     },
     { signal, middleware: resilience() }
@@ -71,12 +67,13 @@ export async function orchestrationChatCompletion(
  * @returns The orchestration service response.
  */
 export async function orchestrationChatCompletionResilient(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    promptTemplating: { model: { name: 'anthropic--claude-4.5-haiku' } }
-  });
+  const { completion } = new Orchestration();
 
-  return orchestrationClient.chatCompletion(
-    { messages: [{ role: 'user', content: 'What is the capital of France?' }] },
+  return completion.create(
+    {
+      model: 'anthropic--claude-4.5-haiku',
+      messages: [{ role: 'user', content: 'What is the capital of France?' }]
+    },
     {
       middleware: resilience({ timeout: 30000, circuitBreaker: true, retry: 1 })
     }
@@ -93,26 +90,21 @@ export async function chatCompletionStream(
   controller: AbortController,
   streamOptions?: StreamOptions
 ): Promise<OrchestrationStreamResponse<OrchestrationStreamChunkResponse>> {
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    }
-  });
+  const { completion } = new Orchestration();
 
-  return orchestrationClient.stream(
+  return completion.create(
     {
+      // define the language model to be used
+      model: 'anthropic--claude-4.5-haiku',
       messages: [
         {
           role: 'user',
           content: 'Give me a long introduction of SAP Cloud SDK.'
         }
-      ]
+      ],
+      stream: { ...streamOptions?.global, enabled: true }
     },
-    controller.signal,
-    streamOptions
+    { signal: controller.signal }
   );
 }
 
@@ -121,22 +113,15 @@ export async function chatCompletionStream(
  * @returns The orchestration service response.
  */
 export async function orchestrationTemplating(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      prompt: {
-        template: [
-          // define "country" as variable by wrapping it with "{{? ... }}"
-          { role: 'user', content: 'What is the capital of {{?country}}?' }
-        ]
-      },
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    }
-  });
+  const { completion } = new Orchestration();
 
-  return orchestrationClient.chatCompletion({
+  return completion.create({
+    // define the language model to be used
+    model: 'anthropic--claude-4.5-haiku',
+    messages: [
+      // define "country" as variable by wrapping it with "{{? ... }}"
+      { role: 'user', content: 'What is the capital of {{?country}}?' }
+    ],
     // give the actual value for the variable "country"
     placeholderValues: { country: 'France' }
   });
@@ -150,30 +135,39 @@ export async function orchestrationTemplating(): Promise<OrchestrationResponse> 
 export async function chatCompletionStreamWithJsonModuleConfig(
   controller: AbortController
 ): Promise<OrchestrationStreamResponse<OrchestrationStreamChunkResponse>> {
-  const jsonConfig = `{
-    "modules": {
-      "prompt_templating": {
-        "model": {
-          "name": "anthropic--claude-4.5-haiku",
-          "params": {
-            "stream_options": {
-              "include_usage": true
+  // The JSON string is the complete request body, which is sent as-is.
+  // Streaming is enabled in the body itself through `config.stream.enabled`.
+  const jsonRequest = `{
+    "config": {
+      "modules": {
+        "prompt_templating": {
+          "model": {
+            "name": "anthropic--claude-4.5-haiku",
+            "params": {
+              "stream_options": {
+                "include_usage": true
+              }
             }
+          },
+          "prompt": {
+            "template": [{ "role": "user", "content": "Give me a long introduction of {{?input}}" }]
           }
-        },
-        "prompt": {
-          "template": [{ "role": "user", "content": "Give me a long introduction of {{?input}}" }]
         }
-      }
-    }
+      },
+      "stream": { "enabled": true }
+    },
+    "placeholder_values": { "input": "SAP Cloud SDK" }
   }`;
 
-  const orchestrationClient = new OrchestrationClient(jsonConfig);
+  const { completion } = new Orchestration();
 
-  return orchestrationClient.stream(
-    { placeholderValues: { input: 'SAP Cloud SDK' } },
-    controller.signal
-  );
+  const response = await completion.post(jsonRequest, {
+    signal: controller.signal
+  });
+  if (!(response instanceof OrchestrationStreamResponse)) {
+    throw new Error('Expected a stream response.');
+  }
+  return response;
 }
 
 /**
@@ -181,21 +175,19 @@ export async function chatCompletionStreamWithJsonModuleConfig(
  * @returns The orchestration service response.
  */
 export async function orchestrationMessageHistory(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    }
-  });
+  const { completion } = new Orchestration();
 
-  const firstResponse = await orchestrationClient.chatCompletion({
+  // define the language model to be used
+  const model = 'anthropic--claude-4.5-haiku';
+
+  const firstResponse = await completion.create({
+    model,
     messages: [{ role: 'user', content: 'What is the capital of France?' }]
   });
 
   // User can then ask a follow-up question
-  const nextResponse = await orchestrationClient.chatCompletion({
+  const nextResponse = await completion.create({
+    model,
     messages: [{ role: 'user', content: 'What is the typical food there?' }],
     messagesHistory: firstResponse.getAllMessages()
   });
@@ -208,23 +200,16 @@ export async function orchestrationMessageHistory(): Promise<OrchestrationRespon
  * @returns The orchestration service response.
  */
 export async function orchestrationPromptRegistry(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      prompt: {
-        template_ref: {
-          name: 'get-capital',
-          scenario: 'e2e-test',
-          version: '0.0.1'
-        }
-      },
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    }
-  });
+  const { completion } = new Orchestration();
 
-  return orchestrationClient.chatCompletion({
+  return completion.create({
+    // define the language model to be used
+    model: 'anthropic--claude-4.5-haiku',
+    template_ref: {
+      name: 'get-capital',
+      scenario: 'e2e-test',
+      version: '0.0.1'
+    },
     placeholderValues: { input: 'France' }
   });
 }
@@ -234,18 +219,20 @@ export async function orchestrationPromptRegistry(): Promise<OrchestrationRespon
  * @returns The orchestration service response.
  */
 export async function OrchestrationConfigRef(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    scenario: 'sdk-test-scenario',
-    name: 'test-config-for-OrchestrationTest',
-    version: '0.0.1'
-  });
+  const { completion } = new Orchestration();
 
-  return orchestrationClient.chatCompletion({
-    placeholderValues: {
-      phrase: 'Happy New Year!',
-      number: '3'
-    }
-  });
+  return completion
+    .withConfigRef({
+      scenario: 'sdk-test-scenario',
+      name: 'test-config-for-OrchestrationTest',
+      version: '0.0.1'
+    })
+    .create({
+      placeholderValues: {
+        phrase: 'Happy New Year!',
+        number: '3'
+      }
+    });
 }
 
 /**
@@ -254,29 +241,21 @@ export async function OrchestrationConfigRef(): Promise<OrchestrationResponse> {
  * @returns The orchestration service response.
  */
 export async function orchestrationCompletionPromptRegistryScoped(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient(
-    {
-      promptTemplating: {
-        prompt: {
-          // refer to a prompt template stored at resource group scope
-          template_ref: {
-            name: 'e2e-test-scoped',
-            scenario: 'e2e-test-scoped',
-            version: '0.0.1',
-            scope: 'resource_group'
-          }
-        },
-        // define the language model to be used
-        model: {
-          name: 'anthropic--claude-4.5-haiku'
-        }
-      }
-    },
+  const { completion } = new Orchestration(
     // provide resource group where the template is stored
     { resourceGroup: 'ai-sdk-js-e2e' }
   );
 
-  return orchestrationClient.chatCompletion({
+  return completion.create({
+    // define the language model to be used
+    model: 'anthropic--claude-4.5-haiku',
+    // refer to a prompt template stored at resource group scope
+    template_ref: {
+      name: 'e2e-test-scoped',
+      scenario: 'e2e-test-scoped',
+      version: '0.0.1',
+      scope: 'resource_group'
+    },
     placeholderValues: { country: 'France' }
   });
 }
@@ -286,13 +265,7 @@ export async function orchestrationCompletionPromptRegistryScoped(): Promise<Orc
  * @returns The orchestration service error response.
  */
 export async function orchestrationInputFiltering(): Promise<OrchestrationErrorResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    },
+  const orchestrationClient = new Orchestration().completion.withModules({
     filtering: {
       input: {
         filters: [
@@ -310,7 +283,9 @@ export async function orchestrationInputFiltering(): Promise<OrchestrationErrorR
 
   try {
     // Trigger the input filters which results in a 400 Bad Request error
-    await orchestrationClient.chatCompletion({
+    await orchestrationClient.create({
+      // define the language model to be used
+      model: 'anthropic--claude-4.5-haiku',
       messages: [
         { role: 'user', content: 'My social insurance number is ABC123456789.' }
       ] // Should be filtered by the Llama guard filter
@@ -331,13 +306,7 @@ export async function orchestrationInputFiltering(): Promise<OrchestrationErrorR
  * @returns The orchestration service response.
  */
 export async function orchestrationOutputFiltering(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    },
+  const orchestrationClient = new Orchestration().completion.withModules({
     filtering: {
       output: {
         filters: [
@@ -353,7 +322,9 @@ export async function orchestrationOutputFiltering(): Promise<OrchestrationRespo
     }
   });
 
-  const result = await orchestrationClient.chatCompletion({
+  const result = await orchestrationClient.create({
+    // define the language model to be used
+    model: 'anthropic--claude-4.5-haiku',
     messages: [
       {
         role: 'user',
@@ -387,13 +358,7 @@ export async function orchestrationOutputFiltering(): Promise<OrchestrationRespo
  * @returns The orchestration service response.
  */
 export async function orchestrationGraniteGuardianFiltering(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    },
+  const orchestrationClient = new Orchestration().completion.withModules({
     filtering: {
       output: {
         filters: [
@@ -404,7 +369,9 @@ export async function orchestrationGraniteGuardianFiltering(): Promise<Orchestra
     }
   });
 
-  const result = await orchestrationClient.chatCompletion({
+  const result = await orchestrationClient.create({
+    // define the language model to be used
+    model: 'anthropic--claude-4.5-haiku',
     messages: [
       {
         role: 'user',
@@ -428,13 +395,7 @@ export async function orchestrationGraniteGuardianFiltering(): Promise<Orchestra
 export async function orchestrationCompletionMasking(): Promise<
   string | undefined
 > {
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    },
+  const orchestrationClient = new Orchestration().completion.withModules({
     masking: {
       masking_providers: [
         buildDpiMaskingProvider({
@@ -469,7 +430,9 @@ export async function orchestrationCompletionMasking(): Promise<
     }
   });
 
-  const response = await orchestrationClient.chatCompletion({
+  const response = await orchestrationClient.create({
+    // define the language model to be used
+    model: 'anthropic--claude-4.5-haiku',
     messages: [
       {
         role: 'user',
@@ -490,13 +453,7 @@ export async function orchestrationCompletionMasking(): Promise<
  * @returns The orchestration service response.
  */
 export async function orchestrationMaskGroundingInput(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    },
+  const orchestrationClient = new Orchestration().completion.withModules({
     grounding: buildDocumentGroundingConfig({
       placeholders: {
         input: ['groundingInput'],
@@ -519,7 +476,9 @@ export async function orchestrationMaskGroundingInput(): Promise<OrchestrationRe
       ]
     }
   });
-  return orchestrationClient.chatCompletion({
+  return orchestrationClient.create({
+    // define the language model to be used
+    model: 'anthropic--claude-4.5-haiku',
     messages: [
       {
         role: 'user',
@@ -536,17 +495,12 @@ export async function orchestrationMaskGroundingInput(): Promise<OrchestrationRe
  * @returns The orchestration service response.
  */
 export async function orchestrationRequestConfig(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    }
-  });
+  const { completion } = new Orchestration();
 
-  return orchestrationClient.chatCompletion(
+  return completion.create(
     {
+      // define the language model to be used
+      model: 'anthropic--claude-4.5-haiku',
       messages: [{ role: 'user', content: 'What is the capital of France?' }]
     },
     // add a custom header to the request
@@ -568,7 +522,13 @@ export async function orchestrationFromJson(): Promise<
     join(import.meta.dirname, '..', 'src', 'model-orchestration-config.json'),
     'utf-8'
   );
-  const response = await new OrchestrationClient(jsonConfig).chatCompletion();
+  // The JSON from AI Launchpad is the orchestration config, which is wrapped into the request body.
+  const response = await new Orchestration().completion.post(
+    JSON.stringify({ config: JSON.parse(jsonConfig) })
+  );
+  if (!(response instanceof OrchestrationResponse)) {
+    throw new Error('Expected a non-streaming response.');
+  }
 
   logger.info(response.getContent());
   return response;
@@ -586,37 +546,34 @@ export async function orchestrationGrounding(
   dataRepositoryType: 'vector' | 'help.sap.com' = 'vector',
   dataRepositories: string[] = ['*']
 ): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient(
-    {
-      // define the language model to be used
-      promptTemplating: {
-        model: {
-          name: 'anthropic--claude-4.5-haiku',
-          params: {
-            temperature: 0
-          }
-        }
+  const orchestrationClient = new Orchestration({
+    resourceGroup: 'ai-sdk-js-e2e'
+  }).completion.withModules({
+    grounding: buildDocumentGroundingConfig({
+      placeholders: {
+        input: ['groundingRequest'],
+        output: 'groundingOutput'
       },
-      grounding: buildDocumentGroundingConfig({
-        placeholders: {
-          input: ['groundingRequest'],
-          output: 'groundingOutput'
-        },
-        filters: [
-          {
-            data_repository_type: dataRepositoryType,
-            data_repositories: dataRepositories
-          }
-        ],
-        ...(dataRepositoryType !== 'help.sap.com' && {
-          metadata_params: ['context']
-        })
+      filters: [
+        {
+          data_repository_type: dataRepositoryType,
+          data_repositories: dataRepositories
+        }
+      ],
+      ...(dataRepositoryType !== 'help.sap.com' && {
+        metadata_params: ['context']
       })
-    },
-    { resourceGroup: 'ai-sdk-js-e2e' }
-  );
+    })
+  });
 
-  return orchestrationClient.chatCompletion({
+  return orchestrationClient.create({
+    // define the language model to be used
+    model: {
+      name: 'anthropic--claude-4.5-haiku',
+      params: {
+        temperature: 0
+      }
+    },
     messages: [
       {
         role: 'user',
@@ -635,14 +592,7 @@ export async function orchestrationGrounding(
  * @returns The orchestration service response.
  */
 export async function orchestrationChatCompletionImage(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    }
-  });
+  const { completion } = new Orchestration();
 
   const imageFilePath = join(
     import.meta.dirname,
@@ -654,7 +604,9 @@ export async function orchestrationChatCompletionImage(): Promise<OrchestrationR
   const mimeType = 'image/png';
   const encodedString = `data:${mimeType};base64,${await readFile(imageFilePath, 'base64')}`;
 
-  return orchestrationClient.chatCompletion({
+  return completion.create({
+    // define the language model to be used
+    model: 'anthropic--claude-4.5-haiku',
     messages: [
       {
         role: 'user', // image_url content type is only supported in user messages
@@ -706,26 +658,19 @@ export async function orchestrationResponseFormat(): Promise<TranslationResponse
       .string()
       .meta({ description: 'The translation of the input sentence.' })
   });
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      prompt: {
-        response_format: {
-          type: 'json_schema',
-          json_schema: {
-            name: 'translation_response',
-            strict: true,
-            schema: toJsonSchema(translationSchema)
-          }
-        }
-      },
-      model: {
-        name: 'gpt-5.4-nano'
-      }
-    }
-  });
+  const { completion } = new Orchestration();
 
-  const response = await orchestrationClient.chatCompletion({
+  const response = await completion.create({
+    // define the language model to be used
+    model: 'gpt-5.4-nano',
+    response_format: {
+      type: 'json_schema',
+      json_schema: {
+        name: 'translation_response',
+        strict: true,
+        schema: toJsonSchema(translationSchema)
+      }
+    },
     messages: [
       {
         role: 'system',
@@ -777,19 +722,15 @@ export async function orchestrationMessageHistoryWithToolCalling(): Promise<Orch
     }
   };
 
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      prompt: {
-        tools: [addNumbersTool]
-      },
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    }
-  });
+  const { completion } = new Orchestration();
 
-  const response = await orchestrationClient.chatCompletion({
+  // define the language model and the tools to be used
+  const model = 'anthropic--claude-4.5-haiku';
+  const tools = [addNumbersTool];
+
+  const response = await completion.create({
+    model,
+    tools,
     messages: [
       {
         role: 'system',
@@ -815,7 +756,9 @@ export async function orchestrationMessageHistoryWithToolCalling(): Promise<Orch
   }
 
   // Call the model with a new message and the message history
-  return orchestrationClient.chatCompletion({
+  return completion.create({
+    model,
+    tools,
     messages: [toolMessage],
     messagesHistory: allMessages
   });
@@ -826,12 +769,7 @@ export async function orchestrationMessageHistoryWithToolCalling(): Promise<Orch
  * @returns The orchestration service response.
  */
 export async function orchestrationTranslation(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    promptTemplating: {
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    },
+  const orchestrationClient = new Orchestration().completion.withModules({
     translation: {
       input: buildTranslationConfig('input', {
         targetLanguage: 'de-DE',
@@ -851,7 +789,8 @@ export async function orchestrationTranslation(): Promise<OrchestrationResponse>
     }
   });
 
-  return orchestrationClient.chatCompletion({
+  return orchestrationClient.create({
+    model: 'anthropic--claude-4.5-haiku',
     messages: [
       {
         role: 'user',
@@ -875,25 +814,19 @@ export async function chatCompletionStreamWithTools(
   controller: AbortController,
   streamOptions?: StreamOptions
 ): Promise<OrchestrationStreamResponse<OrchestrationStreamChunkResponse>> {
-  const orchestrationClient = new OrchestrationClient({
-    // define the language model to be used
-    promptTemplating: {
-      prompt: {
-        tools: [addNumbersTool]
-      },
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      }
-    }
-  });
-  return orchestrationClient.stream(
+  const { completion } = new Orchestration();
+
+  return completion.create(
     {
+      // define the language model to be used
+      model: 'anthropic--claude-4.5-haiku',
+      tools: [addNumbersTool],
       messages: [
         { role: 'user', content: 'Add the numbers 2 and 3, as well as 4 and 5' }
-      ]
+      ],
+      stream: { ...streamOptions?.global, enabled: true }
     },
-    controller.signal,
-    streamOptions
+    { signal: controller.signal }
   );
 }
 
@@ -936,16 +869,13 @@ export async function orchestrationEmbeddingWithMasking(): Promise<Orchestration
  * @returns The orchestration service response.
  */
 export async function orchestrationSapAbapChatCompletion(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    promptTemplating: {
-      model: {
-        name: 'sap-abap-1',
-        version: 'latest'
-      }
-    }
-  });
+  const { completion } = new Orchestration();
 
-  const result = await orchestrationClient.chatCompletion({
+  const result = await completion.create({
+    model: {
+      name: 'sap-abap-1',
+      version: 'latest'
+    },
     messages: [
       {
         role: 'user',
@@ -963,16 +893,13 @@ export async function orchestrationSapAbapChatCompletion(): Promise<Orchestratio
  * @returns The orchestration service response with citations.
  */
 export async function orchestrationSonarWithCitations(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    promptTemplating: {
-      model: {
-        name: 'sonar',
-        version: 'latest'
-      }
-    }
-  });
+  const { completion } = new Orchestration();
 
-  const result = await orchestrationClient.chatCompletion({
+  const result = await completion.create({
+    model: {
+      name: 'sonar',
+      version: 'latest'
+    },
     messages: [
       {
         role: 'user',
@@ -992,25 +919,23 @@ export async function orchestrationSonarWithCitations(): Promise<OrchestrationRe
 export async function orchestrationSonarStreamWithCitations(
   controller: AbortController
 ): Promise<OrchestrationStreamResponse<OrchestrationStreamChunkResponse>> {
-  const orchestrationClient = new OrchestrationClient({
-    promptTemplating: {
+  const { completion } = new Orchestration();
+
+  return completion.create(
+    {
       model: {
         name: 'sonar',
         version: 'latest'
-      }
-    }
-  });
-
-  return orchestrationClient.stream(
-    {
+      },
       messages: [
         {
           role: 'user',
           content: 'What are the latest developments in quantum computing?'
         }
-      ]
+      ],
+      stream: true
     },
-    controller.signal
+    { signal: controller.signal }
   );
 }
 
@@ -1019,43 +944,38 @@ export async function orchestrationSonarStreamWithCitations(
  * @returns The orchestration service response.
  */
 export async function orchestrationWithFallbackConfigs(): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient([
+  const { completion } = new Orchestration();
+
+  const messages: ChatMessages = [
     {
-      // First configuration with a non-orchestration model to trigger module fallback
-      promptTemplating: {
-        model: {
-          name: 'sap-rpt-1.6'
-        }
-      }
-    },
-    {
-      // Second configuration with a slow model with a short timeout to trigger fallback
-      promptTemplating: {
+      role: 'user',
+      content:
+        'Write a POSIX-compatible shell script that authenticates with SAP AI Core, calls the orchestration service, and sends a chat completion request implementing both input and output content filtering.'
+    }
+  ];
+
+  return completion.create({
+    promptConfigs: [
+      {
+        // First configuration with a non-orchestration model to trigger module fallback
+        model: 'sap-rpt-1.6',
+        messages
+      },
+      {
+        // Second configuration with a slow model with a short timeout to trigger fallback
         model: {
           name: 'gpt-5.4',
           timeout: 1, // 1 s timeout to trigger timeout error
           params: {
             reasoning_effort: 'high'
           }
-        }
-      }
-    },
-    {
-      // Third configuration with a valid model that will succeed
-      promptTemplating: {
-        model: {
-          name: 'anthropic--claude-4.5-haiku'
-        }
-      }
-    }
-  ]);
-
-  return orchestrationClient.chatCompletion({
-    messages: [
+        },
+        messages
+      },
       {
-        role: 'user',
-        content:
-          'Write a POSIX-compatible shell script that authenticates with SAP AI Core, calls the orchestration service, and sends a chat completion request implementing both input and output content filtering.'
+        // Third configuration with a valid model that will succeed
+        model: 'anthropic--claude-4.5-haiku',
+        messages
       }
     ]
   });
@@ -1068,27 +988,20 @@ export async function orchestrationWithFallbackConfigs(): Promise<OrchestrationR
 export async function orchestrationStreamWithFallbackConfigs(): Promise<
   OrchestrationStreamResponse<OrchestrationStreamChunkResponse>
 > {
-  const orchestrationClient = new OrchestrationClient([
-    {
-      promptTemplating: {
-        model: {
-          name: 'sap-rpt-1.6'
-        }
-      }
-    },
-    // In the streaming scenario, timeouts will not trigger module fallback.
-    // Therefore, this is not tested in this example.
-    {
-      promptTemplating: {
-        model: {
-          name: 'anthropic--claude-4.5-haiku'
-        }
-      }
-    }
-  ]);
+  const { completion } = new Orchestration();
 
-  return orchestrationClient.stream({
-    messages: [{ role: 'user', content: 'Give me a short introduction.' }]
+  const messages: ChatMessages = [
+    { role: 'user', content: 'Give me a short introduction.' }
+  ];
+
+  return completion.create({
+    promptConfigs: [
+      { model: 'sap-rpt-1.6', messages },
+      // In the streaming scenario, timeouts will not trigger module fallback.
+      // Therefore, this is not tested in this example.
+      { model: 'anthropic--claude-4.5-haiku', messages }
+    ],
+    stream: true
   });
 }
 
@@ -1141,25 +1054,22 @@ export async function orchestrationChatCompletionFile(
   const { filename, mimeType, model, instruction } = fileTypeConfig[fileType];
   const modelName = options.model || model;
 
-  const promptTemplating: PromptTemplatingModule = {
-    model: {
-      name: modelName
-    }
+  const modelDetails: PromptTemplatingModule['model'] = {
+    name: modelName
   };
   if (modelName.startsWith('sonar')) {
-    promptTemplating.model.params = {
+    modelDetails.params = {
       disable_search: true
     };
   }
 
-  const orchestrationClient = new OrchestrationClient({
-    promptTemplating
-  });
+  const { completion } = new Orchestration();
 
   const filePath = join(import.meta.dirname, '..', 'resources', filename);
   const fileData = `data:${mimeType};base64,${await readFile(filePath, 'base64')}`;
 
-  return orchestrationClient.chatCompletion({
+  return completion.create({
+    model: modelDetails,
     messages: [
       {
         role: 'user',
@@ -1204,12 +1114,9 @@ export function orchestrationChatCompletionMp3File(): Promise<OrchestrationRespo
 export async function orchestrationQwenChatCompletion(
   model = 'qwen3.6-flash'
 ): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    promptTemplating: {
-      model: { name: model }
-    }
-  });
-  return orchestrationClient.chatCompletion({
+  const { completion } = new Orchestration();
+  return completion.create({
+    model,
     messages: [{ role: 'user', content: 'What is the capital of France?' }]
   });
 }
@@ -1231,22 +1138,17 @@ export async function orchestrationQwenResponseFormat(
       .string()
       .meta({ description: 'The translation of the input sentence.' })
   });
-  const orchestrationClient = new OrchestrationClient({
-    promptTemplating: {
-      prompt: {
-        response_format: {
-          type: 'json_schema',
-          json_schema: {
-            name: 'translation_response',
-            strict: true,
-            schema: toJsonSchema(translationSchema)
-          }
-        }
-      },
-      model: { name: model }
-    }
-  });
-  const response = await orchestrationClient.chatCompletion({
+  const { completion } = new Orchestration();
+  const response = await completion.create({
+    model,
+    response_format: {
+      type: 'json_schema',
+      json_schema: {
+        name: 'translation_response',
+        strict: true,
+        schema: toJsonSchema(translationSchema)
+      }
+    },
     messages: [
       {
         role: 'system',
@@ -1268,14 +1170,12 @@ export async function orchestrationQwenResponseFormat(
 export async function orchestrationQwenWithToolCalling(
   model = 'qwen3-max'
 ): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    promptTemplating: {
-      prompt: { tools: [addNumbersTool] },
-      model: { name: model }
-    }
-  });
+  const { completion } = new Orchestration();
+  const tools = [addNumbersTool];
 
-  const response = await orchestrationClient.chatCompletion({
+  const response = await completion.create({
+    model,
+    tools,
     messages: [
       {
         role: 'system',
@@ -1295,7 +1195,9 @@ export async function orchestrationQwenWithToolCalling(
     content: `The sum of ${args.a} and ${args.b} is ${args.a + args.b}.`,
     tool_call_id: toolCall.id
   };
-  return orchestrationClient.chatCompletion({
+  return completion.create({
+    model,
+    tools,
     messages: [toolMessage],
     messagesHistory: allMessages
   });
@@ -1309,39 +1211,35 @@ export async function orchestrationQwenWithToolCalling(
 export async function orchestrationCacheControl(): Promise<
   [OrchestrationResponse, OrchestrationResponse]
 > {
-  const orchestrationClient = new OrchestrationClient({
-    promptTemplating: {
-      model: {
-        name: 'anthropic--claude-4.5-haiku'
-      },
-      prompt: {
-        template: [
-          {
-            role: 'system',
-            content: [
-              {
-                type: 'text',
-                // Repeated filler text to exceed Anthropic's minimum cacheable token threshold (4096 tokens for Haiku 4.5).
-                text:
-                  'You are a knowledgeable assistant. ' +
-                  'You have deep expertise in science, technology, history, literature, mathematics, and many other fields. '.repeat(
-                    220
-                  ),
-                cache_control: { type: 'ephemeral', ttl: '5m' }
-              }
-            ]
-          },
-          { role: 'user', content: '{{?question}}' }
-        ]
-      }
-    }
-  });
+  const { completion } = new Orchestration();
 
-  const request = {
-    placeholderValues: { question: 'What is the speed of light?' }
-  };
+  const messages: ChatMessages = [
+    {
+      role: 'system',
+      content: [
+        {
+          type: 'text',
+          // Repeated filler text to exceed Anthropic's minimum cacheable token threshold (4096 tokens for Haiku 4.5).
+          text:
+            'You are a knowledgeable assistant. ' +
+            'You have deep expertise in science, technology, history, literature, mathematics, and many other fields. '.repeat(
+              220
+            ),
+          cache_control: { type: 'ephemeral', ttl: '5m' }
+        }
+      ]
+    },
+    { role: 'user', content: '{{?question}}' }
+  ];
 
-  const first = await orchestrationClient.chatCompletion(request);
+  const sendRequest = (): Promise<OrchestrationResponse> =>
+    completion.create({
+      model: 'anthropic--claude-4.5-haiku',
+      messages,
+      placeholderValues: { question: 'What is the speed of light?' }
+    });
+
+  const first = await sendRequest();
   logger.info('First call (cache write):');
   logger.info(first.getContent());
   logger.info(
@@ -1351,7 +1249,7 @@ export async function orchestrationCacheControl(): Promise<
     `Cache tokens read: ${first.getTokenUsage().prompt_tokens_details?.cached_tokens ?? 0}`
   );
 
-  const second = await orchestrationClient.chatCompletion(request);
+  const second = await sendRequest();
   logger.info('Second call (cache read):');
   logger.info(second.getContent());
   logger.info(
@@ -1374,19 +1272,18 @@ export async function orchestrationCacheControl(): Promise<
 export async function orchestrationReasoningContent(
   signal?: AbortSignal
 ): Promise<OrchestrationResponse> {
-  const orchestrationClient = new OrchestrationClient({
-    promptTemplating: {
-      model: {
-        name: 'gemini-3.8-flash',
-        // reasoning_effort is harmonized across providers; orchestration maps it
-        // to each model's native reasoning configuration.
-        params: { reasoning_effort: 'high' }
-      }
-    }
-  });
+  const { completion } = new Orchestration();
 
-  const response = await orchestrationClient.chatCompletion(
+  const model = {
+    name: 'gemini-3.8-flash',
+    // reasoning_effort is harmonized across providers; orchestration maps it
+    // to each model's native reasoning configuration.
+    params: { reasoning_effort: 'high' }
+  };
+
+  const response = await completion.create(
     {
+      model,
       messages: [
         { role: 'user', content: 'Explain step by step: what is 15 * 17?' }
       ]
@@ -1395,8 +1292,9 @@ export async function orchestrationReasoningContent(
   );
 
   // Pass full message history (includes reasoning blocks) to maintain context.
-  await orchestrationClient.chatCompletion(
+  await completion.create(
     {
+      model,
       messages: [{ role: 'user', content: 'Now do the same for 23 * 19.' }],
       messagesHistory: response.getAllMessages()
     },
@@ -1415,22 +1313,21 @@ export async function orchestrationReasoningContent(
 export async function orchestrationReasoningContentStream(
   controller: AbortController
 ): Promise<OrchestrationStreamResponse<OrchestrationStreamChunkResponse>> {
-  const orchestrationClient = new OrchestrationClient({
-    promptTemplating: {
+  const { completion } = new Orchestration();
+
+  return completion.create(
+    {
       model: {
         name: 'gemini-3.8-flash',
         // reasoning_effort is harmonized across providers; orchestration maps it
         // to each model's native reasoning configuration.
         params: { reasoning_effort: 'high' }
-      }
-    }
-  });
-  return orchestrationClient.stream(
-    {
+      },
       messages: [
         { role: 'user', content: 'Explain step by step: what is 15 * 17?' }
-      ]
+      ],
+      stream: true
     },
-    controller.signal
+    { signal: controller.signal }
   );
 }

@@ -5,6 +5,7 @@ export type {
   OrchestrationConfigRefById,
   OrchestrationConfigRefByName,
   OrchestrationConfigRefOverride,
+  OrchestrationConfigRefModules,
   PromptTemplatingModule,
   MaskingModule,
   GroundingModule,
@@ -69,6 +70,26 @@ export { OrchestrationStreamResponse } from './orchestration-stream-response.ts'
 export { OrchestrationStreamChunkResponse } from './orchestration-stream-chunk-response.ts';
 export { OrchestrationStream } from './orchestration-stream.ts';
 export { OrchestrationClient } from './orchestration-client.ts';
+export { Orchestration } from './new/orchestration.ts';
+export type { CompletionApi } from './new/orchestration-completion.ts';
+export type {
+  OrchestrationConfigRefBuilder,
+  OrchestrationFallbacksBuilder,
+  OrchestrationModulesBuilder
+} from './new/builders/index.ts';
+export type {
+  OrchestrationGlobalCreateOptions,
+  OrchestrationCompletionCreateOptions,
+  OrchestrationCompletionCreateOptionsWithMessages,
+  OrchestrationCompletionCreateOptionsWithTemplateRef,
+  OrchestrationCreateRequestConfig
+} from './new/types/global-create-options.ts';
+export type { OrchestrationCompletionCreateFallbacksOptions } from './new/types/list-create-options.ts';
+export type {
+  OrchestrationCompletionConfig,
+  OrchestrationCompletionConfigList
+} from './new/types/orchestration-types.ts';
+export type { OrchestrationModelOption } from './new/types/prompt-templating-create-options.ts';
 export { OrchestrationResponse } from './orchestration-response.ts';
 export { OrchestrationEmbeddingClient } from './orchestration-embedding-client.ts';
 export { OrchestrationEmbeddingResponse } from './orchestration-embedding-response.ts';
@@ -105,5 +126,7 @@ export type {
   FunctionObject,
   Error as OrchestrationError,
   Citation,
-  ReasoningBlock
+  ReasoningBlock,
+  OrchestrationConfig,
+  CompletionPostRequest
 } from './client/api/schema/index.ts';
